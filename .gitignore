@@ -1,0 +1,59 @@
+# Gradle & Kotlin
+.gradle/
+.kotlin/
+**/build/
+!src/**/build/
+!gradle/wrapper/gradle-wrapper.jar
+kotlin-js-store/
+
+# Android
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+captures/
+.cxx/
+.externalNativeBuild/
+
+# iOS / Xcode
+*.xcodeproj/*
+!*.xcodeproj/project.pbxproj
+!*.xcodeproj/xcshareddata/
+!*.xcodeproj/project.xcworkspace/
+!*.xcworkspace/contents.xcworkspacedata
+**/xcshareddata/WorkspaceSettings.xcsettings
+xcuserdata/
+DerivedData/
+*.xcuserdatad
+*.xcuserstate
+*.moved-aside
+*.ipa
+*.dSYM.zip
+*.dSYM
+Pods/
+
+# Web / Node (Compose Wasm / JS)
+node_modules/
+
+# IDE (Android Studio / IntelliJ / Rider)
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# OS (macOS)
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+
+# Secrets / Environment
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+google-services.json
+GoogleService-Info.plist
