@@ -1,0 +1,63 @@
+# List available recipes by default
+default:
+    @just --list
+
+# --- Run targets ---
+
+# Run the Desktop (JVM) app
+desktop:
+    ./gradlew :app:desktopApp:run
+
+# Run the Web (Wasm) dev server
+web:
+    ./gradlew :app:webApp:wasmJsBrowserDevelopmentRun
+
+# Run the Web (JS) dev server
+web-js:
+    ./gradlew :app:webApp:jsBrowserDevelopmentRun
+
+# Build the Android debug APK
+android-build:
+    ./gradlew :app:androidApp:assembleDebug
+
+# Install the Android debug APK on a connected device or emulator
+android-install:
+    ./gradlew :app:androidApp:installDebug
+
+# Open the iOS project in Xcode
+ios:
+    open app/iosApp/iosApp.xcodeproj
+
+# Run the Ktor backend server
+server:
+    ./gradlew :server:run
+
+# --- Tests & builds ---
+
+# Run fast JVM tests for :core and :app:shared
+test:
+    ./gradlew :core:jvmTest :app:shared:jvmTest
+
+# Run Android host unit tests
+test-android:
+    ./gradlew :core:testAndroidHostTest :app:shared:testAndroidHostTest
+
+# Run Web (Wasm) tests
+test-web:
+    ./gradlew :app:shared:wasmJsTest
+
+# Run iOS Simulator tests
+test-ios:
+    ./gradlew :app:shared:iosSimulatorArm64Test
+
+# Run Ktor server tests
+test-server:
+    ./gradlew :server:test
+
+# Build the production Web (Wasm) bundle for static hosting (e.g. GitHub Pages)
+web-dist:
+    ./gradlew :app:webApp:wasmJsBrowserDistribution
+
+# Clean all Gradle build outputs
+clean:
+    ./gradlew clean
