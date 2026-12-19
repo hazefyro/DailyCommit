@@ -1,19 +1,21 @@
 [versions]
-agp = "9.3.1"
+agp = "9.4.1"
 android-compileSdk = "37"
 android-compileSdkMinor = "1"
 android-minSdk = "24"
 android-targetSdk = "37"
-androidx-activity = "1.13.0"
+androidx-activity = "1.13.1"
 androidx-lifecycle = "2.11.1"
 androidx-testRunner = "1.7.0"
 composeMultiplatform = "1.13.0"
 kotlin = "2.5.0"
-kotlin-wrappers = "2026.12.1"
+kotlin-wrappers = "2026.12.2"
 kotlinx-coroutines = "1.11.0"
-ktor = "3.6.2"
-logback = "1.6.8"
+ktor = "3.6.3"
+logback = "1.6.10"
 material3 = "1.13.0"
+kotlinx-datetime = "0.9.0"
+kotlinx-serialization = "1.13.0"
 
 [libraries]
 androidx-lifecycle-viewmodelCompose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "androidx-lifecycle" }
@@ -35,6 +37,8 @@ ktor-serverNetty = { module = "io.ktor:ktor-server-netty-jvm", version.ref = "kt
 ktor-serverTestHost = { module = "io.ktor:ktor-server-test-host-jvm", version.ref = "ktor" }
 kotlin-testJunit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
 wrappers-browser = { module = "org.jetbrains.kotlin-wrappers:kotlin-browser", version.ref = "kotlin-wrappers" }
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }
@@ -44,3 +48,4 @@ composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "k
 kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 ktor = { id = "io.ktor.plugin", version.ref = "ktor" }
+kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

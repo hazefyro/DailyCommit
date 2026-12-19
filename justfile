@@ -58,6 +58,10 @@ test-server:
 web-dist:
     ./gradlew :app:webApp:wasmJsBrowserDistribution
 
+# Update Yarn lockfiles for Web (Wasm and JS) after dependency changes
+web-lock:
+    ./gradlew kotlinWasmUpgradeYarnLock kotlinUpgradeYarnLock
+
 # Clean all Gradle build outputs
 clean:
     ./gradlew clean
