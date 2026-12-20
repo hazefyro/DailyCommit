@@ -20,7 +20,9 @@ data class Habit(
 ) {
     init {
         require(name.isNotBlank()) { "HabitName must not be blank" }
-        require(targetValue >= 0) { "HabitTargetValue must be greater or equal to zero." }
+        require(targetValue.isFinite() && targetValue >= 0.0) {
+            "HabitTargetValue must be a finite number greater than or equal to zero."
+        }
         require(unit?.isNotBlank() ?: true) { "HabitUnit must not be blank." }
         require(description?.isNotBlank() ?: true) { "HabitDescription must not be blank." }
         require(HEX_COLOR_REGEX.matches(colorHex))

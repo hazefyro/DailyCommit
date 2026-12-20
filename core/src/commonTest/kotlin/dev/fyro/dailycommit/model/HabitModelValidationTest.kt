@@ -37,6 +37,15 @@ class HabitModelValidationTest {
     }
 
     @Test
+    fun habitRejectsNonFiniteTargetValue() {
+        listOf(Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NaN).forEach { invalidTarget ->
+            assertFailsWith<IllegalArgumentException> {
+                Habit(name = "Read", targetValue = invalidTarget, colorHex = "#2EA043")
+            }
+        }
+    }
+
+    @Test
     fun habitRejectsBlankUnitAndDescription() {
         assertFailsWith<IllegalArgumentException> {
             Habit(name = "Read", unit = "  ", colorHex = "#2EA043")
@@ -82,6 +91,18 @@ class HabitModelValidationTest {
         }
         assertFailsWith<IllegalArgumentException> {
             HabitCompletion(habitId = habitId, value = -5.0, date = date)
+        }
+    }
+
+    @Test
+    fun habitCompletionRejectsNonFiniteValue() {
+        val habitId = Uuid.generateV7()
+        val date = LocalDate(2026, 12, 20)
+
+        listOf(Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NaN).forEach { invalidValue ->
+            assertFailsWith<IllegalArgumentException> {
+                HabitCompletion(habitId = habitId, value = invalidValue, date = date)
+            }
         }
     }
 
