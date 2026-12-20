@@ -1,3 +1,8 @@
+# DailyCommit
+
+[![CI](https://github.com/hazefyro/DailyCommit/actions/workflows/ci.yml/badge.svg)](https://github.com/hazefyro/DailyCommit/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
+
 This is a Kotlin Multiplatform project targeting Android, iOS, Web, Desktop (JVM), Server.
 
 * [/app/iosApp](./app/iosApp/iosApp) contains an iOS application. Even if you’re sharing your UI with Compose Multiplatform,

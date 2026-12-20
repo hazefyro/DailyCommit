@@ -1,0 +1,45 @@
+# Contributing to DailyCommit
+
+Thank you for your interest in contributing to DailyCommit.
+
+## Prerequisites
+
+- **JDK 25** (or let Gradle download it automatically via Foojay toolchains configured in `gradle/gradle-daemon-jvm.properties`)
+- **Android SDK** (`compileSdk` 37.1) for building and testing Android targets
+- **Xcode** (macOS only) for running or testing the iOS app
+- **just** (optional) for running shortcut commands defined in `justfile`
+
+## Project Structure
+
+- `:core`: shared domain models, logic, and serialization across all targets
+- `:app:shared`: shared Compose Multiplatform UI and presentation code
+- `:app:androidApp`: Android application entry point
+- `:app:desktopApp`: Desktop (JVM) application entry point
+- `:app:webApp`: Web (Wasm and JS) application entry point
+- `app/iosApp`: iOS Xcode project wrapper
+- `:server`: Ktor backend server
+
+## Development Workflow
+
+1. Fork the repository and create a new branch from `main`.
+2. Make focused, self-contained changes (one feature or fix per pull request).
+3. Format and lint your code before committing:
+   - With `just`: `just format && just lint`
+   - With Gradle: `./gradlew ktlintFormat && ./gradlew ktlintCheck detekt`
+4. Run relevant tests:
+   - JVM tests (`:core` and `:app:shared`): `just test` (or `./gradlew :core:jvmTest :app:shared:jvmTest`)
+   - Server tests: `just test-server` (or `./gradlew :server:test`)
+   - Android host tests: `just test-android` (or `./gradlew :core:testAndroidHostTest :app:shared:testAndroidHostTest`)
+   - Web (Wasm) tests: `just test-web` (or `./gradlew :app:shared:wasmJsTest`)
+   - iOS Simulator tests (macOS): `just test-ios` (or `./gradlew :app:shared:iosSimulatorArm64Test`)
+5. Open a pull request against `main` with a clear title (Conventional Commits style such as `feat:`, `fix:`, or `chore:` is preferred) and describe what changed and how it was tested.
+
+## Reporting Bugs and Requesting Features
+
+Please use the provided GitHub [Issue Templates](.github/ISSUE_TEMPLATE) so reports include affected platforms, reproduction steps, and context.
+
+For security issues, see [SECURITY.md](./SECURITY.md).
+
+## License
+
+By contributing to DailyCommit, you agree that your contributions will be licensed under the Apache License, Version 2.0. See [LICENSE](./LICENSE) for details.
