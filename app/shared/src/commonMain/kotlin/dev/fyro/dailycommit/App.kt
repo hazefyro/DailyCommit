@@ -4,12 +4,14 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -25,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.fyro.dailycommit.components.CommitEntryDialog
+import dev.fyro.dailycommit.components.CreateHabitDialog
 import dev.fyro.dailycommit.components.HabitCard
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
@@ -42,10 +46,12 @@ fun App() {
     val colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
     val today = remember { Clock.System.todayIn(TimeZoneContext.System.currentTimeZone()) }
 
-    val habits = remember { createSampleHabits() }
-    var completions by remember(today, habits) {
+    var habits by remember { mutableStateOf(createSampleHabits()) }
+    var completions by remember(today) {
         mutableStateOf(createSampleCompletions(habits, today))
     }
+    var showCreateDialog by remember { mutableStateOf(false) }
+    var commitDialogHabit by remember { mutableStateOf<Habit?>(null) }
 
     MaterialTheme(colorScheme = colorScheme) {
         Surface(modifier = Modifier.fillMaxSize()) {
@@ -65,44 +71,76 @@ fun App() {
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     item {
-                        Text(
-                            text = "DailyCommit",
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "DailyCommit",
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            FilledTonalButton(onClick = { showCreateDialog = true }) {
+                                Text("+ New habit")
+                            }
+                        }
                     }
 
                     items(habits, key = { it.id.toString() }) { habit ->
-                        val quickCommitStep =
-                            when (habit.type) {
-                                HabitType.BOOLEAN -> 1.0
-                                HabitType.COUNT -> 1.0
-                                HabitType.MEASURABLE -> 25.0
-                            }
-                        val buttonLabel =
-                            if (habit.type == HabitType.MEASURABLE) {
-                                "+25 ${habit.unit.orEmpty()}".trim()
-                            } else {
-                                null
-                            }
-
                         HabitCard(
                             habit = habit,
                             completions = completions,
                             today = today,
-                            commitButtonLabel = buttonLabel,
                             onCommitToday = {
-                                completions =
-                                    applyQuickCommit(
-                                        habit = habit,
-                                        completions = completions,
-                                        today = today,
-                                        step = quickCommitStep,
-                                    )
+                                if (habit.type == HabitType.MEASURABLE) {
+                                    commitDialogHabit = habit
+                                } else {
+                                    completions =
+                                        applyQuickCommit(
+                                            habit = habit,
+                                            completions = completions,
+                                            today = today,
+                                        )
+                                }
+                            },
+                            onOpenCommitDialog = {
+                                commitDialogHabit = habit
                             },
                         )
                     }
                 }
+            }
+
+            if (showCreateDialog) {
+                CreateHabitDialog(
+                    onDismiss = { showCreateDialog = false },
+                    onCreate = { newHabit ->
+                        habits = listOf(newHabit) + habits
+                        showCreateDialog = false
+                    },
+                )
+            }
+
+            commitDialogHabit?.let { selectedHabit ->
+                CommitEntryDialog(
+                    habit = selectedHabit,
+                    date = today,
+                    onDismiss = { commitDialogHabit = null },
+                    onConfirm = { value, note ->
+                        val now = Clock.System.now()
+                        completions = completions +
+                            HabitCompletion(
+                                habitId = selectedHabit.id,
+                                value = value,
+                                date = today,
+                                note = note,
+                                createdAt = now,
+                                updatedAt = now,
+                            )
+                        commitDialogHabit = null
+                    },
+                )
             }
         }
     }
@@ -112,7 +150,6 @@ private fun applyQuickCommit(
     habit: Habit,
     completions: List<HabitCompletion>,
     today: LocalDate,
-    step: Double,
 ): List<HabitCompletion> {
     val now = Clock.System.now()
     if (habit.type == HabitType.BOOLEAN) {
@@ -133,7 +170,7 @@ private fun applyQuickCommit(
     return completions +
         HabitCompletion(
             habitId = habit.id,
-            value = step,
+            value = 1.0,
             date = today,
             createdAt = now,
             updatedAt = now,

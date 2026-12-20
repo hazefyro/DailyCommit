@@ -15,6 +15,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -24,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.fyro.dailycommit.domain.calculateStreak
 import dev.fyro.dailycommit.domain.dailyTotals
 import dev.fyro.dailycommit.domain.progressByDate
 import dev.fyro.dailycommit.model.Habit
@@ -37,6 +39,7 @@ fun HabitCard(
     completions: List<HabitCompletion>,
     today: LocalDate,
     onCommitToday: () -> Unit,
+    onOpenCommitDialog: () -> Unit,
     modifier: Modifier = Modifier,
     weeks: Int = 20,
     commitButtonLabel: String? = null,
@@ -44,6 +47,7 @@ fun HabitCard(
     val accentColor = remember(habit.colorHex) { parseHexColor(habit.colorHex) }
     val dailyTotals = remember(habit, completions) { habit.dailyTotals(completions) }
     val progressByDate = remember(habit, completions) { habit.progressByDate(completions) }
+    val streak = remember(habit, completions, today) { habit.calculateStreak(completions, today) }
 
     val todayTotal = dailyTotals[today] ?: 0.0
     val isGoalReachedToday =
@@ -62,10 +66,11 @@ fun HabitCard(
         commitButtonLabel ?: when (habit.type) {
             HabitType.BOOLEAN -> if (isGoalReachedToday) "Done" else "Commit"
             HabitType.COUNT -> "+1"
-            HabitType.MEASURABLE -> "Commit"
+            HabitType.MEASURABLE -> "Log"
         }
 
     OutlinedCard(
+        onClick = onOpenCommitDialog,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
     ) {
@@ -126,6 +131,22 @@ fun HabitCard(
                 }
             }
 
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StreakBadge(
+                    label = "Streak: ${streak.current}d",
+                    highlighted = streak.current > 0,
+                    accentColor = accentColor,
+                )
+                StreakBadge(
+                    label = "Best: ${streak.longest}d",
+                    highlighted = false,
+                    accentColor = accentColor,
+                )
+            }
+
             Box(
                 modifier =
                     Modifier
@@ -146,9 +167,37 @@ fun HabitCard(
     }
 }
 
-private fun parseHexColor(colorHex: String): Color {
-    val rgb = colorHex.removePrefix("#").toLong(16)
-    return Color(0xFF000000L or rgb)
+@Composable
+private fun StreakBadge(
+    label: String,
+    highlighted: Boolean,
+    accentColor: Color,
+) {
+    val containerColor =
+        if (highlighted) {
+            accentColor.copy(alpha = 0.16f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant
+        }
+    val textColor =
+        if (highlighted) {
+            accentColor
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        }
+
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = containerColor,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Medium,
+            color = textColor,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+        )
+    }
 }
 
 private fun buildTodaySubtitle(
