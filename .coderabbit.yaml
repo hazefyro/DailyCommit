@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+
+language: "en-US"
+
+reviews:
+  # Keep reviews focused on bugs, architecture, and KMP pitfalls instead of style nitpicks
+  profile: "chill"
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: false
+
+  auto_review:
+    enabled: true
+    drafts: false
+    ignore_title_keywords:
+      - "WIP"
+      - "DO NOT MERGE"
+
+  path_filters:
+    - "!gradle/wrapper/**"
+    - "!**/build/**"
+    - "!app/iosApp/iosApp.xcodeproj/**"
+    - "!**/*.lock"
+
+  path_instructions:
+    - path: "core/src/**"
+      instructions: >-
+        Review for domain correctness, serialization safety, and Kotlin Multiplatform compatibility
+        (avoid JVM-only APIs in commonMain). Check edge cases in unit tests.
+    - path: "app/shared/src/**"
+      instructions: >-
+        Review Compose Multiplatform UI for state management issues, unnecessary recompositions,
+        and compatibility across Android, iOS, Desktop, and Web (Wasm/JS).
+    - path: "server/src/**"
+      instructions: >-
+        Review Ktor server code for routing correctness, input validation, error handling,
+        and security best practices.
+
+  tools:
+    # Disabled here because CI already runs dev.detekt 2.x with Kotlin 2.5 support
+    detekt:
+      enabled: false
+    actionlint:
+      enabled: true
+    gitleaks:
+      enabled: true
+
+chat:
+  auto_reply: true

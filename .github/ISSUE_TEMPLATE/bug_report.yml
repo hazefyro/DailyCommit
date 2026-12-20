@@ -1,0 +1,57 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in DailyCommit
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please fill out the details below so we can reproduce and fix it quickly.
+
+  - type: checkboxes
+    id: platforms
+    attributes:
+      label: Affected Platform(s)
+      description: Select all targets where this issue occurs.
+      options:
+        - label: Android
+        - label: iOS
+        - label: Desktop (JVM)
+        - label: Web (Wasm / JS)
+        - label: Server (Ktor)
+        - label: Core / Shared module
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug clearly and explain what you expected to happen instead.
+      placeholder: Expected X, but Y happened instead...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Provide a minimal sequence of steps to trigger the issue.
+      placeholder: |
+        1. Open the app on...
+        2. Tap / run...
+        3. Observe error...
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS version, device model, browser, or commit/version if known.
+      placeholder: e.g. macOS 15.3, Android 15 (Pixel 9), Chrome 135
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / Screenshots
+      description: Paste any relevant stack traces, console output, or drag and drop screenshots.
+      render: shell

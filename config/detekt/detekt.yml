@@ -1,0 +1,29 @@
+# Detekt configuration extending the default rule set (buildUponDefaultConfig = true).
+# Only overrides and Compose Multiplatform adjustments are listed here.
+
+config:
+  validation: true
+  warningsAsErrors: false
+
+complexity:
+  LongMethod:
+    ignoreAnnotated: ['Composable']
+  LongParameterList:
+    ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    ignoreAnnotated: ['Composable', 'Preview']
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+    # Compose Multiplatform iOS entry point uses PascalCase by convention for Swift interop
+    excludes: ['**/MainViewController.kt']
+
+style:
+  MagicNumber:
+    # Disabled to avoid noisy false positives in Compose UI layout, alpha values, and sample data
+    active: false
+  MaxLineLength:
+    maxLineLength: 120
+  UnusedPrivateFunction:
+    ignoreAnnotated: ['Preview']

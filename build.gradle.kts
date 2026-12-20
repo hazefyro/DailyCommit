@@ -1,6 +1,8 @@
+import dev.detekt.gradle.extensions.DetektExtension
+import org.jlleitschuh.gradle.ktlint.KtlintExtension
+
 plugins {
-    // this is necessary to avoid the plugins to be loaded multiple times
-    // in each subproject's classloader
+    // Avoid loading plugins multiple times in each subproject's classloader
     alias(libs.plugins.androidApplication) apply false
     alias(libs.plugins.androidMultiplatformLibrary) apply false
     alias(libs.plugins.composeMultiplatform) apply false
@@ -9,4 +11,36 @@ plugins {
     alias(libs.plugins.kotlinMultiplatform) apply false
     alias(libs.plugins.ktor) apply false
     alias(libs.plugins.kotlinSerialization) apply false
+    alias(libs.plugins.ktlint) apply false
+    alias(libs.plugins.detekt) apply false
+}
+
+val ktlintPluginId = libs.plugins.ktlint.get().pluginId
+val ktlintEngineVersion = libs.versions.ktlint.engine.get()
+val detektPluginId = libs.plugins.detekt.get().pluginId
+val detektConfigFile = layout.projectDirectory.file("config/detekt/detekt.yml")
+
+subprojects {
+    // Only apply quality plugins to actual leaf modules (skip empty container projects like :app)
+    if (childProjects.isEmpty()) {
+        apply(plugin = ktlintPluginId)
+        apply(plugin = detektPluginId)
+
+        extensions.configure<KtlintExtension> {
+            version.set(ktlintEngineVersion)
+            android.set(project.path == ":app:androidApp")
+            filter {
+                exclude("**/generated/**")
+                exclude("**/build/**")
+            }
+        }
+
+        extensions.configure<DetektExtension> {
+            buildUponDefaultConfig.set(true)
+            allRules.set(false)
+            parallel.set(true)
+            source.setFrom(files("src"))
+            config.setFrom(detektConfigFile)
+        }
+    }
 }

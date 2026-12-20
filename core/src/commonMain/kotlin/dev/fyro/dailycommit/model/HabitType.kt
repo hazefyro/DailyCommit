@@ -6,5 +6,5 @@ import kotlinx.serialization.Serializable
 enum class HabitType {
     BOOLEAN,
     COUNT,
-    MEASURABLE
+    MEASURABLE,
 }
