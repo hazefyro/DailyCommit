@@ -6,6 +6,7 @@ import kotlinx.datetime.LocalDate
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.round
+import kotlin.time.Instant
 
 private const val GOAL_ABSOLUTE_TOLERANCE = 1e-9
 private const val GOAL_RELATIVE_TOLERANCE = 1e-12
@@ -37,6 +38,15 @@ fun Habit.progressByDate(completions: List<HabitCompletion>): Map<LocalDate, Dou
             else -> (total / targetValue).coerceIn(0.0, 1.0)
         }
     }
+
+fun Habit.lastCompletionAt(
+    completions: List<HabitCompletion>,
+    date: LocalDate,
+): Instant? =
+    completions
+        .asSequence()
+        .filter { it.habitId == id && it.date == date && it.deletedAt == null }
+        .maxOfOrNull { it.createdAt }
 
 private fun normalizeDecimalSum(value: Double): Double {
     if (!value.isFinite() || abs(value) > MAX_SCALABLE_VALUE) return value

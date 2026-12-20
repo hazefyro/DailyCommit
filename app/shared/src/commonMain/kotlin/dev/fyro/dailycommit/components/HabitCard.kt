@@ -1,6 +1,7 @@
 package dev.fyro.dailycommit.components
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,7 +46,8 @@ fun HabitCard(
     weeks: Int = 20,
     commitButtonLabel: String? = null,
 ) {
-    val accentColor = remember(habit.colorHex) { parseHexColor(habit.colorHex) }
+    val darkTheme = isSystemInDarkTheme()
+    val accentColor = remember(habit.color, darkTheme) { habit.color.toAccentColor(darkTheme) }
     val dailyTotals = remember(habit, completions) { habit.dailyTotals(completions) }
     val progressByDate = remember(habit, completions) { habit.progressByDate(completions) }
     val streak = remember(habit, completions, today) { habit.calculateStreak(completions, today) }

@@ -14,6 +14,7 @@ class HabitModelSerializationTest {
     @Test
     fun habitRoundTripSerialization() {
         val timestamp = Instant.parse("2026-12-20T00:00:00Z")
+        val archivedAt = Instant.parse("2026-12-21T10:00:00Z")
         val habit =
             Habit(
                 id = Uuid.parse("0193d0e4-7c2a-7b3c-8f12-3a4b5c6d7e8f"),
@@ -22,9 +23,12 @@ class HabitModelSerializationTest {
                 targetValue = 50.0,
                 unit = "pages",
                 description = "Before sleep",
-                colorHex = "#2EA043",
+                icon = HabitIcon.BOOK_OPEN,
+                color = HabitColor.VIOLET,
+                sortOrder = 2,
                 createdAt = timestamp,
-                updatedAt = timestamp,
+                updatedAt = archivedAt,
+                archivedAt = archivedAt,
             )
 
         val encoded = json.encodeToString(habit)
@@ -33,6 +37,9 @@ class HabitModelSerializationTest {
         assertEquals(habit, decoded)
         assertTrue(encoded.contains("\"0193d0e4-7c2a-7b3c-8f12-3a4b5c6d7e8f\""))
         assertTrue(encoded.contains("\"MEASURABLE\""))
+        assertTrue(encoded.contains("\"BOOK_OPEN\""))
+        assertTrue(encoded.contains("\"VIOLET\""))
+        assertTrue(encoded.contains("\"2026-12-21T10:00:00Z\""))
     }
 
     @Test

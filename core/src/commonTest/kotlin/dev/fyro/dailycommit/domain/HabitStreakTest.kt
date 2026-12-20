@@ -1,6 +1,7 @@
 package dev.fyro.dailycommit.domain
 
 import dev.fyro.dailycommit.model.Habit
+import dev.fyro.dailycommit.model.HabitColor
 import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.model.HabitType
 import kotlinx.datetime.DateTimeUnit
@@ -15,7 +16,7 @@ class HabitStreakTest {
 
     @Test
     fun emptyCompletionsGiveZeroStreak() {
-        val habit = Habit(name = "Meditate", colorHex = "#2EA043")
+        val habit = Habit(name = "Meditate", color = HabitColor.EMERALD)
 
         val streak = habit.calculateStreak(emptyList(), today)
 
@@ -24,7 +25,7 @@ class HabitStreakTest {
 
     @Test
     fun countsCurrentStreakIncludingToday() {
-        val habit = Habit(name = "Meditate", colorHex = "#2EA043")
+        val habit = Habit(name = "Meditate", color = HabitColor.EMERALD)
         val completions =
             listOf(0, 1, 2, 3).map { daysAgo ->
                 HabitCompletion(habitId = habit.id, date = today.minus(daysAgo, DateTimeUnit.DAY))
@@ -37,7 +38,7 @@ class HabitStreakTest {
 
     @Test
     fun keepsActiveStreakFromYesterdayWhenTodayNotYetDone() {
-        val habit = Habit(name = "Meditate", colorHex = "#2EA043")
+        val habit = Habit(name = "Meditate", color = HabitColor.EMERALD)
         val completions =
             listOf(1, 2, 3).map { daysAgo ->
                 HabitCompletion(habitId = habit.id, date = today.minus(daysAgo, DateTimeUnit.DAY))
@@ -50,7 +51,7 @@ class HabitStreakTest {
 
     @Test
     fun resetsCurrentStreakAfterGapWhilePreservingLongest() {
-        val habit = Habit(name = "Meditate", colorHex = "#2EA043")
+        val habit = Habit(name = "Meditate", color = HabitColor.EMERALD)
         val completions =
             listOf(0, 1, 5, 6, 7, 8, 9).map { daysAgo ->
                 HabitCompletion(habitId = habit.id, date = today.minus(daysAgo, DateTimeUnit.DAY))
@@ -69,7 +70,7 @@ class HabitStreakTest {
                 type = HabitType.MEASURABLE,
                 targetValue = 100.0,
                 unit = "pages",
-                colorHex = "#8957E5",
+                color = HabitColor.VIOLET,
             )
         val completions =
             listOf(
@@ -90,7 +91,7 @@ class HabitStreakTest {
 
     @Test
     fun ignoresSoftDeletedCompletions() {
-        val habit = Habit(name = "Meditate", colorHex = "#2EA043")
+        val habit = Habit(name = "Meditate", color = HabitColor.EMERALD)
         val deletedAt = Instant.parse("2026-12-20T12:00:00Z")
         val completions =
             listOf(
@@ -111,7 +112,7 @@ class HabitStreakTest {
                 type = HabitType.MEASURABLE,
                 targetValue = 0.8,
                 unit = "L",
-                colorHex = "#1F6FEB",
+                color = HabitColor.BLUE,
             )
         val splitCompletions =
             listOf(

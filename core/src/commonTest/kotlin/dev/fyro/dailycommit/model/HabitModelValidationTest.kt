@@ -9,30 +9,31 @@ import kotlin.uuid.Uuid
 class HabitModelValidationTest {
     @Test
     fun habitAllowsDefaultNullableFields() {
-        val habit =
-            Habit(
-                name = "Meditate",
-                colorHex = "#2EA043",
-            )
+        val habit = Habit(name = "Meditate")
 
         assertEquals(HabitType.BOOLEAN, habit.type)
         assertEquals(1.0, habit.targetValue)
         assertEquals(null, habit.unit)
         assertEquals(null, habit.description)
+        assertEquals(HabitIcon.TERMINAL, habit.icon)
+        assertEquals(HabitColor.EMERALD, habit.color)
+        assertEquals(0, habit.sortOrder)
+        assertEquals(null, habit.archivedAt)
+        assertEquals(null, habit.deletedAt)
         assertEquals(habit.createdAt, habit.updatedAt)
     }
 
     @Test
     fun habitRejectsBlankName() {
         assertFailsWith<IllegalArgumentException> {
-            Habit(name = "   ", colorHex = "#2EA043")
+            Habit(name = "   ")
         }
     }
 
     @Test
     fun habitRejectsNegativeTargetValue() {
         assertFailsWith<IllegalArgumentException> {
-            Habit(name = "Read", targetValue = -1.0, colorHex = "#2EA043")
+            Habit(name = "Read", targetValue = -1.0)
         }
     }
 
@@ -40,28 +41,25 @@ class HabitModelValidationTest {
     fun habitRejectsNonFiniteTargetValue() {
         listOf(Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NaN).forEach { invalidTarget ->
             assertFailsWith<IllegalArgumentException> {
-                Habit(name = "Read", targetValue = invalidTarget, colorHex = "#2EA043")
+                Habit(name = "Read", targetValue = invalidTarget)
             }
+        }
+    }
+
+    @Test
+    fun habitRejectsNegativeSortOrder() {
+        assertFailsWith<IllegalArgumentException> {
+            Habit(name = "Read", sortOrder = -1)
         }
     }
 
     @Test
     fun habitRejectsBlankUnitAndDescription() {
         assertFailsWith<IllegalArgumentException> {
-            Habit(name = "Read", unit = "  ", colorHex = "#2EA043")
+            Habit(name = "Read", unit = "  ")
         }
         assertFailsWith<IllegalArgumentException> {
-            Habit(name = "Read", description = "", colorHex = "#2EA043")
-        }
-    }
-
-    @Test
-    fun habitRejectsInvalidColorHex() {
-        val invalidColors = listOf("", "2EA043", "#FFF", "#12345678", "#GGGGGG", "green")
-        invalidColors.forEach { color ->
-            assertFailsWith<IllegalArgumentException> {
-                Habit(name = "Meditate", colorHex = color)
-            }
+            Habit(name = "Read", description = "")
         }
     }
 
