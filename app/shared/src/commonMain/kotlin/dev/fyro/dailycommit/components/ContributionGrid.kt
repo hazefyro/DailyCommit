@@ -34,10 +34,11 @@ fun ContributionGrid(
     if (weeks <= 0) return
 
     val emptyColor = MaterialTheme.colorScheme.surfaceVariant
-    val startDate = remember(endDate, weeks) {
-        val endWeekMonday = endDate.minus(endDate.dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
-        endWeekMonday.minus(weeks - 1, DateTimeUnit.WEEK)
-    }
+    val startDate =
+        remember(endDate, weeks) {
+            val endWeekMonday = endDate.minus(endDate.dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
+            endWeekMonday.minus(weeks - 1, DateTimeUnit.WEEK)
+        }
 
     val totalWidth = cellSize * weeks + cellSpacing * (weeks - 1)
     val totalHeight = cellSize * DAYS_IN_WEEK + cellSpacing * (DAYS_IN_WEEK - 1)
@@ -73,10 +74,11 @@ private fun resolveCellColor(
     progress: Double,
     accentColor: Color,
     emptyColor: Color,
-): Color = when {
-    progress <= 0.0 -> emptyColor
-    progress < 0.25 -> accentColor.copy(alpha = 0.30f)
-    progress < 0.50 -> accentColor.copy(alpha = 0.55f)
-    progress < 0.75 -> accentColor.copy(alpha = 0.78f)
-    else -> accentColor
-}
+): Color =
+    when {
+        progress <= 0.0 -> emptyColor
+        progress < 0.25 -> accentColor.copy(alpha = 0.30f)
+        progress < 0.50 -> accentColor.copy(alpha = 0.55f)
+        progress < 0.75 -> accentColor.copy(alpha = 0.78f)
+        else -> accentColor
+    }
