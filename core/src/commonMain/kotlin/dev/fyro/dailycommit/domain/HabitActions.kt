@@ -1,0 +1,83 @@
+package dev.fyro.dailycommit.domain
+
+import dev.fyro.dailycommit.model.Habit
+import dev.fyro.dailycommit.model.HabitCompletion
+import dev.fyro.dailycommit.model.HabitType
+import kotlinx.datetime.LocalDate
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+/**
+ * Appends a new completion for an active habit on the given date.
+ */
+fun List<HabitCompletion>.recordCompletion(
+    habit: Habit,
+    date: LocalDate,
+    value: Double = 1.0,
+    note: String? = null,
+    at: Instant = Clock.System.now(),
+): List<HabitCompletion> {
+    require(habit.isActive) { "Cannot record a completion for an archived or deleted habit." }
+    val normalizedValue = if (habit.type == HabitType.BOOLEAN) 1.0 else value
+    val normalizedNote = note?.trim()?.ifBlank { null }
+    return this +
+        HabitCompletion(
+            habitId = habit.id,
+            value = normalizedValue,
+            date = date,
+            note = normalizedNote,
+            createdAt = at,
+            updatedAt = at,
+        )
+}
+
+/**
+ * Toggles completion state for a BOOLEAN habit on the given date.
+ * If active entries exist for that date, soft-deletes them; otherwise records a new completion.
+ */
+fun List<HabitCompletion>.toggleBooleanCompletion(
+    habit: Habit,
+    date: LocalDate,
+    at: Instant = Clock.System.now(),
+): List<HabitCompletion> {
+    require(habit.type == HabitType.BOOLEAN) { "toggleBooleanCompletion only supports BOOLEAN habits." }
+    require(habit.isActive) { "Cannot toggle an archived or deleted habit." }
+
+    val hasActiveForDate = any { it.habitId == habit.id && it.date == date && it.deletedAt == null }
+    return if (hasActiveForDate) {
+        map { completion ->
+            if (completion.habitId == habit.id && completion.date == date && completion.deletedAt == null) {
+                completion.copy(deletedAt = at, updatedAt = at)
+            } else {
+                completion
+            }
+        }
+    } else {
+        recordCompletion(habit = habit, date = date, value = 1.0, at = at)
+    }
+}
+
+/**
+ * Soft-deletes the most recent active completion for a habit on the given date.
+ */
+fun List<HabitCompletion>.undoLatestCompletion(
+    habit: Habit,
+    date: LocalDate,
+    at: Instant = Clock.System.now(),
+): List<HabitCompletion> {
+    require(habit.isActive) { "Cannot undo a completion for an archived or deleted habit." }
+    val targetIndex =
+        withIndex()
+            .filter { it.value.habitId == habit.id && it.value.date == date && it.value.deletedAt == null }
+            .maxWithOrNull(compareBy<IndexedValue<HabitCompletion>> { it.value.createdAt }.thenBy { it.index })
+            ?.index
+            ?: return this
+
+    return mapIndexed { index, completion ->
+        if (index == targetIndex) {
+            completion.copy(deletedAt = at, updatedAt = at)
+        } else {
+            completion
+        }
+    }
+}

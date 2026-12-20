@@ -13,23 +13,78 @@ data class Habit(
     val targetValue: Double = 1.0,
     val unit: String? = null,
     val description: String? = null,
-    val colorHex: String,
+    val icon: HabitIcon = HabitIcon.TERMINAL,
+    val color: HabitColor = HabitColor.EMERALD,
+    val sortOrder: Int = 0,
     val createdAt: Instant = Clock.System.now(),
     val updatedAt: Instant = createdAt,
+    val archivedAt: Instant? = null,
     val deletedAt: Instant? = null,
 ) {
     init {
-        require(name.isNotBlank()) { "HabitName must not be blank" }
+        require(name.isNotBlank()) { "HabitName must not be blank." }
         require(targetValue.isFinite() && targetValue >= 0.0) {
             "HabitTargetValue must be a finite number greater than or equal to zero."
         }
         require(unit?.isNotBlank() ?: true) { "HabitUnit must not be blank." }
         require(description?.isNotBlank() ?: true) { "HabitDescription must not be blank." }
-        require(HEX_COLOR_REGEX.matches(colorHex))
-        { "HabitColorHex must be a valid hex color (e.g. #2EA043): $colorHex." }
+        require(sortOrder >= 0) { "HabitSortOrder must be greater than or equal to zero." }
     }
 
-    companion object {
-        private val HEX_COLOR_REGEX = Regex("^#[0-9A-Fa-f]{6}$")
+    val isDeleted: Boolean
+        get() = deletedAt != null
+
+    val isArchived: Boolean
+        get() = archivedAt != null && deletedAt == null
+
+    val isActive: Boolean
+        get() = archivedAt == null && deletedAt == null
+
+    fun archive(at: Instant = Clock.System.now()): Habit {
+        if (isDeleted || isArchived) return this
+        return copy(archivedAt = at, updatedAt = at)
+    }
+
+    fun unarchive(at: Instant = Clock.System.now()): Habit {
+        if (isDeleted || !isArchived) return this
+        return copy(archivedAt = null, updatedAt = at)
+    }
+
+    fun delete(at: Instant = Clock.System.now()): Habit {
+        if (isDeleted) return this
+        return copy(deletedAt = at, updatedAt = at)
+    }
+
+    fun edit(
+        name: String = this.name,
+        description: String? = this.description,
+        targetValue: Double = this.targetValue,
+        unit: String? = this.unit,
+        icon: HabitIcon = this.icon,
+        color: HabitColor = this.color,
+        sortOrder: Int = this.sortOrder,
+        at: Instant = Clock.System.now(),
+    ): Habit {
+        require(!isDeleted) { "Cannot edit a deleted habit." }
+        val normalizedTarget = if (type == HabitType.BOOLEAN) 1.0 else targetValue
+        val normalizedUnit = if (type == HabitType.BOOLEAN) null else unit?.trim()?.ifBlank { null }
+        return copy(
+            name = name.trim(),
+            description = description?.trim()?.ifBlank { null },
+            targetValue = normalizedTarget,
+            unit = normalizedUnit,
+            icon = icon,
+            color = color,
+            sortOrder = sortOrder,
+            updatedAt = at,
+        )
     }
 }
+
+fun List<Habit>.activeHabits(): List<Habit> =
+    filter { it.isActive }
+        .sortedWith(compareBy<Habit> { it.sortOrder }.thenBy { it.createdAt })
+
+fun List<Habit>.archivedHabits(): List<Habit> =
+    filter { it.isArchived }
+        .sortedWith(compareByDescending<Habit> { it.archivedAt }.thenBy { it.createdAt })

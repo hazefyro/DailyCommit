@@ -1,6 +1,7 @@
 package dev.fyro.dailycommit.domain
 
 import dev.fyro.dailycommit.model.Habit
+import dev.fyro.dailycommit.model.HabitColor
 import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.model.HabitType
 import kotlinx.datetime.LocalDate
@@ -17,7 +18,7 @@ class HabitProgressTest {
                 type = HabitType.MEASURABLE,
                 targetValue = 100.0,
                 unit = "pages",
-                colorHex = "#2EA043",
+                color = HabitColor.EMERALD,
             )
         val day1 = LocalDate(2026, 12, 18)
         val day2 = LocalDate(2026, 12, 19)
@@ -40,8 +41,8 @@ class HabitProgressTest {
 
     @Test
     fun ignoresDeletedAndOtherHabitCompletions() {
-        val habit = Habit(name = "Meditate", colorHex = "#2EA043")
-        val otherHabit = Habit(name = "Run", colorHex = "#1F6FEB")
+        val habit = Habit(name = "Meditate", color = HabitColor.EMERALD)
+        val otherHabit = Habit(name = "Run", color = HabitColor.BLUE)
         val day = LocalDate(2026, 12, 20)
         val deletedAt = Instant.parse("2026-12-20T12:00:00Z")
 
@@ -62,7 +63,7 @@ class HabitProgressTest {
                 type = HabitType.MEASURABLE,
                 targetValue = 0.0,
                 unit = "words",
-                colorHex = "#2EA043",
+                color = HabitColor.EMERALD,
             )
         val day = LocalDate(2026, 12, 20)
         val completions =
@@ -81,7 +82,7 @@ class HabitProgressTest {
                 type = HabitType.MEASURABLE,
                 targetValue = 0.8,
                 unit = "L",
-                colorHex = "#1F6FEB",
+                color = HabitColor.BLUE,
             )
         val day = LocalDate(2026, 12, 20)
         val splitCompletions =
@@ -98,5 +99,24 @@ class HabitProgressTest {
         assertEquals(habit.progressByDate(singleCompletions), habit.progressByDate(splitCompletions))
         assertEquals(true, habit.isGoalMet(0.1 + 0.7))
         assertEquals(false, habit.isGoalMet(0.1 + 0.69))
+    }
+
+    @Test
+    fun tinyPositiveTargetIsNotMetByZeroOrSmallerPartialTotal() {
+        val habit =
+            Habit(
+                name = "Micro target",
+                type = HabitType.MEASURABLE,
+                targetValue = 1e-10,
+                color = HabitColor.EMERALD,
+            )
+        val day = LocalDate(2026, 12, 20)
+        val recorded = listOf(HabitCompletion(habitId = habit.id, value = 1e-10, date = day))
+
+        assertEquals(false, habit.isGoalMet(0.0))
+        assertEquals(false, habit.isGoalMet(1e-11))
+        assertEquals(true, habit.isGoalMet(1e-10))
+        assertEquals(mapOf(day to 1e-10), habit.dailyTotals(recorded))
+        assertEquals(mapOf(day to 1.0), habit.progressByDate(recorded))
     }
 }

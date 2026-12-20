@@ -1,6 +1,7 @@
 package dev.fyro.dailycommit.components
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
@@ -45,7 +47,8 @@ fun HabitCard(
     weeks: Int = 20,
     commitButtonLabel: String? = null,
 ) {
-    val accentColor = remember(habit.colorHex) { parseHexColor(habit.colorHex) }
+    val darkTheme = isSystemInDarkTheme()
+    val accentColor = remember(habit.color, darkTheme) { habit.color.toAccentColor(darkTheme) }
     val dailyTotals = remember(habit, completions) { habit.dailyTotals(completions) }
     val progressByDate = remember(habit, completions) { habit.progressByDate(completions) }
     val streak = remember(habit, completions, today) { habit.calculateStreak(completions, today) }
@@ -69,6 +72,7 @@ fun HabitCard(
         onClick = onOpenCommitDialog,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Column(
             modifier =
@@ -118,7 +122,7 @@ fun HabitCard(
                         colors =
                             ButtonDefaults.buttonColors(
                                 containerColor = accentColor,
-                                contentColor = Color.White,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
                             ),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                     ) {
@@ -171,7 +175,7 @@ private fun StreakBadge(
 ) {
     val containerColor =
         if (highlighted) {
-            accentColor.copy(alpha = 0.16f)
+            accentColor.copy(alpha = HABIT_BADGE_ALPHA)
         } else {
             MaterialTheme.colorScheme.surfaceVariant
         }

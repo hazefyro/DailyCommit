@@ -2,7 +2,7 @@ package dev.fyro.dailycommit.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +10,10 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -26,9 +29,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.fyro.dailycommit.model.Habit
+import dev.fyro.dailycommit.model.HabitColor
 import dev.fyro.dailycommit.model.HabitType
 
 @Composable
@@ -41,7 +48,7 @@ fun CreateHabitDialog(
     var selectedType by remember { mutableStateOf(HabitType.BOOLEAN) }
     var targetText by remember { mutableStateOf("1") }
     var unit by remember { mutableStateOf("") }
-    var selectedColorHex by remember { mutableStateOf(HABIT_COLOR_PRESETS.first()) }
+    var selectedColor by remember { mutableStateOf(HabitColor.EMERALD) }
     var showErrors by remember { mutableStateOf(false) }
 
     val parsedTarget = targetText.replace(',', '.').toDoubleOrNull()
@@ -96,8 +103,8 @@ fun CreateHabitDialog(
                 }
 
                 HabitColorPicker(
-                    selectedColorHex = selectedColorHex,
-                    onSelectColor = { selectedColorHex = it },
+                    selectedColor = selectedColor,
+                    onSelectColor = { selectedColor = it },
                 )
             }
         },
@@ -111,7 +118,7 @@ fun CreateHabitDialog(
                             type = selectedType,
                             parsedTarget = parsedTarget,
                             unit = unit,
-                            colorHex = selectedColorHex,
+                            color = selectedColor,
                         )
                     if (habit == null) {
                         showErrors = true
@@ -191,39 +198,44 @@ private fun HabitTargetFields(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HabitColorPicker(
-    selectedColorHex: String,
-    onSelectColor: (String) -> Unit,
+    selectedColor: HabitColor,
+    onSelectColor: (HabitColor) -> Unit,
 ) {
+    val darkTheme = isSystemInDarkTheme()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "Color",
+            text = "Color (${selectedColor.displayName})",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         FlowRow(
+            modifier = Modifier.selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            HABIT_COLOR_PRESETS.forEach { hex ->
-                val swatchColor = remember(hex) { parseHexColor(hex) }
-                val isSelected = selectedColorHex == hex
-                val borderColor =
+            HabitColor.entries.forEach { color ->
+                val swatchColor = remember(color, darkTheme) { color.toAccentColor(darkTheme) }
+                val isSelected = selectedColor == color
+                val selectionRing =
                     if (isSelected) {
-                        MaterialTheme.colorScheme.onSurface
+                        Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
                     } else {
-                        swatchColor
+                        Modifier
                     }
                 Box(
                     modifier =
                         Modifier
-                            .size(28.dp)
+                            .size(36.dp)
                             .clip(CircleShape)
-                            .background(swatchColor)
-                            .border(
-                                width = if (isSelected) 3.dp else 1.dp,
-                                color = borderColor,
-                                shape = CircleShape,
-                            ).clickable { onSelectColor(hex) },
+                            .then(selectionRing)
+                            .semantics {
+                                contentDescription = color.displayName
+                            }.selectable(
+                                selected = isSelected,
+                                onClick = { onSelectColor(color) },
+                                role = Role.RadioButton,
+                            ).padding(4.dp)
+                            .background(swatchColor, CircleShape),
                 )
             }
         }
@@ -246,7 +258,7 @@ private fun buildHabitOrNull(
     type: HabitType,
     parsedTarget: Double?,
     unit: String,
-    colorHex: String,
+    color: HabitColor,
 ): Habit? {
     val trimmedName = name.trim()
     val targetValue =
@@ -265,7 +277,7 @@ private fun buildHabitOrNull(
         targetValue = targetValue,
         unit = normalizedUnit,
         description = description.trim().ifBlank { null },
-        colorHex = colorHex,
+        color = color,
     )
 }
 
