@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
@@ -71,6 +72,7 @@ fun HabitCard(
         onClick = onOpenCommitDialog,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Column(
             modifier =
@@ -120,7 +122,7 @@ fun HabitCard(
                         colors =
                             ButtonDefaults.buttonColors(
                                 containerColor = accentColor,
-                                contentColor = Color.White,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
                             ),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                     ) {
@@ -173,7 +175,7 @@ private fun StreakBadge(
 ) {
     val containerColor =
         if (highlighted) {
-            accentColor.copy(alpha = 0.16f)
+            accentColor.copy(alpha = HABIT_BADGE_ALPHA)
         } else {
             MaterialTheme.colorScheme.surfaceVariant
         }

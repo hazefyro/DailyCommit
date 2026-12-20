@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -215,29 +216,26 @@ private fun HabitColorPicker(
             HabitColor.entries.forEach { color ->
                 val swatchColor = remember(color, darkTheme) { color.toAccentColor(darkTheme) }
                 val isSelected = selectedColor == color
-                val borderColor =
+                val selectionRing =
                     if (isSelected) {
-                        MaterialTheme.colorScheme.onSurface
+                        Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
                     } else {
-                        swatchColor
+                        Modifier
                     }
                 Box(
                     modifier =
                         Modifier
-                            .size(28.dp)
+                            .size(36.dp)
                             .clip(CircleShape)
-                            .background(swatchColor)
-                            .border(
-                                width = if (isSelected) 3.dp else 1.dp,
-                                color = borderColor,
-                                shape = CircleShape,
-                            ).semantics {
+                            .then(selectionRing)
+                            .semantics {
                                 contentDescription = color.displayName
                             }.selectable(
                                 selected = isSelected,
                                 onClick = { onSelectColor(color) },
                                 role = Role.RadioButton,
-                            ),
+                            ).padding(4.dp)
+                            .background(swatchColor, CircleShape),
                 )
             }
         }
