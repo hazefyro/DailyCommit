@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.fyro.dailycommit.domain.calculateStreak
 import dev.fyro.dailycommit.domain.dailyTotals
+import dev.fyro.dailycommit.domain.isGoalMet
 import dev.fyro.dailycommit.domain.progressByDate
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
@@ -50,12 +51,7 @@ fun HabitCard(
     val streak = remember(habit, completions, today) { habit.calculateStreak(completions, today) }
 
     val todayTotal = dailyTotals[today] ?: 0.0
-    val isGoalReachedToday =
-        if (habit.targetValue > 0.0) {
-            todayTotal >= habit.targetValue
-        } else {
-            todayTotal > 0.0
-        }
+    val isGoalReachedToday = habit.isGoalMet(todayTotal)
 
     val subtitle =
         remember(habit, todayTotal, isGoalReachedToday) {

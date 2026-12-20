@@ -38,7 +38,9 @@ fun CommitEntryDialog(
     var showErrors by remember(habit.id) { mutableStateOf(false) }
 
     val parsedAmount = amountText.replace(',', '.').toDoubleOrNull()
-    val isAmountValid = habit.type == HabitType.BOOLEAN || (parsedAmount != null && parsedAmount > 0.0)
+    val isAmountValid =
+        habit.type == HabitType.BOOLEAN ||
+            (parsedAmount != null && parsedAmount.isFinite() && parsedAmount > 0.0)
     val amountLabel = habit.unit?.let { "Amount ($it)" } ?: "Amount"
 
     AlertDialog(

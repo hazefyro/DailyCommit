@@ -14,9 +14,8 @@ data class HabitStreak(
 
 fun Habit.completedDates(completions: List<HabitCompletion>): Set<LocalDate> =
     dailyTotals(completions)
-        .filterValues { total ->
-            if (targetValue > 0.0) total >= targetValue else total > 0.0
-        }.keys
+        .filterValues { total -> isGoalMet(total) }
+        .keys
 
 fun Habit.calculateStreak(
     completions: List<HabitCompletion>,

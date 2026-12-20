@@ -3,19 +3,43 @@ package dev.fyro.dailycommit.domain
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
 import kotlinx.datetime.LocalDate
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.round
+
+private const val GOAL_ABSOLUTE_TOLERANCE = 1e-9
+private const val GOAL_RELATIVE_TOLERANCE = 1e-12
+private const val DECIMAL_DISPLAY_SCALE = 1_000_000.0
+private const val MAX_SCALABLE_VALUE = 1e12
+
+fun Habit.isGoalMet(total: Double): Boolean {
+    if (!total.isFinite() || !targetValue.isFinite()) return false
+    return if (targetValue > 0.0) {
+        val tolerance = max(GOAL_ABSOLUTE_TOLERANCE, abs(targetValue) * GOAL_RELATIVE_TOLERANCE)
+        total + tolerance >= targetValue
+    } else {
+        total > 0.0
+    }
+}
 
 fun Habit.dailyTotals(completions: List<HabitCompletion>): Map<LocalDate, Double> =
     completions
         .asSequence()
         .filter { it.habitId == id && it.deletedAt == null }
         .groupBy { it.date }
-        .mapValues { [_, items] -> items.sumOf { it.value } }
+        .mapValues { [_, items] -> normalizeDecimalSum(items.sumOf { it.value }) }
 
 fun Habit.progressByDate(completions: List<HabitCompletion>): Map<LocalDate, Double> =
     dailyTotals(completions).mapValues { [_, total] ->
         when {
             total <= 0.0 -> 0.0
-            targetValue <= 0.0 -> 1.0
+            isGoalMet(total) -> 1.0
             else -> (total / targetValue).coerceIn(0.0, 1.0)
         }
     }
+
+private fun normalizeDecimalSum(value: Double): Double {
+    if (!value.isFinite() || abs(value) > MAX_SCALABLE_VALUE) return value
+    val rounded = round(value * DECIMAL_DISPLAY_SCALE) / DECIMAL_DISPLAY_SCALE
+    return if (abs(value - rounded) <= GOAL_ABSOLUTE_TOLERANCE) rounded else value
+}

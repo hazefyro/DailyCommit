@@ -102,4 +102,35 @@ class HabitStreakTest {
 
         assertEquals(HabitStreak(current = 0, longest = 0), streak)
     }
+
+    @Test
+    fun splitDecimalEntriesCountTowardStreakSameAsSingleEntry() {
+        val habit =
+            Habit(
+                name = "Hydrate",
+                type = HabitType.MEASURABLE,
+                targetValue = 0.8,
+                unit = "L",
+                colorHex = "#1F6FEB",
+            )
+        val splitCompletions =
+            listOf(
+                HabitCompletion(habitId = habit.id, value = 0.1, date = today),
+                HabitCompletion(habitId = habit.id, value = 0.7, date = today),
+            )
+        val singleCompletions =
+            listOf(
+                HabitCompletion(habitId = habit.id, value = 0.8, date = today),
+            )
+
+        assertEquals(
+            habit.completedDates(singleCompletions),
+            habit.completedDates(splitCompletions),
+        )
+        assertEquals(
+            habit.calculateStreak(singleCompletions, today),
+            habit.calculateStreak(splitCompletions, today),
+        )
+        assertEquals(HabitStreak(current = 1, longest = 1), habit.calculateStreak(splitCompletions, today))
+    }
 }

@@ -46,7 +46,9 @@ fun CreateHabitDialog(
 
     val parsedTarget = targetText.replace(',', '.').toDoubleOrNull()
     val isNameValid = name.isNotBlank()
-    val isTargetValid = selectedType == HabitType.BOOLEAN || (parsedTarget != null && parsedTarget >= 0.0)
+    val isTargetValid =
+        selectedType == HabitType.BOOLEAN ||
+            (parsedTarget != null && parsedTarget.isFinite() && parsedTarget >= 0.0)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -247,7 +249,12 @@ private fun buildHabitOrNull(
     colorHex: String,
 ): Habit? {
     val trimmedName = name.trim()
-    val targetValue = if (type == HabitType.BOOLEAN) 1.0 else parsedTarget?.takeIf { it >= 0.0 }
+    val targetValue =
+        if (type == HabitType.BOOLEAN) {
+            1.0
+        } else {
+            parsedTarget?.takeIf { it.isFinite() && it >= 0.0 }
+        }
     if (trimmedName.isBlank() || targetValue == null) return null
 
     val normalizedUnit = if (type == HabitType.BOOLEAN) null else unit.trim().ifBlank { null }

@@ -18,7 +18,9 @@ data class HabitCompletion(
     val deletedAt: Instant? = null,
 ) {
     init {
-        require(value > 0.0) { "HabitCompletion value must be greater than zero." }
+        require(value.isFinite() && value > 0.0) {
+            "HabitCompletion value must be a finite number greater than zero."
+        }
         require(note?.isNotBlank() ?: true) { "HabitCompletion note must not be blank." }
     }
 }

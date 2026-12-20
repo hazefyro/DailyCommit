@@ -72,4 +72,31 @@ class HabitProgressTest {
 
         assertEquals(mapOf(day to 1.0), habit.progressByDate(completions))
     }
+
+    @Test
+    fun splitDecimalEntriesMatchSingleEquivalentEntry() {
+        val habit =
+            Habit(
+                name = "Hydrate",
+                type = HabitType.MEASURABLE,
+                targetValue = 0.8,
+                unit = "L",
+                colorHex = "#1F6FEB",
+            )
+        val day = LocalDate(2026, 12, 20)
+        val splitCompletions =
+            listOf(
+                HabitCompletion(habitId = habit.id, value = 0.1, date = day),
+                HabitCompletion(habitId = habit.id, value = 0.7, date = day),
+            )
+        val singleCompletions =
+            listOf(
+                HabitCompletion(habitId = habit.id, value = 0.8, date = day),
+            )
+
+        assertEquals(habit.dailyTotals(singleCompletions), habit.dailyTotals(splitCompletions))
+        assertEquals(habit.progressByDate(singleCompletions), habit.progressByDate(splitCompletions))
+        assertEquals(true, habit.isGoalMet(0.1 + 0.7))
+        assertEquals(false, habit.isGoalMet(0.1 + 0.69))
+    }
 }
