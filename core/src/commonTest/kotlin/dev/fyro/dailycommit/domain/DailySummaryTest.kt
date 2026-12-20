@@ -93,5 +93,14 @@ class DailySummaryTest {
         assertEquals(1, summary.totalCount)
         assertEquals(emptySet(), summary.completedHabitIds)
         assertFalse(summary.isAllCompleted)
+
+        val completedSummary =
+            listOf(microHabit).dailySummary(
+                listOf(HabitCompletion(habitId = microHabit.id, value = 1e-10, date = today)),
+                today,
+            )
+        assertEquals(1, completedSummary.completedCount)
+        assertEquals(setOf(microHabit.id), completedSummary.completedHabitIds)
+        assertTrue(completedSummary.isAllCompleted)
     }
 }

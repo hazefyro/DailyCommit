@@ -110,9 +110,13 @@ class HabitProgressTest {
                 targetValue = 1e-10,
                 color = HabitColor.EMERALD,
             )
+        val day = LocalDate(2026, 12, 20)
+        val recorded = listOf(HabitCompletion(habitId = habit.id, value = 1e-10, date = day))
 
         assertEquals(false, habit.isGoalMet(0.0))
         assertEquals(false, habit.isGoalMet(1e-11))
         assertEquals(true, habit.isGoalMet(1e-10))
+        assertEquals(mapOf(day to 1e-10), habit.dailyTotals(recorded))
+        assertEquals(mapOf(day to 1.0), habit.progressByDate(recorded))
     }
 }

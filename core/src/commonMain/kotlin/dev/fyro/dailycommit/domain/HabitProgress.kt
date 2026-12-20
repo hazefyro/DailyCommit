@@ -52,7 +52,8 @@ fun Habit.lastCompletionAt(
         .maxOfOrNull { it.createdAt }
 
 private fun normalizeDecimalSum(value: Double): Double {
-    if (!value.isFinite() || abs(value) > MAX_SCALABLE_VALUE) return value
+    if (!value.isFinite() || value == 0.0 || abs(value) > MAX_SCALABLE_VALUE) return value
     val rounded = round(value * DECIMAL_DISPLAY_SCALE) / DECIMAL_DISPLAY_SCALE
-    return if (abs(value - rounded) <= GOAL_ABSOLUTE_TOLERANCE) rounded else value
+    val snapTolerance = min(GOAL_ABSOLUTE_TOLERANCE, abs(value) * GOAL_SMALL_TARGET_RATIO)
+    return if (rounded != 0.0 && abs(value - rounded) <= snapTolerance) rounded else value
 }

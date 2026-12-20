@@ -88,5 +88,16 @@ class HabitCalendarTest {
         assertEquals(0.0, state.total)
         assertEquals(0.0, state.progress)
         assertTrue(state.isToday)
+
+        val completedState =
+            microHabit.dayState(
+                date = today,
+                completions = listOf(HabitCompletion(habitId = microHabit.id, value = 1e-10, date = today)),
+                today = today,
+            )
+        assertEquals(DayStatus.COMPLETE, completedState.status)
+        assertEquals(1e-10, completedState.total)
+        assertEquals(1.0, completedState.progress)
+        assertTrue(completedState.isToday)
     }
 }
