@@ -181,7 +181,7 @@ private fun HabitTargetFields(
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             isError = showTargetError,
-            supportingText = errorTextOrNull(showTargetError, "Enter 0 or higher"),
+            supportingText = errorTextOrNull(showTargetError, "Enter 0 or higher (max 2 decimals)"),
             modifier = Modifier.weight(1f),
         )
 

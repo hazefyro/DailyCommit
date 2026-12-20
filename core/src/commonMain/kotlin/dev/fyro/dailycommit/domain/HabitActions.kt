@@ -20,6 +20,11 @@ fun List<HabitCompletion>.recordCompletion(
 ): List<HabitCompletion> {
     require(habit.isActive) { "Cannot record a completion for an archived or deleted habit." }
     val normalizedValue = if (habit.type == HabitType.BOOLEAN) Fixed.ONE else value
+    require(normalizedValue > Fixed.ZERO) { "HabitCompletion value must be greater than zero." }
+    val currentDayTotal = habit.dailyTotals(this)[date] ?: Fixed.ZERO
+    require(normalizedValue.raw <= Long.MAX_VALUE - currentDayTotal.raw) {
+        "Daily total exceeds maximum supported value."
+    }
     val normalizedNote = note?.trim()?.ifBlank { null }
     return this +
         HabitCompletion(

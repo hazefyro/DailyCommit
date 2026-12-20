@@ -69,7 +69,7 @@ fun CommitEntryDialog(
                         isError = showErrors && !isAmountValid,
                         supportingText =
                             if (showErrors && !isAmountValid) {
-                                { Text("Enter a number greater than 0") }
+                                { Text("Enter a number greater than 0 (max 2 decimals)") }
                             } else {
                                 null
                             },

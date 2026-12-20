@@ -79,4 +79,17 @@ class HabitActionsTest {
                 .undoLatestCompletion(deleted, today, at = t2)
         }
     }
+
+    @Test
+    fun rejectsRecordingCompletionThatWouldOverflowDailyTotal() {
+        val habit = Habit(name = "Steps", type = HabitType.MEASURABLE, targetValue = Fixed.of(10_000))
+        val hugeAmount = Fixed.parse("50000000000000000")
+
+        val afterFirst = emptyList<HabitCompletion>().recordCompletion(habit, today, value = hugeAmount, at = t1)
+        assertEquals(hugeAmount, habit.dailyTotals(afterFirst)[today])
+
+        assertFailsWith<IllegalArgumentException> {
+            afterFirst.recordCompletion(habit, today, value = hugeAmount, at = t2)
+        }
+    }
 }
