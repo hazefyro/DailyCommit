@@ -65,6 +65,7 @@ fun List<HabitCompletion>.undoLatestCompletion(
     date: LocalDate,
     at: Instant = Clock.System.now(),
 ): List<HabitCompletion> {
+    require(habit.isActive) { "Cannot undo a completion for an archived or deleted habit." }
     val targetIndex =
         withIndex()
             .filter { it.value.habitId == habit.id && it.value.date == date && it.value.deletedAt == null }

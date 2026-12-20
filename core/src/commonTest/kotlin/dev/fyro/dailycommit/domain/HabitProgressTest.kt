@@ -100,4 +100,19 @@ class HabitProgressTest {
         assertEquals(true, habit.isGoalMet(0.1 + 0.7))
         assertEquals(false, habit.isGoalMet(0.1 + 0.69))
     }
+
+    @Test
+    fun tinyPositiveTargetIsNotMetByZeroOrSmallerPartialTotal() {
+        val habit =
+            Habit(
+                name = "Micro target",
+                type = HabitType.MEASURABLE,
+                targetValue = 1e-10,
+                color = HabitColor.EMERALD,
+            )
+
+        assertEquals(false, habit.isGoalMet(0.0))
+        assertEquals(false, habit.isGoalMet(1e-11))
+        assertEquals(true, habit.isGoalMet(1e-10))
+    }
 }

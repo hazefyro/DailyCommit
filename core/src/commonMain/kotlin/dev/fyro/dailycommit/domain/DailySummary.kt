@@ -30,7 +30,7 @@ fun List<Habit>.dailySummary(
     val completedIds =
         active
             .filter { habit ->
-                val total = habit.dailyTotals(completions)[date] ?: 0.0
+                val total = habit.dailyTotals(completions)[date] ?: return@filter false
                 habit.isGoalMet(total)
             }.map { it.id }
             .toSet()

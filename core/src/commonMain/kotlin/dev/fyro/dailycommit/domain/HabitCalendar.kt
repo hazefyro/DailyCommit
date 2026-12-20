@@ -26,10 +26,7 @@ fun Habit.dayState(
     date: LocalDate,
     completions: List<HabitCompletion>,
     today: LocalDate,
-): HabitDayState {
-    val total = dailyTotals(completions)[date] ?: 0.0
-    return buildDayState(date = date, total = total, today = today)
-}
+): HabitDayState = buildDayState(date = date, recordedTotal = dailyTotals(completions)[date], today = today)
 
 fun Habit.monthOverview(
     year: Int,
@@ -44,7 +41,7 @@ fun Habit.monthOverview(
     return buildList {
         var current = firstDay
         while (current < nextMonthFirstDay) {
-            add(buildDayState(date = current, total = totals[current] ?: 0.0, today = today))
+            add(buildDayState(date = current, recordedTotal = totals[current], today = today))
             current = current.plus(1, DateTimeUnit.DAY)
         }
     }
@@ -52,18 +49,20 @@ fun Habit.monthOverview(
 
 private fun Habit.buildDayState(
     date: LocalDate,
-    total: Double,
+    recordedTotal: Double?,
     today: LocalDate,
 ): HabitDayState {
+    val total = recordedTotal ?: 0.0
     val progress =
         when {
-            total <= 0.0 -> 0.0
+            recordedTotal == null || total <= 0.0 -> 0.0
             isGoalMet(total) -> 1.0
             else -> (total / targetValue).coerceIn(0.0, 1.0)
         }
     val status =
         when {
             date > today -> DayStatus.FUTURE
+            recordedTotal == null -> DayStatus.MISSED
             isGoalMet(total) -> DayStatus.COMPLETE
             total > 0.0 -> DayStatus.PARTIAL
             else -> DayStatus.MISSED

@@ -69,5 +69,13 @@ class HabitActionsTest {
         assertFailsWith<IllegalArgumentException> {
             emptyList<HabitCompletion>().toggleBooleanCompletion(countHabit, today, at = t2)
         }
+        assertFailsWith<IllegalArgumentException> {
+            listOf(HabitCompletion(habitId = archived.id, date = today, createdAt = t1))
+                .undoLatestCompletion(archived, today, at = t2)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            listOf(HabitCompletion(habitId = deleted.id, date = today, createdAt = t1))
+                .undoLatestCompletion(deleted, today, at = t2)
+        }
     }
 }

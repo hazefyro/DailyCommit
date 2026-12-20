@@ -4,22 +4,25 @@ import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
 import kotlinx.datetime.LocalDate
 import kotlin.math.abs
-import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.round
 import kotlin.time.Instant
 
 private const val GOAL_ABSOLUTE_TOLERANCE = 1e-9
 private const val GOAL_RELATIVE_TOLERANCE = 1e-12
+private const val GOAL_SMALL_TARGET_RATIO = 1e-6
 private const val DECIMAL_DISPLAY_SCALE = 1_000_000.0
 private const val MAX_SCALABLE_VALUE = 1e12
 
 fun Habit.isGoalMet(total: Double): Boolean {
-    if (!total.isFinite() || !targetValue.isFinite()) return false
+    if (!total.isFinite() || !targetValue.isFinite() || total <= 0.0) return false
     return if (targetValue > 0.0) {
-        val tolerance = max(GOAL_ABSOLUTE_TOLERANCE, abs(targetValue) * GOAL_RELATIVE_TOLERANCE)
+        val tolerance =
+            min(GOAL_ABSOLUTE_TOLERANCE, abs(targetValue) * GOAL_SMALL_TARGET_RATIO)
+                .coerceAtLeast(abs(targetValue) * GOAL_RELATIVE_TOLERANCE)
         total + tolerance >= targetValue
     } else {
-        total > 0.0
+        true
     }
 }
 

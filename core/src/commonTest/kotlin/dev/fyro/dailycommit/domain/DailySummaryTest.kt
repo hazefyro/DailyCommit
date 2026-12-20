@@ -76,4 +76,22 @@ class DailySummaryTest {
         assertEquals(1.0, fullSummary.completionRate)
         assertTrue(fullSummary.isAllCompleted)
     }
+
+    @Test
+    fun doesNotMarkUnloggedTinyTargetHabitAsCompleted() {
+        val microHabit =
+            Habit(
+                name = "Micro target",
+                type = HabitType.MEASURABLE,
+                targetValue = 1e-10,
+                color = HabitColor.EMERALD,
+            )
+
+        val summary = listOf(microHabit).dailySummary(emptyList(), today)
+
+        assertEquals(0, summary.completedCount)
+        assertEquals(1, summary.totalCount)
+        assertEquals(emptySet(), summary.completedHabitIds)
+        assertFalse(summary.isAllCompleted)
+    }
 }

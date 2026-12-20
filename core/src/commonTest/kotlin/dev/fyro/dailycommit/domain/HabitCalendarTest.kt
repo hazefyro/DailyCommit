@@ -70,4 +70,23 @@ class HabitCalendarTest {
         assertEquals(29, leapFeb.size)
         assertEquals(28, regularFeb.size)
     }
+
+    @Test
+    fun absentDateWithTinyPositiveTargetIsMissedNotComplete() {
+        val microHabit =
+            Habit(
+                name = "Micro target",
+                type = HabitType.MEASURABLE,
+                targetValue = 1e-10,
+                color = HabitColor.EMERALD,
+            )
+        val today = LocalDate(2026, Month.DECEMBER, 20)
+
+        val state = microHabit.dayState(date = today, completions = emptyList(), today = today)
+
+        assertEquals(DayStatus.MISSED, state.status)
+        assertEquals(0.0, state.total)
+        assertEquals(0.0, state.progress)
+        assertTrue(state.isToday)
+    }
 }
