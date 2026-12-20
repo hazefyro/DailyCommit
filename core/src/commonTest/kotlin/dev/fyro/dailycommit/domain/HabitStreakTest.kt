@@ -1,5 +1,6 @@
 package dev.fyro.dailycommit.domain
 
+import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitColor
 import dev.fyro.dailycommit.model.HabitCompletion
@@ -68,20 +69,20 @@ class HabitStreakTest {
             Habit(
                 name = "Read",
                 type = HabitType.MEASURABLE,
-                targetValue = 100.0,
+                targetValue = Fixed.of(100),
                 unit = "pages",
                 color = HabitColor.VIOLET,
             )
         val completions =
             listOf(
                 // Today: 40 + 60 = 100 (goal reached)
-                HabitCompletion(habitId = habit.id, value = 40.0, date = today),
-                HabitCompletion(habitId = habit.id, value = 60.0, date = today),
+                HabitCompletion(habitId = habit.id, value = Fixed.of(40), date = today),
+                HabitCompletion(habitId = habit.id, value = Fixed.of(60), date = today),
                 // Yesterday: only 50 / 100 (breaks streak)
-                HabitCompletion(habitId = habit.id, value = 50.0, date = today.minus(1, DateTimeUnit.DAY)),
+                HabitCompletion(habitId = habit.id, value = Fixed.of(50), date = today.minus(1, DateTimeUnit.DAY)),
                 // 2 and 3 days ago: 100 each (longest = 2)
-                HabitCompletion(habitId = habit.id, value = 100.0, date = today.minus(2, DateTimeUnit.DAY)),
-                HabitCompletion(habitId = habit.id, value = 100.0, date = today.minus(3, DateTimeUnit.DAY)),
+                HabitCompletion(habitId = habit.id, value = Fixed.of(100), date = today.minus(2, DateTimeUnit.DAY)),
+                HabitCompletion(habitId = habit.id, value = Fixed.of(100), date = today.minus(3, DateTimeUnit.DAY)),
             )
 
         val streak = habit.calculateStreak(completions, today)
@@ -110,18 +111,18 @@ class HabitStreakTest {
             Habit(
                 name = "Hydrate",
                 type = HabitType.MEASURABLE,
-                targetValue = 0.8,
+                targetValue = Fixed.parse("0.8"),
                 unit = "L",
                 color = HabitColor.BLUE,
             )
         val splitCompletions =
             listOf(
-                HabitCompletion(habitId = habit.id, value = 0.1, date = today),
-                HabitCompletion(habitId = habit.id, value = 0.7, date = today),
+                HabitCompletion(habitId = habit.id, value = Fixed.parse("0.1"), date = today),
+                HabitCompletion(habitId = habit.id, value = Fixed.parse("0.7"), date = today),
             )
         val singleCompletions =
             listOf(
-                HabitCompletion(habitId = habit.id, value = 0.8, date = today),
+                HabitCompletion(habitId = habit.id, value = Fixed.parse("0.8"), date = today),
             )
 
         assertEquals(

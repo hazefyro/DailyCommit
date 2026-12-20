@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitType
 import kotlinx.datetime.LocalDate
@@ -26,7 +27,7 @@ fun CommitEntryDialog(
     habit: Habit,
     date: LocalDate,
     onDismiss: () -> Unit,
-    onConfirm: (value: Double, note: String?) -> Unit,
+    onConfirm: (value: Fixed, note: String?) -> Unit,
 ) {
     val defaultAmount =
         when (habit.type) {
@@ -37,10 +38,10 @@ fun CommitEntryDialog(
     var noteText by remember(habit.id) { mutableStateOf("") }
     var showErrors by remember(habit.id) { mutableStateOf(false) }
 
-    val parsedAmount = amountText.replace(',', '.').toDoubleOrNull()
+    val parsedAmount = Fixed.parseOrNull(amountText)
     val isAmountValid =
         habit.type == HabitType.BOOLEAN ||
-            (parsedAmount != null && parsedAmount.isFinite() && parsedAmount > 0.0)
+            (parsedAmount != null && parsedAmount > Fixed.ZERO)
     val amountLabel = habit.unit?.let { "Amount ($it)" } ?: "Amount"
 
     AlertDialog(
@@ -93,7 +94,7 @@ fun CommitEntryDialog(
                         showErrors = true
                         return@TextButton
                     }
-                    val finalValue = if (habit.type == HabitType.BOOLEAN) 1.0 else parsedAmount!!
+                    val finalValue = if (habit.type == HabitType.BOOLEAN) Fixed.ONE else parsedAmount!!
                     val normalizedNote = noteText.trim().ifBlank { null }
                     onConfirm(finalValue, normalizedNote)
                 },

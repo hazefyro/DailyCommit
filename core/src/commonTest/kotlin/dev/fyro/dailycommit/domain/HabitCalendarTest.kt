@@ -1,5 +1,6 @@
 package dev.fyro.dailycommit.domain
 
+import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitColor
 import dev.fyro.dailycommit.model.HabitCompletion
@@ -19,7 +20,7 @@ class HabitCalendarTest {
             Habit(
                 name = "Drink Water",
                 type = HabitType.COUNT,
-                targetValue = 8.0,
+                targetValue = Fixed.of(8),
                 unit = "glasses",
                 icon = HabitIcon.DROPLET,
                 color = HabitColor.BLUE,
@@ -27,9 +28,9 @@ class HabitCalendarTest {
         val today = LocalDate(2026, Month.DECEMBER, 20)
         val completions =
             listOf(
-                HabitCompletion(habitId = water.id, value = 3.0, date = LocalDate(2026, Month.DECEMBER, 1)),
-                HabitCompletion(habitId = water.id, value = 8.0, date = LocalDate(2026, Month.DECEMBER, 2)),
-                HabitCompletion(habitId = water.id, value = 5.0, date = today),
+                HabitCompletion(habitId = water.id, value = Fixed.of(3), date = LocalDate(2026, Month.DECEMBER, 1)),
+                HabitCompletion(habitId = water.id, value = Fixed.of(8), date = LocalDate(2026, Month.DECEMBER, 2)),
+                HabitCompletion(habitId = water.id, value = Fixed.of(5), date = today),
             )
 
         val days = water.monthOverview(2026, Month.DECEMBER, completions, today)
@@ -38,19 +39,23 @@ class HabitCalendarTest {
 
         val dec1 = days[0]
         assertEquals(DayStatus.PARTIAL, dec1.status)
+        assertEquals(Fixed.of(3), dec1.total)
         assertEquals(3.0 / 8.0, dec1.progress)
         assertFalse(dec1.isToday)
 
         val dec2 = days[1]
         assertEquals(DayStatus.COMPLETE, dec2.status)
+        assertEquals(Fixed.of(8), dec2.total)
         assertEquals(1.0, dec2.progress)
 
         val dec7 = days[6]
         assertEquals(DayStatus.MISSED, dec7.status)
+        assertEquals(Fixed.ZERO, dec7.total)
         assertEquals(0.0, dec7.progress)
 
         val dec20 = days[19]
         assertEquals(DayStatus.PARTIAL, dec20.status)
+        assertEquals(Fixed.of(5), dec20.total)
         assertEquals(5.0 / 8.0, dec20.progress)
         assertTrue(dec20.isToday)
 
@@ -72,31 +77,30 @@ class HabitCalendarTest {
     }
 
     @Test
-    fun absentDateWithTinyPositiveTargetIsMissedNotComplete() {
+    fun smallestPositiveTargetDistinguishesAbsentAndCompletedDays() {
         val microHabit =
             Habit(
                 name = "Micro target",
                 type = HabitType.MEASURABLE,
-                targetValue = 1e-10,
+                targetValue = Fixed(1L),
                 color = HabitColor.EMERALD,
             )
         val today = LocalDate(2026, Month.DECEMBER, 20)
 
-        val state = microHabit.dayState(date = today, completions = emptyList(), today = today)
-
-        assertEquals(DayStatus.MISSED, state.status)
-        assertEquals(0.0, state.total)
-        assertEquals(0.0, state.progress)
-        assertTrue(state.isToday)
+        val absentState = microHabit.dayState(date = today, completions = emptyList(), today = today)
+        assertEquals(DayStatus.MISSED, absentState.status)
+        assertEquals(Fixed.ZERO, absentState.total)
+        assertEquals(0.0, absentState.progress)
+        assertTrue(absentState.isToday)
 
         val completedState =
             microHabit.dayState(
                 date = today,
-                completions = listOf(HabitCompletion(habitId = microHabit.id, value = 1e-10, date = today)),
+                completions = listOf(HabitCompletion(habitId = microHabit.id, value = Fixed(1L), date = today)),
                 today = today,
             )
         assertEquals(DayStatus.COMPLETE, completedState.status)
-        assertEquals(1e-10, completedState.total)
+        assertEquals(Fixed(1L), completedState.total)
         assertEquals(1.0, completedState.progress)
         assertTrue(completedState.isToday)
     }

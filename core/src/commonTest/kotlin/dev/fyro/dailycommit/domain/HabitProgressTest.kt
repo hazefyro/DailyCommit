@@ -1,5 +1,6 @@
 package dev.fyro.dailycommit.domain
 
+import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitColor
 import dev.fyro.dailycommit.model.HabitCompletion
@@ -16,7 +17,7 @@ class HabitProgressTest {
             Habit(
                 name = "Read",
                 type = HabitType.MEASURABLE,
-                targetValue = 100.0,
+                targetValue = Fixed.of(100),
                 unit = "pages",
                 color = HabitColor.EMERALD,
             )
@@ -26,10 +27,10 @@ class HabitProgressTest {
 
         val completions =
             listOf(
-                HabitCompletion(habitId = habit.id, value = 25.0, date = day1),
-                HabitCompletion(habitId = habit.id, value = 25.0, date = day1),
-                HabitCompletion(habitId = habit.id, value = 120.0, date = day2),
-                HabitCompletion(habitId = habit.id, value = 10.0, date = day3),
+                HabitCompletion(habitId = habit.id, value = Fixed.of(25), date = day1),
+                HabitCompletion(habitId = habit.id, value = Fixed.of(25), date = day1),
+                HabitCompletion(habitId = habit.id, value = Fixed.of(120), date = day2),
+                HabitCompletion(habitId = habit.id, value = Fixed.of(10), date = day3),
             )
 
         val progress = habit.progressByDate(completions)
@@ -48,8 +49,8 @@ class HabitProgressTest {
 
         val completions =
             listOf(
-                HabitCompletion(habitId = habit.id, value = 1.0, date = day, deletedAt = deletedAt),
-                HabitCompletion(habitId = otherHabit.id, value = 1.0, date = day),
+                HabitCompletion(habitId = habit.id, value = Fixed.ONE, date = day, deletedAt = deletedAt),
+                HabitCompletion(habitId = otherHabit.id, value = Fixed.ONE, date = day),
             )
 
         assertEquals(emptyMap(), habit.progressByDate(completions))
@@ -61,62 +62,61 @@ class HabitProgressTest {
             Habit(
                 name = "Freeform journaling",
                 type = HabitType.MEASURABLE,
-                targetValue = 0.0,
+                targetValue = Fixed.ZERO,
                 unit = "words",
                 color = HabitColor.EMERALD,
             )
         val day = LocalDate(2026, 12, 20)
         val completions =
             listOf(
-                HabitCompletion(habitId = habit.id, value = 250.0, date = day),
+                HabitCompletion(habitId = habit.id, value = Fixed.of(250), date = day),
             )
 
         assertEquals(mapOf(day to 1.0), habit.progressByDate(completions))
     }
 
     @Test
-    fun splitDecimalEntriesMatchSingleEquivalentEntry() {
+    fun splitDecimalEntriesMatchSingleEquivalentEntryExactly() {
         val habit =
             Habit(
                 name = "Hydrate",
                 type = HabitType.MEASURABLE,
-                targetValue = 0.8,
+                targetValue = Fixed.parse("0.8"),
                 unit = "L",
                 color = HabitColor.BLUE,
             )
         val day = LocalDate(2026, 12, 20)
         val splitCompletions =
             listOf(
-                HabitCompletion(habitId = habit.id, value = 0.1, date = day),
-                HabitCompletion(habitId = habit.id, value = 0.7, date = day),
+                HabitCompletion(habitId = habit.id, value = Fixed.parse("0.1"), date = day),
+                HabitCompletion(habitId = habit.id, value = Fixed.parse("0.7"), date = day),
             )
         val singleCompletions =
             listOf(
-                HabitCompletion(habitId = habit.id, value = 0.8, date = day),
+                HabitCompletion(habitId = habit.id, value = Fixed.parse("0.8"), date = day),
             )
 
         assertEquals(habit.dailyTotals(singleCompletions), habit.dailyTotals(splitCompletions))
         assertEquals(habit.progressByDate(singleCompletions), habit.progressByDate(splitCompletions))
-        assertEquals(true, habit.isGoalMet(0.1 + 0.7))
-        assertEquals(false, habit.isGoalMet(0.1 + 0.69))
+        assertEquals(true, habit.isGoalMet(Fixed.parse("0.1") + Fixed.parse("0.7")))
+        assertEquals(false, habit.isGoalMet(Fixed.parse("0.1") + Fixed.parse("0.69")))
     }
 
     @Test
-    fun tinyPositiveTargetIsNotMetByZeroOrSmallerPartialTotal() {
+    fun smallestPositiveTargetIsNotMetByZero() {
         val habit =
             Habit(
                 name = "Micro target",
                 type = HabitType.MEASURABLE,
-                targetValue = 1e-10,
+                targetValue = Fixed(1L),
                 color = HabitColor.EMERALD,
             )
         val day = LocalDate(2026, 12, 20)
-        val recorded = listOf(HabitCompletion(habitId = habit.id, value = 1e-10, date = day))
+        val recorded = listOf(HabitCompletion(habitId = habit.id, value = Fixed(1L), date = day))
 
-        assertEquals(false, habit.isGoalMet(0.0))
-        assertEquals(false, habit.isGoalMet(1e-11))
-        assertEquals(true, habit.isGoalMet(1e-10))
-        assertEquals(mapOf(day to 1e-10), habit.dailyTotals(recorded))
+        assertEquals(false, habit.isGoalMet(Fixed.ZERO))
+        assertEquals(true, habit.isGoalMet(Fixed(1L)))
+        assertEquals(mapOf(day to Fixed(1L)), habit.dailyTotals(recorded))
         assertEquals(mapOf(day to 1.0), habit.progressByDate(recorded))
     }
 }

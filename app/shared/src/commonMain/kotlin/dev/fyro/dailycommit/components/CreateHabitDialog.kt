@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitColor
 import dev.fyro.dailycommit.model.HabitType
@@ -51,11 +52,11 @@ fun CreateHabitDialog(
     var selectedColor by remember { mutableStateOf(HabitColor.EMERALD) }
     var showErrors by remember { mutableStateOf(false) }
 
-    val parsedTarget = targetText.replace(',', '.').toDoubleOrNull()
+    val parsedTarget = Fixed.parseOrNull(targetText)
     val isNameValid = name.isNotBlank()
     val isTargetValid =
         selectedType == HabitType.BOOLEAN ||
-            (parsedTarget != null && parsedTarget.isFinite() && parsedTarget >= 0.0)
+            (parsedTarget != null && parsedTarget >= Fixed.ZERO)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -256,16 +257,16 @@ private fun buildHabitOrNull(
     name: String,
     description: String,
     type: HabitType,
-    parsedTarget: Double?,
+    parsedTarget: Fixed?,
     unit: String,
     color: HabitColor,
 ): Habit? {
     val trimmedName = name.trim()
     val targetValue =
         if (type == HabitType.BOOLEAN) {
-            1.0
+            Fixed.ONE
         } else {
-            parsedTarget?.takeIf { it.isFinite() && it >= 0.0 }
+            parsedTarget?.takeIf { it >= Fixed.ZERO }
         }
     if (trimmedName.isBlank() || targetValue == null) return null
 
