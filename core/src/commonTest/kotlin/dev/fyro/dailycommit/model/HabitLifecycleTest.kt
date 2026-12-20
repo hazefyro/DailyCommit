@@ -67,7 +67,7 @@ class HabitLifecycleTest {
             Habit(
                 name = "Morning run",
                 type = HabitType.MEASURABLE,
-                targetValue = 5.0,
+                targetValue = Fixed.of(5),
                 unit = "km",
                 description = "Run before work",
                 icon = HabitIcon.ACTIVITY,
@@ -79,7 +79,7 @@ class HabitLifecycleTest {
             habit.edit(
                 name = "  Evening run  ",
                 description = "   ",
-                targetValue = 7.5,
+                targetValue = Fixed.parse("7.5"),
                 unit = " km ",
                 icon = HabitIcon.FOOTPRINTS,
                 color = HabitColor.BLUE,
@@ -91,7 +91,7 @@ class HabitLifecycleTest {
         assertEquals(HabitType.MEASURABLE, edited.type)
         assertEquals("Evening run", edited.name)
         assertNull(edited.description)
-        assertEquals(7.5, edited.targetValue)
+        assertEquals(Fixed.parse("7.5"), edited.targetValue)
         assertEquals("km", edited.unit)
         assertEquals(HabitIcon.FOOTPRINTS, edited.icon)
         assertEquals(HabitColor.BLUE, edited.color)

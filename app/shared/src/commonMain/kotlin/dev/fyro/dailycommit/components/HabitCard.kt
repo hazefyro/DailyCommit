@@ -31,6 +31,7 @@ import dev.fyro.dailycommit.domain.calculateStreak
 import dev.fyro.dailycommit.domain.dailyTotals
 import dev.fyro.dailycommit.domain.isGoalMet
 import dev.fyro.dailycommit.domain.progressByDate
+import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.model.HabitType
@@ -53,7 +54,7 @@ fun HabitCard(
     val progressByDate = remember(habit, completions) { habit.progressByDate(completions) }
     val streak = remember(habit, completions, today) { habit.calculateStreak(completions, today) }
 
-    val todayTotal = dailyTotals[today] ?: 0.0
+    val todayTotal = dailyTotals[today] ?: Fixed.ZERO
     val isGoalReachedToday = habit.isGoalMet(todayTotal)
 
     val subtitle =
@@ -202,7 +203,7 @@ private fun StreakBadge(
 
 private fun buildTodaySubtitle(
     habit: Habit,
-    todayTotal: Double,
+    todayTotal: Fixed,
     isGoalReachedToday: Boolean,
 ): String {
     val unitSuffix = habit.unit?.let { " $it" }.orEmpty()
@@ -213,17 +214,11 @@ private fun buildTodaySubtitle(
         }
 
         HabitType.COUNT, HabitType.MEASURABLE -> {
-            val formattedToday = formatNumber(todayTotal)
-            if (habit.targetValue > 0.0) {
-                "$formattedToday / ${formatNumber(habit.targetValue)}$unitSuffix today"
+            if (habit.targetValue > Fixed.ZERO) {
+                "$todayTotal / ${habit.targetValue}$unitSuffix today"
             } else {
-                "$formattedToday$unitSuffix today"
+                "$todayTotal$unitSuffix today"
             }
         }
     }
-}
-
-private fun formatNumber(value: Double): String {
-    val asLong = value.toLong()
-    return if (value == asLong.toDouble()) asLong.toString() else value.toString()
 }

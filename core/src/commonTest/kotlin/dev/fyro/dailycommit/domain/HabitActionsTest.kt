@@ -1,5 +1,6 @@
 package dev.fyro.dailycommit.domain
 
+import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.model.HabitType
@@ -21,7 +22,7 @@ class HabitActionsTest {
         val habit = Habit(name = "Daily Commit", type = HabitType.BOOLEAN)
 
         val afterFirstToggle = emptyList<HabitCompletion>().toggleBooleanCompletion(habit, today, at = t1)
-        assertEquals(1.0, habit.dailyTotals(afterFirstToggle)[today])
+        assertEquals(Fixed.ONE, habit.dailyTotals(afterFirstToggle)[today])
         assertEquals(t1, habit.lastCompletionAt(afterFirstToggle, today))
 
         val afterSecondToggle = afterFirstToggle.toggleBooleanCompletion(habit, today, at = t2)
@@ -32,30 +33,30 @@ class HabitActionsTest {
 
     @Test
     fun recordAndUndoLatestCompletionPreserveEarlierEntries() {
-        val water = Habit(name = "Drink Water", type = HabitType.COUNT, targetValue = 8.0, unit = "glasses")
+        val water = Habit(name = "Drink Water", type = HabitType.COUNT, targetValue = Fixed.of(8), unit = "glasses")
 
         val afterTwoLogs =
             emptyList<HabitCompletion>()
-                .recordCompletion(water, today, value = 2.0, note = "  Morning  ", at = t1)
-                .recordCompletion(water, today, value = 3.0, note = "   ", at = t2)
+                .recordCompletion(water, today, value = Fixed.of(2), note = "  Morning  ", at = t1)
+                .recordCompletion(water, today, value = Fixed.of(3), note = "   ", at = t2)
 
-        assertEquals(5.0, water.dailyTotals(afterTwoLogs)[today])
+        assertEquals(Fixed.of(5), water.dailyTotals(afterTwoLogs)[today])
         assertEquals(t2, water.lastCompletionAt(afterTwoLogs, today))
         assertEquals("Morning", afterTwoLogs[0].note)
         assertNull(afterTwoLogs[1].note)
 
         val afterUndo = afterTwoLogs.undoLatestCompletion(water, today, at = t3)
-        assertEquals(2.0, water.dailyTotals(afterUndo)[today])
+        assertEquals(Fixed.of(2), water.dailyTotals(afterUndo)[today])
         assertEquals(t1, water.lastCompletionAt(afterUndo, today))
         assertNull(afterUndo[0].deletedAt)
         assertEquals(t3, afterUndo[1].deletedAt)
     }
 
     @Test
-    fun rejectsRecordingOrTogglingArchivedAndDeletedHabits() {
+    fun rejectsRecordingTogglingOrUndoingArchivedAndDeletedHabits() {
         val archived = Habit(name = "Archived").archive(t1)
         val deleted = Habit(name = "Deleted").delete(t1)
-        val countHabit = Habit(name = "Water", type = HabitType.COUNT, targetValue = 8.0)
+        val countHabit = Habit(name = "Water", type = HabitType.COUNT, targetValue = Fixed.of(8))
 
         assertFailsWith<IllegalArgumentException> {
             emptyList<HabitCompletion>().recordCompletion(archived, today, at = t2)
@@ -76,6 +77,19 @@ class HabitActionsTest {
         assertFailsWith<IllegalArgumentException> {
             listOf(HabitCompletion(habitId = deleted.id, date = today, createdAt = t1))
                 .undoLatestCompletion(deleted, today, at = t2)
+        }
+    }
+
+    @Test
+    fun rejectsRecordingCompletionThatWouldOverflowDailyTotal() {
+        val habit = Habit(name = "Steps", type = HabitType.MEASURABLE, targetValue = Fixed.of(10_000))
+        val hugeAmount = Fixed.parse("50000000000000000")
+
+        val afterFirst = emptyList<HabitCompletion>().recordCompletion(habit, today, value = hugeAmount, at = t1)
+        assertEquals(hugeAmount, habit.dailyTotals(afterFirst)[today])
+
+        assertFailsWith<IllegalArgumentException> {
+            afterFirst.recordCompletion(habit, today, value = hugeAmount, at = t2)
         }
     }
 }

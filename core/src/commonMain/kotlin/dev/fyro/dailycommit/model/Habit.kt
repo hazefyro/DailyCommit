@@ -1,5 +1,6 @@
 package dev.fyro.dailycommit.model
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -10,7 +11,8 @@ data class Habit(
     val id: Uuid = Uuid.generateV7(),
     val name: String,
     val type: HabitType = HabitType.BOOLEAN,
-    val targetValue: Double = 1.0,
+    @SerialName("targetRaw")
+    val targetValue: Fixed = Fixed.ONE,
     val unit: String? = null,
     val description: String? = null,
     val icon: HabitIcon = HabitIcon.TERMINAL,
@@ -23,8 +25,8 @@ data class Habit(
 ) {
     init {
         require(name.isNotBlank()) { "HabitName must not be blank." }
-        require(targetValue.isFinite() && targetValue >= 0.0) {
-            "HabitTargetValue must be a finite number greater than or equal to zero."
+        require(targetValue >= Fixed.ZERO) {
+            "HabitTargetValue must be greater than or equal to zero."
         }
         require(unit?.isNotBlank() ?: true) { "HabitUnit must not be blank." }
         require(description?.isNotBlank() ?: true) { "HabitDescription must not be blank." }
@@ -58,7 +60,7 @@ data class Habit(
     fun edit(
         name: String = this.name,
         description: String? = this.description,
-        targetValue: Double = this.targetValue,
+        targetValue: Fixed = this.targetValue,
         unit: String? = this.unit,
         icon: HabitIcon = this.icon,
         color: HabitColor = this.color,
@@ -66,7 +68,7 @@ data class Habit(
         at: Instant = Clock.System.now(),
     ): Habit {
         require(!isDeleted) { "Cannot edit a deleted habit." }
-        val normalizedTarget = if (type == HabitType.BOOLEAN) 1.0 else targetValue
+        val normalizedTarget = if (type == HabitType.BOOLEAN) Fixed.ONE else targetValue
         val normalizedUnit = if (type == HabitType.BOOLEAN) null else unit?.trim()?.ifBlank { null }
         return copy(
             name = name.trim(),

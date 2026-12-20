@@ -1,5 +1,6 @@
 package dev.fyro.dailycommit.domain
 
+import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitColor
 import dev.fyro.dailycommit.model.HabitCompletion
@@ -17,13 +18,13 @@ class DailySummaryTest {
     private val timestamp = Instant.parse("2026-12-20T09:00:00Z")
 
     @Test
-    fun countsOnlyActiveHabitsAndUsesDecimalGoalPrecision() {
+    fun countsOnlyActiveHabitsWithExactFixedTotals() {
         val dailyCommit = Habit(name = "Daily Commit", icon = HabitIcon.TERMINAL, color = HabitColor.EMERALD)
         val hydrate =
             Habit(
                 name = "Hydrate",
                 type = HabitType.MEASURABLE,
-                targetValue = 0.8,
+                targetValue = Fixed.parse("0.8"),
                 unit = "L",
                 icon = HabitIcon.DROPLET,
                 color = HabitColor.BLUE,
@@ -32,7 +33,7 @@ class DailySummaryTest {
             Habit(
                 name = "Read Book",
                 type = HabitType.MEASURABLE,
-                targetValue = 100.0,
+                targetValue = Fixed.of(100),
                 unit = "pages",
                 icon = HabitIcon.BOOK_OPEN,
                 color = HabitColor.VIOLET,
@@ -42,12 +43,12 @@ class DailySummaryTest {
 
         val completions =
             listOf(
-                HabitCompletion(habitId = dailyCommit.id, value = 1.0, date = today),
-                HabitCompletion(habitId = hydrate.id, value = 0.1, date = today),
-                HabitCompletion(habitId = hydrate.id, value = 0.7, date = today),
-                HabitCompletion(habitId = read.id, value = 40.0, date = today),
-                HabitCompletion(habitId = archived.id, value = 1.0, date = today),
-                HabitCompletion(habitId = deleted.id, value = 1.0, date = today),
+                HabitCompletion(habitId = dailyCommit.id, value = Fixed.ONE, date = today),
+                HabitCompletion(habitId = hydrate.id, value = Fixed.parse("0.1"), date = today),
+                HabitCompletion(habitId = hydrate.id, value = Fixed.parse("0.7"), date = today),
+                HabitCompletion(habitId = read.id, value = Fixed.of(40), date = today),
+                HabitCompletion(habitId = archived.id, value = Fixed.ONE, date = today),
+                HabitCompletion(habitId = deleted.id, value = Fixed.ONE, date = today),
             )
 
         val summary = listOf(dailyCommit, hydrate, read, archived, deleted).dailySummary(completions, today)
@@ -78,25 +79,24 @@ class DailySummaryTest {
     }
 
     @Test
-    fun doesNotMarkUnloggedTinyTargetHabitAsCompleted() {
+    fun handlesSmallestPositiveTargetForAbsentAndRecordedDays() {
         val microHabit =
             Habit(
                 name = "Micro target",
                 type = HabitType.MEASURABLE,
-                targetValue = 1e-10,
+                targetValue = Fixed(1L),
                 color = HabitColor.EMERALD,
             )
 
-        val summary = listOf(microHabit).dailySummary(emptyList(), today)
-
-        assertEquals(0, summary.completedCount)
-        assertEquals(1, summary.totalCount)
-        assertEquals(emptySet(), summary.completedHabitIds)
-        assertFalse(summary.isAllCompleted)
+        val absentSummary = listOf(microHabit).dailySummary(emptyList(), today)
+        assertEquals(0, absentSummary.completedCount)
+        assertEquals(1, absentSummary.totalCount)
+        assertEquals(emptySet(), absentSummary.completedHabitIds)
+        assertFalse(absentSummary.isAllCompleted)
 
         val completedSummary =
             listOf(microHabit).dailySummary(
-                listOf(HabitCompletion(habitId = microHabit.id, value = 1e-10, date = today)),
+                listOf(HabitCompletion(habitId = microHabit.id, value = Fixed(1L), date = today)),
                 today,
             )
         assertEquals(1, completedSummary.completedCount)

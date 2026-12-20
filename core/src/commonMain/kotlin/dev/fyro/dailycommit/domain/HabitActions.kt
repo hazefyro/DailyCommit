@@ -1,5 +1,6 @@
 package dev.fyro.dailycommit.domain
 
+import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.model.HabitType
@@ -13,12 +14,17 @@ import kotlin.time.Instant
 fun List<HabitCompletion>.recordCompletion(
     habit: Habit,
     date: LocalDate,
-    value: Double = 1.0,
+    value: Fixed = Fixed.ONE,
     note: String? = null,
     at: Instant = Clock.System.now(),
 ): List<HabitCompletion> {
     require(habit.isActive) { "Cannot record a completion for an archived or deleted habit." }
-    val normalizedValue = if (habit.type == HabitType.BOOLEAN) 1.0 else value
+    val normalizedValue = if (habit.type == HabitType.BOOLEAN) Fixed.ONE else value
+    require(normalizedValue > Fixed.ZERO) { "HabitCompletion value must be greater than zero." }
+    val currentDayTotal = habit.dailyTotals(this)[date] ?: Fixed.ZERO
+    require(normalizedValue.raw <= Long.MAX_VALUE - currentDayTotal.raw) {
+        "Daily total exceeds maximum supported value."
+    }
     val normalizedNote = note?.trim()?.ifBlank { null }
     return this +
         HabitCompletion(
@@ -53,7 +59,7 @@ fun List<HabitCompletion>.toggleBooleanCompletion(
             }
         }
     } else {
-        recordCompletion(habit = habit, date = date, value = 1.0, at = at)
+        recordCompletion(habit = habit, date = date, value = Fixed.ONE, at = at)
     }
 }
 
