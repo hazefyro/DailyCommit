@@ -13,8 +13,8 @@ fun main() {
 
 fun Application.module() {
     routing {
-        get("/") {
-            call.respondText(sayHello("Ktor"))
+        get("/health") {
+            call.respondText("OK")
         }
     }
 }
