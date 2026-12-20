@@ -7,13 +7,13 @@ import kotlin.test.assertFailsWith
 import kotlin.uuid.Uuid
 
 class HabitModelValidationTest {
-
     @Test
     fun habitAllowsDefaultNullableFields() {
-        val habit = Habit(
-            name = "Meditate",
-            colorHex = "#2EA043",
-        )
+        val habit =
+            Habit(
+                name = "Meditate",
+                colorHex = "#2EA043",
+            )
 
         assertEquals(HabitType.BOOLEAN, habit.type)
         assertEquals(1.0, habit.targetValue)
@@ -60,10 +60,11 @@ class HabitModelValidationTest {
     fun habitCompletionAllowsDefaultFields() {
         val habitId = Uuid.generateV7()
         val date = LocalDate(2026, 12, 20)
-        val completion = HabitCompletion(
-            habitId = habitId,
-            date = date,
-        )
+        val completion =
+            HabitCompletion(
+                habitId = habitId,
+                date = date,
+            )
 
         assertEquals(1.0, completion.value)
         assertEquals(null, completion.note)

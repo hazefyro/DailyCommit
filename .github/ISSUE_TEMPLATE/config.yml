@@ -1,0 +1,2 @@
+# Allow opening blank issues for quick internal tasks; set to false once templates cover all cases.
+blank_issues_enabled: true

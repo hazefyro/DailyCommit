@@ -32,6 +32,16 @@ ios:
 server:
     ./gradlew :server:run
 
+# --- Quality & Lint ---
+
+# Run ktlint and detekt checks across all modules
+lint:
+    ./gradlew ktlintCheck detekt
+
+# Auto-format Kotlin and Gradle files with ktlint
+format:
+    ./gradlew ktlintFormat
+
 # --- Tests & builds ---
 
 # Run fast JVM tests for :core and :app:shared

@@ -1,0 +1,46 @@
+name: Feature Request
+description: Propose a new feature, UX improvement, or platform enhancement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea for DailyCommit? Share the motivation and how you envision it working.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Motivation
+      description: What problem does this solve, or what workflow would it improve?
+      placeholder: Currently it is hard to...
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: Describe the behavior, UI, or API you would like to see.
+      placeholder: Add support for...
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: platforms
+    attributes:
+      label: Target Platform(s)
+      description: Where should this feature apply?
+      options:
+        - label: All platforms (Shared / Core)
+        - label: Android
+        - label: iOS
+        - label: Desktop (JVM)
+        - label: Web (Wasm / JS)
+        - label: Server (Ktor)
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Alternatives and Additional Context
+      description: Any alternative approaches, mockups, references, or edge cases to consider.
