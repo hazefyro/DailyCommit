@@ -30,6 +30,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -75,6 +78,7 @@ fun HabitCard(
 
     val actionLabel = commitButtonLabel ?: defaultActionLabel(habit.type, isGoalReachedToday)
     val actionIcon = defaultActionIcon(habit.type)
+    val actionContentDescription = defaultActionContentDescription(habit.type, commitButtonLabel)
 
     val cardRadius = if (isWide) DailyCommitTokens.Radius.cardWide else DailyCommitTokens.Radius.card
     val cardPadding = if (isWide) DailyCommitTokens.Layout.cardPaddingWide else DailyCommitTokens.Layout.cardPadding
@@ -99,6 +103,7 @@ fun HabitCard(
                 accentColor = accentColor,
                 actionLabel = actionLabel,
                 actionIcon = actionIcon,
+                actionContentDescription = actionContentDescription,
                 isCompletedBoolean = habit.type == HabitType.BOOLEAN && isGoalReachedToday,
                 isWide = isWide,
                 typeScale = typeScale,
@@ -150,6 +155,7 @@ private fun HabitCardHeader(
     accentColor: Color,
     actionLabel: String,
     actionIcon: ImageVector,
+    actionContentDescription: String?,
     isCompletedBoolean: Boolean,
     isWide: Boolean,
     typeScale: DailyCommitTypography,
@@ -191,6 +197,7 @@ private fun HabitCardHeader(
         QuickActionButton(
             label = actionLabel,
             icon = actionIcon,
+            contentDescription = actionContentDescription,
             isCompletedBoolean = isCompletedBoolean,
             accentColor = accentColor,
             textStyle = actionStyle,
@@ -199,7 +206,7 @@ private fun HabitCardHeader(
     }
 }
 
-private fun defaultActionLabel(
+internal fun defaultActionLabel(
     type: HabitType,
     isGoalReachedToday: Boolean,
 ): String =
@@ -207,6 +214,16 @@ private fun defaultActionLabel(
         HabitType.BOOLEAN -> if (isGoalReachedToday) "Done" else "Commit"
         HabitType.COUNT -> "1"
         HabitType.MEASURABLE -> "Log"
+    }
+
+internal fun defaultActionContentDescription(
+    type: HabitType,
+    commitButtonLabel: String?,
+): String? =
+    if (commitButtonLabel == null && type == HabitType.COUNT) {
+        "Add 1"
+    } else {
+        null
     }
 
 private fun defaultActionIcon(type: HabitType): ImageVector =
@@ -219,6 +236,7 @@ private fun defaultActionIcon(type: HabitType): ImageVector =
 private fun QuickActionButton(
     label: String,
     icon: ImageVector,
+    contentDescription: String?,
     isCompletedBoolean: Boolean,
     accentColor: Color,
     textStyle: TextStyle,
@@ -226,6 +244,18 @@ private fun QuickActionButton(
 ) {
     val buttonShape = RoundedCornerShape(DailyCommitTokens.Radius.control)
     val contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+    val semanticsModifier =
+        if (contentDescription != null) {
+            Modifier.semantics { this.contentDescription = contentDescription }
+        } else {
+            Modifier
+        }
+    val labelModifier =
+        if (contentDescription != null) {
+            Modifier.clearAndSetSemantics {}
+        } else {
+            Modifier
+        }
 
     if (isCompletedBoolean) {
         OutlinedButton(
@@ -238,7 +268,7 @@ private fun QuickActionButton(
                     contentColor = accentColor,
                 ),
             contentPadding = contentPadding,
-            modifier = Modifier.heightIn(min = DailyCommitTokens.Layout.controlHeight),
+            modifier = Modifier.heightIn(min = DailyCommitTokens.Layout.controlHeight).then(semanticsModifier),
         ) {
             Icon(
                 imageVector = icon,
@@ -246,7 +276,7 @@ private fun QuickActionButton(
                 modifier = Modifier.size(DailyCommitTokens.IconSize.action),
             )
             Spacer(modifier = Modifier.width(6.dp))
-            Text(text = label, style = textStyle)
+            Text(text = label, style = textStyle, modifier = labelModifier)
         }
     } else {
         Button(
@@ -258,7 +288,7 @@ private fun QuickActionButton(
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
             contentPadding = contentPadding,
-            modifier = Modifier.heightIn(min = DailyCommitTokens.Layout.controlHeight),
+            modifier = Modifier.heightIn(min = DailyCommitTokens.Layout.controlHeight).then(semanticsModifier),
         ) {
             Icon(
                 imageVector = icon,
@@ -266,7 +296,7 @@ private fun QuickActionButton(
                 modifier = Modifier.size(DailyCommitTokens.IconSize.action),
             )
             Spacer(modifier = Modifier.width(6.dp))
-            Text(text = label, style = textStyle)
+            Text(text = label, style = textStyle, modifier = labelModifier)
         }
     }
 }

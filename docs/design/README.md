@@ -4,7 +4,7 @@ Use [tokens.json](./tokens.json) for the target colors, type styles and dimensio
 
 ### Implementation status
 
-The [shared color schemes](../../app/shared/src/commonMain/kotlin/dev/fyro/dailycommit/DailyCommitColors.kt), [typography scale](../../app/shared/src/commonMain/kotlin/dev/fyro/dailycommit/DailyCommitTypography.kt), [theme tokens](../../app/shared/src/commonMain/kotlin/dev/fyro/dailycommit/DailyCommitTheme.kt), [habit accents](../../app/shared/src/commonMain/kotlin/dev/fyro/dailycommit/components/HabitColors.kt), and [Lucide icon vectors](../../app/shared/src/commonMain/kotlin/dev/fyro/dailycommit/components/HabitIcons.kt) mirror the design tokens. Variable Geist fonts are bundled in `app/shared/src/commonMain/composeResources/font/`. Keep the Compose copies in sync when updating `tokens.json` or fonts here.
+The [shared color schemes](../../app/shared/src/commonMain/kotlin/dev/fyro/dailycommit/DailyCommitColors.kt), [typography scale](../../app/shared/src/commonMain/kotlin/dev/fyro/dailycommit/DailyCommitTypography.kt), [theme tokens](../../app/shared/src/commonMain/kotlin/dev/fyro/dailycommit/DailyCommitTheme.kt), [habit accents](../../app/shared/src/commonMain/kotlin/dev/fyro/dailycommit/components/HabitColors.kt), and [Lucide icon vectors](../../app/shared/src/commonMain/kotlin/dev/fyro/dailycommit/components/HabitIcons.kt) mirror the design tokens. Variable Geist fonts are bundled in `app/shared/src/commonMain/composeResources/font/`, with static weight fallbacks for Android API 24–25 in `app/shared/src/androidMain/res/font/`. Keep the Compose copies in sync when updating `tokens.json` or fonts here.
 
 ## Color
 

@@ -8,10 +8,14 @@ import androidx.compose.ui.unit.sp
 import dev.fyro.dailycommit.components.DailyCommitIcons
 import dev.fyro.dailycommit.components.LUCIDE_STROKE_WIDTH
 import dev.fyro.dailycommit.components.LUCIDE_VIEWBOX_SIZE
+import dev.fyro.dailycommit.components.defaultActionContentDescription
+import dev.fyro.dailycommit.components.defaultActionLabel
 import dev.fyro.dailycommit.components.toImageVector
 import dev.fyro.dailycommit.model.HabitIcon
+import dev.fyro.dailycommit.model.HabitType
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class DailyCommitDesignSystemTest {
@@ -108,5 +112,14 @@ class DailyCommitDesignSystemTest {
         assertEquals(scale.progressWide, wideTypography.bodySmall)
         assertEquals(scale.actionWide, wideTypography.labelLarge)
         assertEquals(scale.dateWide, wideTypography.labelSmall)
+    }
+
+    @Test
+    fun countQuickActionProvidesAccessibleIncrementNameWithoutOverridingCustomLabels() {
+        assertEquals("1", defaultActionLabel(HabitType.COUNT, isGoalReachedToday = false))
+        assertEquals("Add 1", defaultActionContentDescription(HabitType.COUNT, commitButtonLabel = null))
+        assertNull(defaultActionContentDescription(HabitType.COUNT, commitButtonLabel = "Add glass"))
+        assertNull(defaultActionContentDescription(HabitType.BOOLEAN, commitButtonLabel = null))
+        assertNull(defaultActionContentDescription(HabitType.MEASURABLE, commitButtonLabel = null))
     }
 }
