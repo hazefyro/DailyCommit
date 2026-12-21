@@ -8,8 +8,8 @@ and web: set daily goals, log progress and see your streaks on a GitHub-style co
 so every day you show up adds another green square.
 
 > [!NOTE]
-> DailyCommit is in early development. The domain logic and the first UI components exist,
-> but they are not yet wired into a usable app, and there is no data storage or sync yet.
+> DailyCommit is in early development. The Android app keeps your data on the device. The other
+> apps still lose it when they close, and there is no sync yet.
 
 ## Features
 
@@ -42,6 +42,8 @@ This Kotlin Multiplatform project shares code across the four apps and a server.
 | Module | What's inside |
 | --- | --- |
 | [`core`](./core/src/commonMain/kotlin) | Platform-independent domain: habits, completions, progress, streaks, calendar. |
+| [`core-testing`](./core-testing/src/commonMain/kotlin) | Tests that every habit repository must pass. |
+| [`data`](./data/src/commonMain/kotlin) | Local database, used by the Android app. |
 | [`app/shared`](./app/shared/src/commonMain/kotlin) | Compose Multiplatform UI shared by all apps (habit card, contribution grid, dialogs). |
 | [`app/androidApp`](./app/androidApp), [`app/desktopApp`](./app/desktopApp), [`app/webApp`](./app/webApp) | Entry points for each platform. |
 | [`app/iosApp`](./app/iosApp) | Xcode project for iOS. |
@@ -52,7 +54,7 @@ This Kotlin Multiplatform project shares code across the four apps and a server.
 The [`justfile`](./justfile) has shortcuts for the common tasks. Run `just` to list them, for example:
 
 - `just desktop`, `just web`, `just server`, `just ios`: run an app
-- `just test`: fast JVM tests for `core` and `app/shared`
+- `just test`: fast JVM tests for `core`, `data` and `app/shared`
 - `just lint` / `just format`: ktlint and detekt
 
 For interface changes, follow the [UI guide](./docs/design/README.md).

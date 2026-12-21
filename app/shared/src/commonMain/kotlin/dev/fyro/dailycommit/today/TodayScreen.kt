@@ -105,7 +105,7 @@ fun TodayScreen(
                 TodayHeader(
                     today = uiState.today,
                     summary = uiState.summary,
-                    isEmpty = uiState.isEmpty,
+                    showAddAction = !uiState.isLoading && !uiState.isEmpty,
                     isDarkTheme = isDarkTheme,
                     onToggleTheme = onToggleTheme,
                     onOpenCreateDialog = onOpenCreateDialog,
@@ -119,7 +119,7 @@ fun TodayScreen(
                     ) {
                         TodayEmptyState(onCreateFirstHabit = onOpenCreateDialog)
                     }
-                } else {
+                } else if (!uiState.isLoading) {
                     TodayLayoutSwitcher(
                         selectedMode = uiState.layoutMode,
                         onSelectMode = onSelectLayoutMode,
@@ -176,7 +176,7 @@ fun TodayScreen(
 private fun TodayHeader(
     today: LocalDate,
     summary: DailySummary,
-    isEmpty: Boolean,
+    showAddAction: Boolean,
     isDarkTheme: Boolean,
     onToggleTheme: () -> Unit,
     onOpenCreateDialog: () -> Unit,
@@ -236,7 +236,7 @@ private fun TodayHeader(
                     onToggleTheme = onToggleTheme,
                 )
 
-                if (!isEmpty) {
+                if (showAddAction) {
                     AddHabitAction(
                         wide = isWide,
                         onClick = onOpenCreateDialog,

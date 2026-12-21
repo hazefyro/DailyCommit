@@ -1,0 +1,240 @@
+package dev.fyro.dailycommit.repository
+
+import dev.fyro.dailycommit.model.Fixed
+import dev.fyro.dailycommit.model.Habit
+import dev.fyro.dailycommit.model.HabitColor
+import dev.fyro.dailycommit.model.HabitCompletion
+import dev.fyro.dailycommit.model.HabitFrequency
+import dev.fyro.dailycommit.model.HabitIcon
+import dev.fyro.dailycommit.model.HabitType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDate
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+import kotlin.uuid.Uuid
+
+/**
+ * Behavior every [HabitRepository] must share. Extend it in the tests of each implementation.
+ */
+@Suppress("TooManyFunctions")
+abstract class HabitRepositoryContract {
+    private val today = LocalDate(2026, 12, 21)
+    private val yesterday = LocalDate(2026, 12, 20)
+    private val t1 = Instant.parse("2026-12-21T08:00:00Z")
+    private val t2 = Instant.parse("2026-12-21T09:00:00.000000001Z")
+    private val t3 = Instant.parse("2026-12-21T10:00:00Z")
+
+    private val meditate = Habit(name = "Meditate", createdAt = t1)
+    private val water =
+        Habit(name = "Water", type = HabitType.COUNT, targetValue = Fixed.of(8), unit = "glasses", createdAt = t2)
+
+    protected abstract fun createEmptyRepository(): HabitRepository
+
+    private suspend fun repositoryWith(vararg habits: Habit): HabitRepository =
+        createEmptyRepository().also { repository -> habits.forEach { repository.saveHabit(it) } }
+
+    @Test
+    fun startsEmpty() =
+        runTest {
+            val repository = createEmptyRepository()
+
+            assertTrue(repository.observeHabits().first().isEmpty())
+            assertTrue(repository.observeCompletions().first().isEmpty())
+        }
+
+    @Test
+    fun savesAndReplacesHabit() =
+        runTest {
+            val repository = repositoryWith(meditate)
+            assertEquals(meditate, repository.getHabit(meditate.id))
+
+            val edited = meditate.edit(name = "Meditate daily", at = t2)
+            repository.saveHabit(edited)
+
+            assertEquals(edited, repository.getHabit(meditate.id))
+            assertEquals(listOf(edited), repository.observeHabits().first())
+        }
+
+    @Test
+    fun keepsEveryHabitField() =
+        runTest {
+            val full =
+                Habit(
+                    name = "Run",
+                    type = HabitType.MEASURABLE,
+                    targetValue = Fixed.parse("5.25"),
+                    unit = "km",
+                    frequency = HabitFrequency.Weekly(3),
+                    description = "Before work",
+                    icon = HabitIcon.FOOTPRINTS,
+                    color = HabitColor.TANGERINE,
+                    sortOrder = 4,
+                    createdAt = t1,
+                    updatedAt = t2,
+                    archivedAt = t2,
+                )
+            val withoutGoal = Habit(name = "Swim", frequency = HabitFrequency.None, createdAt = t3)
+
+            val repository = repositoryWith(full, withoutGoal)
+
+            assertEquals(full, repository.getHabit(full.id))
+            assertEquals(withoutGoal, repository.getHabit(withoutGoal.id))
+        }
+
+    @Test
+    fun archivesRestoresAndDeletesHabit() =
+        runTest {
+            val repository = repositoryWith(meditate)
+
+            repository.archiveHabit(meditate.id, at = t2)
+            assertEquals(meditate.archive(t2), repository.getHabit(meditate.id))
+
+            repository.unarchiveHabit(meditate.id, at = t3)
+            assertTrue(assertNotNull(repository.getHabit(meditate.id)).isActive)
+
+            repository.deleteHabit(meditate.id, at = t3)
+            assertNull(repository.getHabit(meditate.id))
+            assertTrue(repository.observeHabits().first().isEmpty())
+        }
+
+    @Test
+    fun lifecycleChangesIgnoreMissingHabit() =
+        runTest {
+            val repository = repositoryWith(meditate)
+            val missingId = Uuid.generateV7()
+
+            repository.archiveHabit(missingId, at = t2)
+            repository.unarchiveHabit(missingId, at = t2)
+            repository.deleteHabit(missingId, at = t2)
+
+            assertEquals(listOf(meditate), repository.observeHabits().first())
+        }
+
+    @Test
+    fun recordsCompletionWithEveryField() =
+        runTest {
+            val repository = repositoryWith(water)
+
+            val recorded =
+                repository
+                    .recordCompletion(water.id, yesterday, value = Fixed.parse("2.5"), note = " Morning ", at = t2)
+
+            assertEquals(water.id, recorded.habitId)
+            assertEquals(yesterday, recorded.date)
+            assertEquals(Fixed.parse("2.5"), recorded.value)
+            assertEquals("Morning", recorded.note)
+            assertEquals(t2, recorded.createdAt)
+            assertEquals(listOf(recorded), repository.observeCompletions().first())
+        }
+
+    @Test
+    fun togglesOnlyTheGivenHabitAndDay() =
+        runTest {
+            val other = Habit(name = "Stretch", createdAt = t2)
+            val repository = repositoryWith(meditate, other)
+            repository.toggleBooleanCompletion(meditate.id, yesterday, at = t1)
+            repository.toggleBooleanCompletion(other.id, today, at = t1)
+
+            assertTrue(repository.toggleBooleanCompletion(meditate.id, today, at = t2))
+            assertEquals(3, repository.observeCompletions().first().size)
+
+            assertFalse(repository.toggleBooleanCompletion(meditate.id, today, at = t3))
+            assertEquals(
+                setOf(meditate.id to yesterday, other.id to today),
+                repository.completedDays(),
+            )
+        }
+
+    @Test
+    fun undoesCompletionsFromLatestToFirst() =
+        runTest {
+            val repository = repositoryWith(water)
+            val first = repository.recordCompletion(water.id, today, value = Fixed.of(2), at = t1)
+            val second = repository.recordCompletion(water.id, today, value = Fixed.of(3), at = t2)
+            // Same timestamp as the previous entry: the one added later is the latest
+            repository.recordCompletion(water.id, today, value = Fixed.of(1), at = t2)
+
+            assertTrue(repository.undoLatestCompletion(water.id, today, at = t3))
+            assertEquals(setOf(first, second), repository.observeCompletions().first().toSet())
+
+            assertTrue(repository.undoLatestCompletion(water.id, today, at = t3))
+            assertEquals(listOf(first), repository.observeCompletions().first())
+
+            assertTrue(repository.undoLatestCompletion(water.id, today, at = t3))
+            assertFalse(repository.undoLatestCompletion(water.id, today, at = t3))
+            assertTrue(repository.observeCompletions().first().isEmpty())
+        }
+
+    @Test
+    fun entryOperationsRejectMissingHabit() =
+        runTest {
+            val repository = repositoryWith(meditate)
+            repository.deleteHabit(meditate.id, at = t2)
+
+            for (id in listOf(Uuid.generateV7(), meditate.id)) {
+                assertFailsWith<NoSuchElementException> { repository.recordCompletion(id, today, at = t3) }
+                assertFailsWith<NoSuchElementException> { repository.toggleBooleanCompletion(id, today, at = t3) }
+                assertFailsWith<NoSuchElementException> { repository.undoLatestCompletion(id, today, at = t3) }
+            }
+        }
+
+    @Test
+    fun rejectedEntryChangesNothing() =
+        runTest {
+            val repository = repositoryWith(water)
+            val largest = repository.recordCompletion(water.id, today, value = Fixed(Long.MAX_VALUE), at = t1)
+
+            assertFailsWith<IllegalArgumentException> { repository.recordCompletion(water.id, today, at = t2) }
+            assertFailsWith<IllegalArgumentException> { repository.toggleBooleanCompletion(water.id, today, at = t2) }
+            assertEquals(listOf(largest), repository.observeCompletions().first())
+
+            repository.archiveHabit(water.id, at = t2)
+            assertFailsWith<IllegalArgumentException> { repository.recordCompletion(water.id, yesterday, at = t3) }
+            assertEquals(listOf(largest), repository.observeCompletions().first())
+        }
+
+    @Test
+    fun observersSeeLaterChanges() =
+        runTest {
+            val repository = repositoryWith(meditate)
+            val habits = async { repository.observeHabits().first { it.size == 2 } }
+            val completions = async { repository.observeCompletions().first { it.isNotEmpty() } }
+
+            repository.saveHabit(water)
+            val recorded = repository.recordCompletion(water.id, today, at = t2)
+
+            assertEquals(setOf(meditate, water), habits.await().toSet())
+            assertEquals(listOf(recorded), completions.await())
+        }
+
+    @Test
+    fun concurrentTogglesDoNotOverwriteEachOther() =
+        runTest {
+            val repository = repositoryWith(meditate)
+
+            val results =
+                withContext(Dispatchers.Default) {
+                    List(21) { async { repository.toggleBooleanCompletion(meditate.id, today, at = t2) } }.awaitAll()
+                }
+
+            assertEquals(11, results.count { it })
+            assertEquals(1, repository.observeCompletions().first().size)
+        }
+
+    private suspend fun HabitRepository.completedDays(): Set<Pair<Uuid, LocalDate>> =
+        observeCompletions()
+            .first()
+            .map { completion: HabitCompletion -> completion.habitId to completion.date }
+            .toSet()
+}

@@ -72,7 +72,7 @@ class TodayViewModel(
         }.stateIn(
             scope = actionScope,
             started = SharingStarted.Eagerly,
-            initialValue = emptyTodayUiState(currentDate.value),
+            initialValue = loadingTodayUiState(currentDate.value),
         )
 
     fun refreshDate() {
@@ -305,7 +305,7 @@ private fun buildTodayUiState(
     )
 }
 
-private fun emptyTodayUiState(today: LocalDate): TodayUiState =
+private fun loadingTodayUiState(today: LocalDate): TodayUiState =
     TodayUiState(
         today = today,
         weekDates = weekDatesFor(today),
@@ -317,4 +317,5 @@ private fun emptyTodayUiState(today: LocalDate): TodayUiState =
                 totalCount = 0,
                 completedHabitIds = emptySet(),
             ),
+        isLoading = true,
     )

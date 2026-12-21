@@ -46,9 +46,9 @@ format:
 
 # --- Tests & builds ---
 
-# Run fast JVM tests for :core and :app:shared
+# Run fast JVM tests for :core, :data and :app:shared
 test:
-    ./gradlew :core:jvmTest :app:shared:jvmTest
+    ./gradlew :core:jvmTest :data:jvmTest :app:shared:jvmTest
 
 # Run Android host unit tests
 test-android:
@@ -60,7 +60,7 @@ test-web:
 
 # Run iOS Simulator tests
 test-ios:
-    ./gradlew :app:shared:iosSimulatorArm64Test
+    ./gradlew :data:iosSimulatorArm64Test :app:shared:iosSimulatorArm64Test
 
 # Run Ktor server tests
 test-server:

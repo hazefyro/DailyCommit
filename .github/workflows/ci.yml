@@ -51,7 +51,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Run JVM, server tests, desktop compilation, and Kover coverage
-        run: ./gradlew :core:koverVerifyJvm :app:shared:jvmTest :server:test :app:desktopApp:classes :koverXmlReportJvmOnly :koverLogJvmOnly --stacktrace
+        run: ./gradlew :core:koverVerifyJvm :data:jvmTest :app:shared:jvmTest :server:test :app:desktopApp:classes :koverXmlReportJvmOnly :koverLogJvmOnly --stacktrace
 
       - name: Publish coverage summary
         run: |

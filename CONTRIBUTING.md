@@ -12,6 +12,8 @@ Thank you for your interest in contributing to DailyCommit.
 ## Project Structure
 
 - `:core`: shared domain models, logic, and serialization across all targets
+- `:core-testing`: shared tests that every `HabitRepository` implementation must pass
+- `:data`: local database (Room), used by the Android app
 - `:app:shared`: shared Compose Multiplatform UI and presentation code
 - `:app:androidApp`: Android application entry point
 - `:app:desktopApp`: Desktop (JVM) application entry point
@@ -33,12 +35,16 @@ Planned work is tracked in [GitHub Issues](https://github.com/hazefyro/DailyComm
    - With `just`: `just format && just lint`
    - With Gradle: `./gradlew ktlintFormat && ./gradlew ktlintCheck detekt`
 4. Run relevant tests:
-   - JVM tests (`:core` and `:app:shared`): `just test` (or `./gradlew :core:jvmTest :app:shared:jvmTest`)
+   - JVM tests (`:core`, `:data` and `:app:shared`): `just test` (or `./gradlew :core:jvmTest :data:jvmTest :app:shared:jvmTest`)
    - Server tests: `just test-server` (or `./gradlew :server:test`)
    - Android host tests: `just test-android` (or `./gradlew :core:testAndroidHostTest :app:shared:testAndroidHostTest`)
    - Web (Wasm) tests: `just test-web` (or `./gradlew :app:shared:wasmJsTest`)
-   - iOS Simulator tests (macOS): `just test-ios` (or `./gradlew :app:shared:iosSimulatorArm64Test`)
+   - iOS Simulator tests (macOS): `just test-ios` (or `./gradlew :data:iosSimulatorArm64Test :app:shared:iosSimulatorArm64Test`)
 5. Open a pull request against `main` with a clear title (Conventional Commits style such as `feat:`, `fix:`, or `chore:` is preferred) and describe what changed and how it was tested.
+
+## Changing the database
+
+Room writes the schema of each database version to `data/schemas`. Commit these files and never edit them by hand. After a version has been released, any change to an entity needs a higher `version` in `DailyCommitDatabase` and a migration, so that people keep their data.
 
 ## Reporting Bugs and Requesting Features
 
