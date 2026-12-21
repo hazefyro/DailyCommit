@@ -19,6 +19,10 @@ Thank you for your interest in contributing to DailyCommit.
 - `app/iosApp`: iOS Xcode project wrapper
 - `:server`: Ktor backend server
 
+## UI design
+
+For interface changes, follow the [DailyCommit UI guide](./docs/design/README.md). It covers both themes, habit colors, typography, spacing and interaction patterns. Include screenshots of the affected layouts in True Black and White.
+
 ## Development Workflow
 
 1. Fork the repository and create a new branch from `main`.
