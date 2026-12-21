@@ -29,19 +29,22 @@ class InMemoryHabitRepository(
     initialHabits: List<Habit> = emptyList(),
     initialCompletions: List<HabitCompletion> = emptyList(),
 ) : HabitRepository {
+    private val state: MutableStateFlow<InMemorySnapshot>
+
     init {
-        require(initialHabits.map(Habit::id).distinct().size == initialHabits.size) {
+        val habitsCopy = initialHabits.toList()
+        val completionsCopy = initialCompletions.toList()
+        require(habitsCopy.map(Habit::id).distinct().size == habitsCopy.size) {
             "Initial habits must have unique IDs."
         }
+        state =
+            MutableStateFlow(
+                InMemorySnapshot(
+                    habits = habitsCopy,
+                    completions = completionsCopy,
+                ),
+            )
     }
-
-    private val state =
-        MutableStateFlow(
-            InMemorySnapshot(
-                habits = initialHabits,
-                completions = initialCompletions,
-            ),
-        )
 
     override fun observeHabits(): Flow<List<Habit>> =
         state.map { snapshot -> snapshot.habits.filterNot(Habit::isDeleted) }.distinctUntilChanged()

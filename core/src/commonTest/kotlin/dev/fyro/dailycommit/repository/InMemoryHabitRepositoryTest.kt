@@ -2,6 +2,7 @@ package dev.fyro.dailycommit.repository
 
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
+import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.model.HabitType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -29,6 +30,28 @@ class InMemoryHabitRepositoryTest {
             InMemoryHabitRepository(initialHabits = listOf(habit, habit.copy(name = "Duplicate")))
         }
     }
+
+    @Test
+    fun copiesInitialListsDefensively() =
+        runTest {
+            val habit = Habit(name = "Meditate", createdAt = t1)
+            val completion = HabitCompletion(habitId = habit.id, value = Fixed.ONE, date = today, createdAt = t1)
+            val externalHabits = mutableListOf(habit)
+            val externalCompletions = mutableListOf(completion)
+
+            val repo =
+                InMemoryHabitRepository(
+                    initialHabits = externalHabits,
+                    initialCompletions = externalCompletions,
+                )
+
+            externalHabits.add(habit.copy(name = "Mutated duplicate"))
+            externalHabits.add(Habit(name = "Injected", createdAt = t2))
+            externalCompletions.clear()
+
+            assertEquals(listOf(habit), repo.observeHabits().first())
+            assertEquals(listOf(completion), repo.observeCompletions().first())
+        }
 
     @Test
     fun savesUpdatesAndQueriesHabits() =

@@ -34,12 +34,16 @@ internal fun currentSystemDate(clock: Clock = Clock.System): LocalDate =
 private data class DialogSelection(
     val habitId: Uuid,
     val date: LocalDate,
+    val generation: Long,
+    val errorMessage: String? = null,
 )
 
 private data class LocalTodayState(
     val layoutMode: TodayLayoutMode = TodayLayoutMode.CARDS,
-    val isCreateDialogOpen: Boolean = false,
+    val createDialogGeneration: Long? = null,
     val commitSelection: DialogSelection? = null,
+    val nextGeneration: Long = 1L,
+    val errorMessage: String? = null,
 )
 
 class TodayViewModel(
@@ -49,6 +53,7 @@ class TodayViewModel(
     scope: CoroutineScope? = null,
 ) : ViewModel() {
     private val actionScope: CoroutineScope = scope ?: viewModelScope
+    private val currentDate = MutableStateFlow(todayProvider())
     private val localState = MutableStateFlow(LocalTodayState())
 
     val uiState: StateFlow<TodayUiState> =
@@ -56,32 +61,46 @@ class TodayViewModel(
             repository.observeHabits(),
             repository.observeCompletions(),
             localState,
-        ) { habits, completions, local ->
+            currentDate,
+        ) { habits, completions, local, today ->
             buildTodayUiState(
                 habits = habits,
                 completions = completions,
                 local = local,
-                today = todayProvider(),
+                today = today,
             )
         }.stateIn(
             scope = actionScope,
             started = SharingStarted.Eagerly,
-            initialValue = emptyTodayUiState(todayProvider()),
+            initialValue = emptyTodayUiState(currentDate.value),
         )
+
+    fun refreshDate() {
+        val latest = todayProvider()
+        if (currentDate.value != latest) {
+            currentDate.value = latest
+        }
+    }
 
     fun selectLayoutMode(mode: TodayLayoutMode) {
         localState.update { it.copy(layoutMode = mode) }
     }
 
     fun openCreateDialog() {
-        localState.update { it.copy(isCreateDialogOpen = true) }
+        localState.update {
+            it.copy(
+                createDialogGeneration = it.nextGeneration,
+                nextGeneration = it.nextGeneration + 1L,
+            )
+        }
     }
 
     fun dismissCreateDialog() {
-        localState.update { it.copy(isCreateDialogOpen = false) }
+        localState.update { it.copy(createDialogGeneration = null) }
     }
 
     fun createHabit(habit: Habit) {
+        val requestGeneration = localState.value.createDialogGeneration
         val nextSortOrder =
             uiState.value.habits
                 .maxOfOrNull { it.habit.sortOrder + 1 }
@@ -95,12 +114,19 @@ class TodayViewModel(
 
         actionScope.launch {
             repository.saveHabit(habitToSave)
-            localState.update { it.copy(isCreateDialogOpen = false) }
+            localState.update { state ->
+                if (requestGeneration != null && state.createDialogGeneration == requestGeneration) {
+                    state.copy(createDialogGeneration = null)
+                } else {
+                    state
+                }
+            }
         }
     }
 
     fun onQuickAction(habit: Habit) {
-        val today = todayProvider()
+        refreshDate()
+        val today = currentDate.value
         when (habit.type) {
             HabitType.BOOLEAN -> {
                 actionScope.launch {
@@ -114,12 +140,18 @@ class TodayViewModel(
 
             HabitType.COUNT -> {
                 actionScope.launch {
-                    repository.recordCompletion(
-                        habitId = habit.id,
-                        date = today,
-                        value = Fixed.ONE,
-                        at = clock.now(),
-                    )
+                    try {
+                        repository.recordCompletion(
+                            habitId = habit.id,
+                            date = today,
+                            value = Fixed.ONE,
+                            at = clock.now(),
+                        )
+                    } catch (e: IllegalArgumentException) {
+                        localState.update {
+                            it.copy(errorMessage = e.message ?: "Unable to record entry.")
+                        }
+                    }
                 }
             }
 
@@ -131,11 +163,22 @@ class TodayViewModel(
 
     fun openCommitDialog(
         habit: Habit,
-        date: LocalDate = todayProvider(),
+        date: LocalDate = currentDate.value,
     ) {
-        val today = todayProvider()
+        refreshDate()
+        val today = currentDate.value
         if (date > today) return
-        localState.update { it.copy(commitSelection = DialogSelection(habitId = habit.id, date = date)) }
+        localState.update {
+            it.copy(
+                commitSelection =
+                    DialogSelection(
+                        habitId = habit.id,
+                        date = date,
+                        generation = it.nextGeneration,
+                    ),
+                nextGeneration = it.nextGeneration + 1L,
+            )
+        }
     }
 
     fun dismissCommitDialog() {
@@ -148,15 +191,25 @@ class TodayViewModel(
         value: Fixed,
         note: String?,
     ) {
+        val requestGeneration = localState.value.commitSelection?.generation
         actionScope.launch {
-            repository.recordCompletion(
-                habitId = habit.id,
-                date = date,
-                value = value,
-                note = note,
-                at = clock.now(),
-            )
-            localState.update { it.copy(commitSelection = null) }
+            try {
+                repository.recordCompletion(
+                    habitId = habit.id,
+                    date = date,
+                    value = value,
+                    note = note,
+                    at = clock.now(),
+                )
+                localState.update { state ->
+                    clearCommitSelectionIfMatching(state, requestGeneration)
+                }
+            } catch (e: IllegalArgumentException) {
+                val message = e.message ?: "Unable to record entry."
+                localState.update { state ->
+                    applyCommitError(state, requestGeneration, message)
+                }
+            }
         }
     }
 
@@ -164,16 +217,44 @@ class TodayViewModel(
         habit: Habit,
         date: LocalDate,
     ) {
+        val requestGeneration = localState.value.commitSelection?.generation
         actionScope.launch {
             repository.undoLatestCompletion(
                 habitId = habit.id,
                 date = date,
                 at = clock.now(),
             )
-            localState.update { it.copy(commitSelection = null) }
+            localState.update { state ->
+                clearCommitSelectionIfMatching(state, requestGeneration)
+            }
         }
     }
+
+    fun dismissError() {
+        localState.update { it.copy(errorMessage = null) }
+    }
 }
+
+private fun clearCommitSelectionIfMatching(
+    state: LocalTodayState,
+    requestGeneration: Long?,
+): LocalTodayState =
+    if (requestGeneration != null && state.commitSelection?.generation == requestGeneration) {
+        state.copy(commitSelection = null)
+    } else {
+        state
+    }
+
+private fun applyCommitError(
+    state: LocalTodayState,
+    requestGeneration: Long?,
+    message: String,
+): LocalTodayState =
+    if (requestGeneration != null && state.commitSelection?.generation == requestGeneration) {
+        state.copy(commitSelection = state.commitSelection.copy(errorMessage = message))
+    } else {
+        state.copy(errorMessage = message)
+    }
 
 private fun buildTodayUiState(
     habits: List<Habit>,
@@ -208,6 +289,7 @@ private fun buildTodayUiState(
                 habit = item.habit,
                 date = selection.date,
                 currentTotal = currentTotal,
+                errorMessage = selection.errorMessage,
             )
         }
 
@@ -217,8 +299,9 @@ private fun buildTodayUiState(
         habits = items,
         summary = activeHabits.dailySummary(completions, today),
         layoutMode = local.layoutMode,
-        isCreateDialogOpen = local.isCreateDialogOpen,
+        isCreateDialogOpen = local.createDialogGeneration != null,
         commitDialogTarget = commitDialogTarget,
+        errorMessage = local.errorMessage,
     )
 }
 

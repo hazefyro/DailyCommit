@@ -30,9 +30,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,10 +74,18 @@ fun TodayScreen(
     onCommitEntry: (Habit, LocalDate, Fixed, String?) -> Unit,
     onUndoLatestEntry: (Habit, LocalDate) -> Unit,
     modifier: Modifier = Modifier,
+    onDismissError: () -> Unit = {},
 ) {
     val isWide = DailyCommitTheme.isWide
     val horizontalInset = if (isWide) 24.dp else DailyCommitTokens.Layout.pageInset
     val itemGap = if (isWide) DailyCommitTokens.Layout.rowGapWide else DailyCommitTokens.Layout.rowGap
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(uiState.errorMessage) {
+        val message = uiState.errorMessage ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(message)
+        onDismissError()
+    }
 
     Surface(
         modifier = modifier.fillMaxSize(),
@@ -87,8 +98,8 @@ fun TodayScreen(
             Column(
                 modifier =
                     Modifier
-                        .fillMaxSize()
                         .widthIn(max = DailyCommitTokens.Layout.contentMaxWidth)
+                        .fillMaxSize()
                         .padding(horizontal = horizontalInset),
             ) {
                 TodayHeader(
@@ -128,6 +139,11 @@ fun TodayScreen(
                     )
                 }
             }
+
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
         }
     }
 
@@ -144,6 +160,7 @@ fun TodayScreen(
             habit = commitTarget.habit,
             date = commitTarget.date,
             currentTotal = commitTarget.currentTotal,
+            errorMessage = commitTarget.errorMessage,
             onDismiss = onDismissCommitDialog,
             onConfirm = { value, note ->
                 onCommitEntry(commitTarget.habit, commitTarget.date, value, note)

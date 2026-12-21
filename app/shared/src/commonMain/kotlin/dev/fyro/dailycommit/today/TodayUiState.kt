@@ -20,6 +20,7 @@ data class CommitDialogTarget(
     val habit: Habit,
     val date: LocalDate,
     val currentTotal: Fixed = Fixed.ZERO,
+    val errorMessage: String? = null,
 )
 
 @Immutable
@@ -41,6 +42,7 @@ data class TodayUiState(
     val layoutMode: TodayLayoutMode = TodayLayoutMode.CARDS,
     val isCreateDialogOpen: Boolean = false,
     val commitDialogTarget: CommitDialogTarget? = null,
+    val errorMessage: String? = null,
 ) {
     val isEmpty: Boolean
         get() = habits.isEmpty()

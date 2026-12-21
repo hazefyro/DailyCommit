@@ -31,6 +31,7 @@ fun CommitEntryDialog(
     onConfirm: (value: Fixed, note: String?) -> Unit,
     currentTotal: Fixed = Fixed.ZERO,
     onUndoLatest: (() -> Unit)? = null,
+    errorMessage: String? = null,
 ) {
     val defaultAmount =
         when (habit.type) {
@@ -60,6 +61,7 @@ fun CommitEntryDialog(
                 noteText = noteText,
                 onNoteChange = { noteText = it },
                 onUndoLatest = onUndoLatest,
+                errorMessage = errorMessage,
             )
         },
         confirmButton = {
@@ -96,6 +98,7 @@ private fun CommitEntryDialogContent(
     noteText: String,
     onNoteChange: (String) -> Unit,
     onUndoLatest: (() -> Unit)?,
+    errorMessage: String?,
 ) {
     val amountLabel = habit.unit?.let { "Amount ($it)" } ?: "Amount"
     val progressSummary = remember(habit, currentTotal) { formatLoggedProgress(habit, currentTotal) }
@@ -145,6 +148,14 @@ private fun CommitEntryDialogContent(
             maxLines = 3,
             modifier = Modifier.fillMaxWidth(),
         )
+
+        if (errorMessage != null) {
+            Text(
+                text = errorMessage,
+                style = DailyCommitTheme.typography.label,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
 
         if (onUndoLatest != null && currentTotal > Fixed.ZERO) {
             TextButton(onClick = onUndoLatest) {

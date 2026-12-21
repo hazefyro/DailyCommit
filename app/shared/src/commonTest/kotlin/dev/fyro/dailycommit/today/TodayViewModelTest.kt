@@ -4,8 +4,11 @@ import dev.fyro.dailycommit.domain.DayStatus
 import dev.fyro.dailycommit.domain.HabitStreak
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
+import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.model.HabitType
+import dev.fyro.dailycommit.repository.HabitRepository
 import dev.fyro.dailycommit.repository.InMemoryHabitRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -19,6 +22,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlin.uuid.Uuid
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TodayViewModelTest {
@@ -234,5 +238,149 @@ class TodayViewModelTest {
         val read = Habit(name = "Read", type = HabitType.MEASURABLE, targetValue = Fixed.of(100), unit = "pages")
         assertEquals("Log", formatQuickActionLabel(read, isCompletedToday = false, wide = false))
         assertEquals("Log pages", formatQuickActionLabel(read, isCompletedToday = false, wide = true))
+    }
+
+    @Test
+    fun refreshDateRebuildsStateAcrossMidnight() =
+        runTest(UnconfinedTestDispatcher()) {
+            var currentDay = today
+            val habit = Habit(name = "Commit", type = HabitType.BOOLEAN)
+            val repo = InMemoryHabitRepository(initialHabits = listOf(habit))
+            val viewModel =
+                TodayViewModel(
+                    repository = repo,
+                    todayProvider = { currentDay },
+                    clock = fixedClock,
+                    scope = backgroundScope,
+                )
+            advanceUntilIdle()
+
+            viewModel.onQuickAction(habit)
+            advanceUntilIdle()
+            assertTrue(
+                viewModel.uiState.value.habits[0]
+                    .isCompletedToday,
+            )
+            assertEquals(1, viewModel.uiState.value.summary.completedCount)
+
+            currentDay = LocalDate(2026, 12, 22)
+            viewModel.refreshDate()
+            advanceUntilIdle()
+
+            assertEquals(currentDay, viewModel.uiState.value.today)
+            assertFalse(
+                viewModel.uiState.value.habits[0]
+                    .isCompletedToday,
+            )
+            assertEquals(0, viewModel.uiState.value.summary.completedCount)
+        }
+
+    @Test
+    fun reportsOverflowErrorsWithoutCrashing() =
+        runTest(UnconfinedTestDispatcher()) {
+            val countHabit =
+                Habit(
+                    name = "Steps",
+                    type = HabitType.COUNT,
+                    targetValue = Fixed.of(100),
+                    sortOrder = 0,
+                )
+            val maxCompletion =
+                HabitCompletion(
+                    habitId = countHabit.id,
+                    value = Fixed(Long.MAX_VALUE),
+                    date = today,
+                )
+            val repo =
+                InMemoryHabitRepository(
+                    initialHabits = listOf(countHabit),
+                    initialCompletions = listOf(maxCompletion),
+                )
+            val viewModel =
+                TodayViewModel(
+                    repository = repo,
+                    todayProvider = { today },
+                    clock = fixedClock,
+                    scope = backgroundScope,
+                )
+            advanceUntilIdle()
+
+            viewModel.onQuickAction(countHabit)
+            advanceUntilIdle()
+            assertNotNull(viewModel.uiState.value.errorMessage)
+            viewModel.dismissError()
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.value.errorMessage)
+
+            viewModel.openCommitDialog(countHabit, today)
+            advanceUntilIdle()
+            viewModel.commitEntry(countHabit, today, Fixed.ONE, null)
+            advanceUntilIdle()
+            val target = assertNotNull(viewModel.uiState.value.commitDialogTarget)
+            assertNotNull(target.errorMessage)
+        }
+
+    @Test
+    fun staleDialogRequestsDoNotCloseNewlyOpenedDialogs() =
+        runTest(UnconfinedTestDispatcher()) {
+            val habitA = Habit(name = "Habit A", type = HabitType.MEASURABLE, targetValue = Fixed.of(10), sortOrder = 0)
+            val habitB = Habit(name = "Habit B", type = HabitType.MEASURABLE, targetValue = Fixed.of(10), sortOrder = 1)
+            val delegate = InMemoryHabitRepository(initialHabits = listOf(habitA, habitB))
+            val saveGate = CompletableDeferred<Unit>()
+            val recordGate = CompletableDeferred<Unit>()
+            val suspendingRepo = GatedHabitRepository(delegate, saveGate, recordGate)
+            val viewModel =
+                TodayViewModel(
+                    repository = suspendingRepo,
+                    todayProvider = { today },
+                    clock = fixedClock,
+                    scope = backgroundScope,
+                )
+            advanceUntilIdle()
+
+            viewModel.openCommitDialog(habitA, today)
+            viewModel.commitEntry(habitA, today, Fixed.of(5), null)
+            viewModel.dismissCommitDialog()
+            viewModel.openCommitDialog(habitB, today)
+
+            recordGate.complete(Unit)
+            advanceUntilIdle()
+            assertEquals(
+                habitB.id,
+                viewModel.uiState.value.commitDialogTarget
+                    ?.habit
+                    ?.id,
+            )
+
+            viewModel.openCreateDialog()
+            viewModel.createHabit(Habit(name = "Habit C", type = HabitType.BOOLEAN))
+            viewModel.dismissCreateDialog()
+            viewModel.openCreateDialog()
+
+            saveGate.complete(Unit)
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.value.isCreateDialogOpen)
+        }
+}
+
+private class GatedHabitRepository(
+    private val delegate: HabitRepository,
+    private val saveGate: CompletableDeferred<Unit>,
+    private val recordGate: CompletableDeferred<Unit>,
+) : HabitRepository by delegate {
+    override suspend fun saveHabit(habit: Habit) {
+        saveGate.await()
+        delegate.saveHabit(habit)
+    }
+
+    override suspend fun recordCompletion(
+        habitId: Uuid,
+        date: LocalDate,
+        value: Fixed,
+        note: String?,
+        at: Instant,
+    ): HabitCompletion {
+        recordGate.await()
+        return delegate.recordCompletion(habitId, date, value, note, at)
     }
 }

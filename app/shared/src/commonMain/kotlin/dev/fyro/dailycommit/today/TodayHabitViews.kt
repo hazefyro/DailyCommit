@@ -104,7 +104,6 @@ internal fun WeekHabitCard(
     val cardPadding = if (isWide) DailyCommitTokens.Layout.cardPaddingWide else DailyCommitTokens.Layout.cardPadding
 
     OutlinedCard(
-        onClick = { onOpenDay(today) },
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(cardRadius),
         border = BorderStroke(DailyCommitTokens.Layout.borderWidth, MaterialTheme.colorScheme.outlineVariant),
@@ -118,6 +117,10 @@ internal fun WeekHabitCard(
                 item = item,
                 accentColor = accentColor,
                 onQuickAction = onQuickAction,
+                modifier =
+                    Modifier
+                        .clip(RoundedCornerShape(DailyCommitTokens.Radius.control))
+                        .clickable(role = Role.Button, onClick = { onOpenDay(today) }),
             )
 
             Row(

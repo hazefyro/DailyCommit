@@ -4,6 +4,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -37,9 +40,14 @@ import dev.fyro.dailycommit.today.TodayScreen
 import dev.fyro.dailycommit.today.TodayUiState
 import dev.fyro.dailycommit.today.TodayViewModel
 import dev.fyro.dailycommit.today.weekDatesFor
+import kotlinx.coroutines.delay
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlin.time.Clock
 
 private val WIDE_LAYOUT_BREAKPOINT = 720.dp
 
@@ -70,6 +78,16 @@ fun App(repository: HabitRepository? = null) {
             todayViewModel.uiState.collectAsStateWithLifecycle()
         }
 
+    if (!isPreview) {
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+            todayViewModel.refreshDate()
+        }
+        LaunchedEffect(uiState.today) {
+            delay(millisUntilNextMidnight(uiState.today))
+            todayViewModel.refreshDate()
+        }
+    }
+
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val isWide = maxWidth >= WIDE_LAYOUT_BREAKPOINT
 
@@ -90,9 +108,17 @@ fun App(repository: HabitRepository? = null) {
                 onDismissCommitDialog = todayViewModel::dismissCommitDialog,
                 onCommitEntry = todayViewModel::commitEntry,
                 onUndoLatestEntry = todayViewModel::undoLatestEntry,
+                onDismissError = todayViewModel::dismissError,
             )
         }
     }
+}
+
+private fun millisUntilNextMidnight(today: LocalDate): Long {
+    val timeZone = TimeZoneContext.System.currentTimeZone()
+    val nextMidnight = today.plus(1, DateTimeUnit.DAY).atStartOfDayIn(timeZone)
+    val remaining = (nextMidnight - Clock.System.now()).inWholeMilliseconds
+    return (remaining + 1_000L).coerceAtLeast(1_000L)
 }
 
 @Preview
