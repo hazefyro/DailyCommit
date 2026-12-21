@@ -43,7 +43,9 @@ data class TodayUiState(
     val isCreateDialogOpen: Boolean = false,
     val commitDialogTarget: CommitDialogTarget? = null,
     val errorMessage: String? = null,
+    /** True until the repository delivers its first data. */
+    val isLoading: Boolean = false,
 ) {
     val isEmpty: Boolean
-        get() = habits.isEmpty()
+        get() = !isLoading && habits.isEmpty()
 }

@@ -11,9 +11,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        val repository = (application as DailyCommitApplication).habitRepository
 
         setContent {
-            App()
+            App(repository = repository)
         }
     }
 }

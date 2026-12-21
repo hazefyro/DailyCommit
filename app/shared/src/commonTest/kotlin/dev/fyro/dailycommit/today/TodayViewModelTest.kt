@@ -12,6 +12,7 @@ import dev.fyro.dailycommit.repository.HabitRepository
 import dev.fyro.dailycommit.repository.InMemoryHabitRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -33,6 +34,34 @@ class TodayViewModelTest {
     private val fixedClock =
         object : Clock {
             override fun now(): Instant = Instant.parse("2026-12-21T12:00:00Z")
+        }
+
+    @Test
+    fun showsLoadingInsteadOfEmptyUntilFirstData() =
+        runTest(UnconfinedTestDispatcher()) {
+            val firstLoad = CompletableDeferred<Unit>()
+            val stored = InMemoryHabitRepository()
+            val repo =
+                object : HabitRepository by stored {
+                    override fun observeHabits() = stored.observeHabits().onStart { firstLoad.await() }
+                }
+            val viewModel =
+                TodayViewModel(
+                    repository = repo,
+                    todayProvider = { today },
+                    clock = fixedClock,
+                    scope = backgroundScope,
+                )
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.isLoading)
+            assertFalse(viewModel.uiState.value.isEmpty)
+
+            firstLoad.complete(Unit)
+            advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.value.isLoading)
+            assertTrue(viewModel.uiState.value.isEmpty)
         }
 
     @Test

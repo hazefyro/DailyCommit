@@ -1,0 +1,32 @@
+package dev.fyro.dailycommit.data
+
+import androidx.room3.ConstructedBy
+import androidx.room3.Database
+import androidx.room3.RoomDatabase
+import androidx.room3.RoomDatabaseConstructor
+import androidx.sqlite.SQLiteDriver
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+
+internal const val DATABASE_NAME = "dailycommit.db"
+
+@Database(entities = [HabitEntity::class, CompletionEntity::class], version = 1)
+@ConstructedBy(DailyCommitDatabaseConstructor::class)
+internal abstract class DailyCommitDatabase : RoomDatabase() {
+    abstract fun habitDao(): HabitDao
+}
+
+// Room generates the actual objects for each target.
+@Suppress("KotlinNoActualForExpect")
+internal expect object DailyCommitDatabaseConstructor : RoomDatabaseConstructor<DailyCommitDatabase> {
+    override fun initialize(): DailyCommitDatabase
+}
+
+/** Settings shared by every platform. All database work runs on [Dispatchers.IO]. */
+internal fun RoomDatabase.Builder<DailyCommitDatabase>.buildDailyCommitDatabase(
+    driver: SQLiteDriver = BundledSQLiteDriver(),
+): DailyCommitDatabase =
+    setDriver(driver)
+        .setQueryCoroutineContext(Dispatchers.IO)
+        .build()

@@ -1,0 +1,125 @@
+package dev.fyro.dailycommit.data
+
+import androidx.room3.withWriteTransaction
+import dev.fyro.dailycommit.domain.recordCompletion
+import dev.fyro.dailycommit.domain.toggleBooleanCompletion
+import dev.fyro.dailycommit.domain.undoLatestCompletion
+import dev.fyro.dailycommit.model.Fixed
+import dev.fyro.dailycommit.model.Habit
+import dev.fyro.dailycommit.model.HabitCompletion
+import dev.fyro.dailycommit.repository.HabitRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.datetime.LocalDate
+import kotlin.time.Instant
+import kotlin.uuid.Uuid
+
+/**
+ * [HabitRepository] that keeps data in a local SQLite database.
+ *
+ * Every change reads and writes inside one transaction, so concurrent calls cannot overwrite each
+ * other. The rules themselves live in `:core` and are shared with the in-memory repository.
+ */
+internal class RoomHabitRepository(
+    private val database: DailyCommitDatabase,
+) : HabitRepository {
+    private val dao = database.habitDao()
+
+    override fun observeHabits(): Flow<List<Habit>> =
+        dao
+            .observeHabits()
+            .distinctUntilChanged()
+            .map { habits -> habits.map(HabitEntity::toHabit) }
+            .flowOn(Dispatchers.Default)
+
+    override fun observeCompletions(): Flow<List<HabitCompletion>> =
+        dao
+            .observeCompletions()
+            .distinctUntilChanged()
+            .map { completions -> completions.map(CompletionEntity::toCompletion) }
+            .flowOn(Dispatchers.Default)
+
+    override suspend fun getHabit(id: Uuid): Habit? =
+        dao.findHabit(id.toString())?.toHabit()?.takeUnless(Habit::isDeleted)
+
+    override suspend fun saveHabit(habit: Habit) = dao.upsertHabit(habit.toEntity())
+
+    override suspend fun archiveHabit(
+        id: Uuid,
+        at: Instant,
+    ) = database.updateHabit(id) { it.archive(at) }
+
+    override suspend fun unarchiveHabit(
+        id: Uuid,
+        at: Instant,
+    ) = database.updateHabit(id) { it.unarchive(at) }
+
+    override suspend fun deleteHabit(
+        id: Uuid,
+        at: Instant,
+    ) = database.updateHabit(id) { it.delete(at) }
+
+    override suspend fun recordCompletion(
+        habitId: Uuid,
+        date: LocalDate,
+        value: Fixed,
+        note: String?,
+        at: Instant,
+    ): HabitCompletion =
+        database
+            .updateDay(habitId, date) { habit ->
+                recordCompletion(habit = habit, date = date, value = value, note = note, at = at)
+            }.single()
+
+    override suspend fun toggleBooleanCompletion(
+        habitId: Uuid,
+        date: LocalDate,
+        at: Instant,
+    ): Boolean =
+        database
+            .updateDay(habitId, date) { habit ->
+                toggleBooleanCompletion(habit = habit, date = date, at = at)
+            }.any { it.deletedAt == null }
+
+    override suspend fun undoLatestCompletion(
+        habitId: Uuid,
+        date: LocalDate,
+        at: Instant,
+    ): Boolean =
+        database
+            .updateDay(habitId, date) { habit ->
+                undoLatestCompletion(habit = habit, date = date, at = at)
+            }.isNotEmpty()
+}
+
+private suspend fun DailyCommitDatabase.updateHabit(
+    id: Uuid,
+    transform: (Habit) -> Habit,
+) {
+    val dao = habitDao()
+    withWriteTransaction {
+        val habit = dao.findHabit(id.toString())?.toHabit()
+        if (habit != null) dao.upsertHabit(transform(habit).toEntity())
+    }
+}
+
+/** Applies [transform] to all entries of one day and returns the entries it added or changed. */
+private suspend fun DailyCommitDatabase.updateDay(
+    habitId: Uuid,
+    date: LocalDate,
+    transform: List<HabitCompletion>.(Habit) -> List<HabitCompletion>,
+): List<HabitCompletion> {
+    val dao = habitDao()
+    return withWriteTransaction {
+        val habit =
+            dao.findHabit(habitId.toString())?.toHabit()?.takeUnless(Habit::isDeleted)
+                ?: throw NoSuchElementException("Habit not found: $habitId")
+        val before = dao.findCompletions(habitId.toString(), date.toString()).map(CompletionEntity::toCompletion)
+        val changed = before.transform(habit) - before.toSet()
+        dao.upsertCompletions(changed.map(HabitCompletion::toEntity))
+        changed
+    }
+}
