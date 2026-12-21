@@ -1,6 +1,7 @@
 package dev.fyro.dailycommit.today
 
 import dev.fyro.dailycommit.domain.HabitStreak
+import dev.fyro.dailycommit.domain.StreakUnit
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitType
@@ -37,13 +38,13 @@ internal fun formatHabitCompactSubtitle(
     habit: Habit,
     todayTotal: Fixed,
     isCompletedToday: Boolean,
-    streak: HabitStreak,
+    streak: HabitStreak?,
 ): String {
     val unitSuffix = habit.unit?.let { " $it" }.orEmpty()
     return when (habit.type) {
         HabitType.BOOLEAN -> {
             when {
-                streak.current > 0 -> "${streak.current} day streak"
+                streak != null && streak.current > 0 -> formatCurrentStreak(streak)
                 isCompletedToday -> "Completed today"
                 else -> "Not done yet"
             }
@@ -58,6 +59,12 @@ internal fun formatHabitCompactSubtitle(
         }
     }
 }
+
+private fun formatCurrentStreak(streak: HabitStreak): String =
+    when (streak.unit) {
+        StreakUnit.DAYS -> "${streak.current} day streak"
+        StreakUnit.WEEKS -> "${streak.current} week streak"
+    }
 
 internal fun formatQuickActionLabel(
     habit: Habit,

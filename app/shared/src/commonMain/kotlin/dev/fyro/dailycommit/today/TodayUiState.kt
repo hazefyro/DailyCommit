@@ -29,7 +29,7 @@ data class TodayHabitItem(
     val completions: List<HabitCompletion>,
     val todayTotal: Fixed,
     val isCompletedToday: Boolean,
-    val streak: HabitStreak,
+    val streak: HabitStreak?,
     val weekDays: List<HabitDayState>,
 )
 

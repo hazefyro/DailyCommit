@@ -14,6 +14,7 @@ data class Habit(
     @SerialName("targetRaw")
     val targetValue: Fixed = Fixed.ONE,
     val unit: String? = null,
+    val frequency: HabitFrequency = HabitFrequency.Daily,
     val description: String? = null,
     val icon: HabitIcon = HabitIcon.TERMINAL,
     val color: HabitColor = HabitColor.EMERALD,
@@ -62,6 +63,7 @@ data class Habit(
         description: String? = this.description,
         targetValue: Fixed = this.targetValue,
         unit: String? = this.unit,
+        frequency: HabitFrequency = this.frequency,
         icon: HabitIcon = this.icon,
         color: HabitColor = this.color,
         sortOrder: Int = this.sortOrder,
@@ -75,6 +77,7 @@ data class Habit(
             description = description?.trim()?.ifBlank { null },
             targetValue = normalizedTarget,
             unit = normalizedUnit,
+            frequency = frequency,
             icon = icon,
             color = color,
             sortOrder = sortOrder,

@@ -3,6 +3,7 @@ package dev.fyro.dailycommit.domain
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
+import dev.fyro.dailycommit.model.HabitFrequency
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
@@ -12,6 +13,9 @@ enum class DayStatus {
     COMPLETE,
     PARTIAL,
     MISSED,
+
+    /** No entry, on a day when a weekly habit or a habit without a goal did not require one. */
+    REST,
     FUTURE,
 }
 
@@ -64,7 +68,8 @@ private fun Habit.buildDayState(
             date > today -> DayStatus.FUTURE
             isGoalMet(total) -> DayStatus.COMPLETE
             total > Fixed.ZERO -> DayStatus.PARTIAL
-            else -> DayStatus.MISSED
+            frequency == HabitFrequency.Daily -> DayStatus.MISSED
+            else -> DayStatus.REST
         }
     return HabitDayState(
         date = date,

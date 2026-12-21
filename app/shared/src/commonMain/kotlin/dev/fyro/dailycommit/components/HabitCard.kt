@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import dev.fyro.dailycommit.DailyCommitTheme
 import dev.fyro.dailycommit.DailyCommitTokens
 import dev.fyro.dailycommit.DailyCommitTypography
+import dev.fyro.dailycommit.domain.StreakUnit
 import dev.fyro.dailycommit.domain.calculateStreak
 import dev.fyro.dailycommit.domain.dailyTotals
 import dev.fyro.dailycommit.domain.isGoalMet
@@ -110,22 +111,24 @@ fun HabitCard(
                 onCommitToday = onCommitToday,
             )
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                StreakBadge(
-                    label = "Streak: ${streak.current}d",
-                    icon = DailyCommitIcons.Flame,
-                    highlighted = streak.current > 0,
-                    accentColor = accentColor,
-                )
-                StreakBadge(
-                    label = "Best: ${streak.longest}d",
-                    icon = DailyCommitIcons.Trophy,
-                    highlighted = false,
-                    accentColor = accentColor,
-                )
+            if (streak != null) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    StreakBadge(
+                        label = "Streak: ${formatStreakLength(streak.current, streak.unit)}",
+                        icon = DailyCommitIcons.Flame,
+                        highlighted = streak.current > 0,
+                        accentColor = accentColor,
+                    )
+                    StreakBadge(
+                        label = "Best: ${formatStreakLength(streak.longest, streak.unit)}",
+                        icon = DailyCommitIcons.Trophy,
+                        highlighted = false,
+                        accentColor = accentColor,
+                    )
+                }
             }
 
             Box(
@@ -205,6 +208,15 @@ private fun HabitCardHeader(
         )
     }
 }
+
+internal fun formatStreakLength(
+    length: Int,
+    unit: StreakUnit,
+): String =
+    when (unit) {
+        StreakUnit.DAYS -> "${length}d"
+        StreakUnit.WEEKS -> "${length}w"
+    }
 
 internal fun defaultActionLabel(
     type: HabitType,

@@ -224,7 +224,7 @@ private fun TodayHeader(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (isWide && !isEmpty) {
+                if (isWide && summary.totalCount > 0) {
                     DailySummaryBar(
                         summary = summary,
                         modifier = Modifier.width(160.dp).padding(end = 6.dp),
@@ -245,7 +245,7 @@ private fun TodayHeader(
             }
         }
 
-        if (!isWide && !isEmpty) {
+        if (!isWide && summary.totalCount > 0) {
             DailySummaryBar(
                 summary = summary,
                 modifier = Modifier.fillMaxWidth(),
