@@ -1,0 +1,96 @@
+# DailyCommit UI guide
+
+Use [tokens.json](./tokens.json) for the target colors, type styles and dimensions of new screens. Use the same roles on Android, iOS, desktop and web. The screen examples below show how those roles fit together.
+
+### Implementation status
+
+The [shared color schemes](../../app/shared/src/commonMain/kotlin/dev/fyro/dailycommit/DailyCommitColors.kt) and [habit accents](../../app/shared/src/commonMain/kotlin/dev/fyro/dailycommit/components/HabitColors.kt) mirror the color tokens. Keep both copies in sync. Compose does not load the JSON or fonts from this directory.
+
+## Color
+
+Choose a role first, then resolve it for the active theme. A habit keeps the same color key when the user changes themes.
+
+| Role | True Black | White | Use |
+| --- | --- | --- | --- |
+| `canvas` | `#000000` | `#FFFFFF` | Page background |
+| `surface` | `#111113` | `#FFFFFF` | Cards, sheets and popovers |
+| `raised` | `#1C1C1F` | `#F5F5F7` | Inputs and grouped controls |
+| `line` | `#28282C` | `#E1E2E6` | Decorative dividers |
+| `indicator` | `#777881` | `#81838C` | Empty cell outlines and meaningful boundaries |
+| `empty` | `#29292E` | `#E8EAEE` | Neutral badges and progress tracks |
+| `text` | `#FAFAFB` | `#141417` | Titles, values and body copy |
+| `muted` | `#BFC0CA` | `#484A54` | Dates, units and supporting labels |
+| `primary` | `#FAFAFB` | `#141417` | Main action and selected layout |
+| `onPrimary` | `#101012` | `#FFFFFF` | Text and icons on solid primary or habit fills |
+
+### Habit accents
+
+![The 16 habit accents with their keys, design names and hex values in both themes](./palette.svg)
+
+The first column in each theme is the [HabitColor](../../core/src/commonMain/kotlin/dev/fyro/dailycommit/model/HabitColor.kt) key. The second is the swatch name used in the mockups. The mapping follows the picker order. For example, `SKY` maps to the cyan **Azure** swatch and `BLUE` maps to the blue **Sky** swatch. Keep the serialized key stable if a swatch is renamed.
+
+- Use one accent for a habit's icon, progress, history and quick action.
+- Place icons and partial calendar days on a 10% accent tint over the canvas, surface or raised background. Apply opacity to the background alone. Use the full accent or `text` for the label.
+- Show a check or value for completed days and a value or short bar for partial days. Outline today even when complete. Future dates stay inactive.
+
+### Contrast checks
+
+Use the [WCAG 2.2 enhanced text contrast](https://www.w3.org/TR/WCAG22/#contrast-enhanced) target of **7:1** for all text sizes. Keep essential icons, state indicators and control boundaries at **3:1** or higher against adjacent colors under [non-text contrast](https://www.w3.org/TR/WCAG22/#non-text-contrast).
+
+Use `onPrimary` on solid habit buttons. In True Black this gives dark text on a bright fill. In White it gives white text on a dark fill. Separate the selected swatch from its selection ring with a gap. Draw empty grid cells as outlines and filled cells as solids so the shape also conveys activity.
+
+The contrast tests in [HabitContrastTest.kt](../../app/shared/src/commonTest/kotlin/dev/fyro/dailycommit/components/HabitContrastTest.kt) check relative luminance and blend translucent colors over their target surfaces before testing. Review actual screens for focus, interaction states and custom backgrounds.
+
+## Typography
+
+Use [Geist](./fonts/Geist-Variable.ttf) for interface text and [Geist Mono](./fonts/GeistMono-Variable.ttf) for dates, counts and measurements. Both are upright variable fonts. The numbers below are size / line height in scalable text units. The JSON includes tracking and the complete type scale.
+
+| Example | Family | Weight | Phone | Wide |
+| --- | --- | ---: | ---: | ---: |
+| Today | Geist | 700 | 34 / 40 | 42 / 48 |
+| Habit card title | Geist | 600 | 17 / 22 | 22 / 27 |
+| Input value | Geist | 400 | 15 / 21 | 15 / 21 |
+| Quick action | Geist | 600 | 14 / 19 | 15 / 21 |
+| Sunday, December 20 | Geist Mono | 500 | 13 / 22 | 14 / 22 |
+| 5 / 8 glasses | Geist Mono | 500 | 12.5 / 18 | 15 / 22 |
+
+Keep the unit next to its value. Allow space for larger text and translated labels. If a long habit name needs truncation in a row, keep the full name available in details.
+
+## Layout and interaction
+
+Use logical dimensions for spacing and sizes. In Compose, use `dp` for geometry and `sp` for text.
+
+| Element | Phone | Wide |
+| --- | --- | --- |
+| Page | Start with 16 inset | Center content up to 1064 wide |
+| Week and Compact cards | 16 padding, 17 radius, 10 gap | 24 padding, 20 radius, 12 gap |
+| Buttons | 44 high, 48 for the main form action | Same |
+| Day entry | Bottom sheet | Popover beside the calendar |
+
+Use a 1-unit border to separate cards from the canvas. For contribution grids, start with 12-unit cells, 3-unit gaps and a 3-unit radius. Keep all seven weekday rows aligned when changing the number of visible weeks.
+
+Selecting a card opens habit details. Keep the quick action separate from the card tap target. Put **Edit** in the details header. Selecting a past day or today opens that day's entry. **Cancel** discards the draft, **Save changes** updates the selected day, and returning to Today preserves the selected layout.
+
+### Icons and copy
+
+Use the [habit icon catalog](../../core/src/commonMain/kotlin/dev/fyro/dailycommit/model/HabitIcon.kt) for Lucide names and categories. Start with a 24-unit view box, a 1.85-unit stroke and rounded ends. Use 18-unit action icons and 22-unit habit icons. Give icon-only buttons an accessible name.
+
+Use short, sentence-case labels such as **New habit**, **Log pages** and **Set to goal**. State what happened and what the user can do next. Keep empty states brief.
+
+## Screen references
+
+| Week | Compact | Habit details |
+| --- | --- | --- |
+| ![Seven days with progress](./week.png) | ![One row per habit](./compact.png) | ![Monthly calendar and streaks](./habit-details.png) |
+
+See the [empty dashboard](./empty-state.png), [habit editor](./edit-habit.png), [icon and color picker](./habit-picker.png), [web and iOS](./web-ios.png) and [desktop and Android](./desktop-android.png) for additional examples. Screenshots capture individual revisions. Use the tokens for exact values.
+
+## Updating the guide
+
+1. Edit [tokens.json](./tokens.json) and update any affected tables, [palette.svg](./palette.svg) or examples here. Keep new habit keys aligned with the shared model.
+2. Run `./gradlew :app:shared:jvmTest` to check the Compose colors, including habit buttons, badges and contribution cells.
+3. Review both themes at phone and desktop widths. Check long labels, increased text size, keyboard focus, and empty, partial and completed days. Include screenshots of the affected layouts in UI pull requests.
+
+## Asset sources
+
+The font files come from [Vercel's Geist repository](https://github.com/vercel/geist-font/tree/d07fbc10040381664adb11ca590ba9402ee1914c/fonts) under the [SIL Open Font License](./fonts/OFL.txt). The mockups use [Lucide](https://lucide.dev/icons/) under the [Lucide and Feather licenses](./LUCIDE-LICENSE.txt).

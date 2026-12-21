@@ -3,7 +3,11 @@
 [![CI](https://github.com/hazefyro/DailyCommit/actions/workflows/ci.yml/badge.svg)](https://github.com/hazefyro/DailyCommit/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
 
-This is a Kotlin Multiplatform project targeting Android, iOS, Web, Desktop (JVM), Server.
+DailyCommit is a habit tracker for Android, iOS, desktop and web. Track daily goals, log progress and see your streaks on a contribution grid.
+
+### Project structure
+
+This Kotlin Multiplatform project shares code across the four apps and a server.
 
 * [/app/iosApp](./app/iosApp/iosApp) contains an iOS application. Even if you’re sharing your UI with Compose Multiplatform,
   you need this entry point for your iOS app. This is also where you should add SwiftUI code for your project.
