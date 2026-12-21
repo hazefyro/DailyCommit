@@ -1,3 +1,5 @@
+repo := "hazefyro/DailyCommit"
+
 # List available recipes by default
 default:
     @just --list
@@ -79,3 +81,29 @@ web-lock:
 # Clean all Gradle build outputs
 clean:
     ./gradlew clean
+
+# --- Tasks ---
+
+# List free tasks: open, not blocked and not claimed (see AGENTS.md)
+tasks:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    claimed=$(gh api --paginate "repos/{{ repo }}/git/matching-refs/heads/issue/" --jq '.[].ref | ltrimstr("refs/heads/issue/")')
+    gh issue list --repo {{ repo }} --state open --author hazefyro --limit 500 --json number,title,labels,blockedBy \
+        --jq 'sort_by(.number)[]
+            | select(([.labels[].name] - ["epic", "needs-human", "needs-design"]) == [.labels[].name])
+            | select(all(.blockedBy.nodes[]; .state == "CLOSED"))
+            | "\(.number)\t\(.title)"' |
+        while IFS=$'\t' read -r number title; do
+            grep -qx "$number" <<< "$claimed" || printf '#%s  %s\n' "$number" "$title"
+        done
+
+# Claim a task by creating its issue/<number> branch on GitHub (fails if already claimed)
+claim number:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    number={{ quote(number) }}
+    [[ "$number" =~ ^[0-9]+$ ]] || { echo "Not an issue number: $number" >&2; exit 1; }
+    sha=$(gh api "repos/{{ repo }}/git/ref/heads/main" --jq .object.sha)
+    gh api "repos/{{ repo }}/git/refs" -f ref="refs/heads/issue/$number" -f sha="$sha" --silent
+    echo "Claimed #$number. Run: git fetch origin, then add a worktree for issue/$number"

@@ -25,6 +25,8 @@ For interface changes, follow the [DailyCommit UI guide](./docs/design/README.md
 
 ## Development Workflow
 
+Planned work is tracked in [GitHub Issues](https://github.com/hazefyro/DailyCommit/issues). Coding agents must also follow [AGENTS.md](./AGENTS.md).
+
 1. Fork the repository and create a new branch from `main`.
 2. Make focused, self-contained changes (one feature or fix per pull request).
 3. Format and lint your code before committing:
