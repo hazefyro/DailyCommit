@@ -13,6 +13,16 @@ plugins {
     alias(libs.plugins.kotlinSerialization) apply false
     alias(libs.plugins.ktlint) apply false
     alias(libs.plugins.detekt) apply false
+    alias(libs.plugins.kover)
+}
+
+kover {
+    merge {
+        projects(":core", ":server")
+        createVariant("jvmOnly") {
+            add("jvm", optional = true)
+        }
+    }
 }
 
 val ktlintPluginId = libs.plugins.ktlint.get().pluginId
