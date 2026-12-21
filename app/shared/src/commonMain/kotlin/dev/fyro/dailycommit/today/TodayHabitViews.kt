@@ -255,6 +255,7 @@ private fun WeekDayCell(
             DayStatus.COMPLETE -> "completed"
             DayStatus.PARTIAL -> "partial, ${day.total}"
             DayStatus.MISSED -> "missed"
+            DayStatus.REST -> "no entry"
             DayStatus.FUTURE -> "upcoming"
         }
     val cellDescription = "$habitName, ${shortWeekdayLabel(day.date.dayOfWeek)} ${day.date.day}, $statusText"
@@ -312,7 +313,7 @@ private fun WeekDayCell(
                 )
             }
 
-            DayStatus.MISSED -> {
+            DayStatus.MISSED, DayStatus.REST -> {
                 Box(
                     modifier =
                         Modifier
@@ -321,12 +322,14 @@ private fun WeekDayCell(
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        imageVector = DailyCommitIcons.Minus,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(14.dp),
-                    )
+                    if (day.status == DayStatus.MISSED) {
+                        Icon(
+                            imageVector = DailyCommitIcons.Minus,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp),
+                        )
+                    }
                 }
             }
 

@@ -1,7 +1,9 @@
 package dev.fyro.dailycommit.today
 
+import dev.fyro.dailycommit.components.formatStreakLength
 import dev.fyro.dailycommit.domain.DayStatus
 import dev.fyro.dailycommit.domain.HabitStreak
+import dev.fyro.dailycommit.domain.StreakUnit
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
@@ -226,6 +228,15 @@ class TodayViewModelTest {
             "Not done yet",
             formatHabitCompactSubtitle(boolHabit, Fixed.ZERO, false, HabitStreak(current = 0, longest = 0)),
         )
+
+        assertEquals(
+            "3 week streak",
+            formatHabitCompactSubtitle(boolHabit, Fixed.ZERO, false, HabitStreak(3, 5, StreakUnit.WEEKS)),
+        )
+        assertEquals("Completed today", formatHabitCompactSubtitle(boolHabit, Fixed.ONE, true, streak = null))
+        assertEquals("Not done yet", formatHabitCompactSubtitle(boolHabit, Fixed.ZERO, false, streak = null))
+        assertEquals("12d", formatStreakLength(12, StreakUnit.DAYS))
+        assertEquals("3w", formatStreakLength(3, StreakUnit.WEEKS))
 
         val water = Habit(name = "Water", type = HabitType.COUNT, targetValue = Fixed.of(8), unit = "glasses")
         assertEquals(
