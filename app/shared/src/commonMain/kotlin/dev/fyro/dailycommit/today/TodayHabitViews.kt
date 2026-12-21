@@ -1,0 +1,401 @@
+package dev.fyro.dailycommit.today
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import dev.fyro.dailycommit.DailyCommitTheme
+import dev.fyro.dailycommit.DailyCommitTokens
+import dev.fyro.dailycommit.components.DailyCommitIcons
+import dev.fyro.dailycommit.components.HabitIconBadge
+import dev.fyro.dailycommit.components.QuickActionButton
+import dev.fyro.dailycommit.components.defaultActionContentDescription
+import dev.fyro.dailycommit.components.defaultActionIcon
+import dev.fyro.dailycommit.components.defaultActionLabel
+import dev.fyro.dailycommit.components.toAccentColor
+import dev.fyro.dailycommit.domain.DayStatus
+import dev.fyro.dailycommit.domain.HabitDayState
+import dev.fyro.dailycommit.model.HabitType
+import kotlinx.datetime.LocalDate
+
+@Composable
+internal fun WeekHeaderRow(
+    weekDates: List<LocalDate>,
+    today: LocalDate,
+    modifier: Modifier = Modifier,
+) {
+    val isWide = DailyCommitTheme.isWide
+    val horizontalInset =
+        if (isWide) DailyCommitTokens.Layout.cardPaddingWide else DailyCommitTokens.Layout.cardPadding
+
+    Row(
+        modifier = modifier.fillMaxWidth().padding(horizontal = horizontalInset),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        weekDates.forEach { date ->
+            val isToday = date == today
+            val labelColor =
+                if (isToday) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = shortWeekdayLabel(date.dayOfWeek),
+                    style = DailyCommitTheme.typography.label,
+                    color = labelColor,
+                    fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Medium,
+                )
+                Text(
+                    text = date.day.toString(),
+                    style = DailyCommitTheme.typography.calendarDay,
+                    color = labelColor,
+                    fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Medium,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun WeekHabitCard(
+    item: TodayHabitItem,
+    today: LocalDate,
+    onQuickAction: () -> Unit,
+    onOpenDay: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val darkTheme = DailyCommitTheme.isDark
+    val isWide = DailyCommitTheme.isWide
+    val accentColor = remember(item.habit.color, darkTheme) { item.habit.color.toAccentColor(darkTheme) }
+    val cardRadius = if (isWide) DailyCommitTokens.Radius.cardWide else DailyCommitTokens.Radius.card
+    val cardPadding = if (isWide) DailyCommitTokens.Layout.cardPaddingWide else DailyCommitTokens.Layout.cardPadding
+
+    OutlinedCard(
+        onClick = { onOpenDay(today) },
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(cardRadius),
+        border = BorderStroke(DailyCommitTokens.Layout.borderWidth, MaterialTheme.colorScheme.outlineVariant),
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(cardPadding),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            HabitSummaryRowContent(
+                item = item,
+                accentColor = accentColor,
+                onQuickAction = onQuickAction,
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                item.weekDays.forEach { day ->
+                    WeekDayCell(
+                        day = day,
+                        habitName = item.habit.name,
+                        accentColor = accentColor,
+                        onClick = { onOpenDay(day.date) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun CompactHabitRow(
+    item: TodayHabitItem,
+    onQuickAction: () -> Unit,
+    onOpenCommitDialog: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val darkTheme = DailyCommitTheme.isDark
+    val isWide = DailyCommitTheme.isWide
+    val accentColor = remember(item.habit.color, darkTheme) { item.habit.color.toAccentColor(darkTheme) }
+    val cardRadius = if (isWide) DailyCommitTokens.Radius.cardWide else DailyCommitTokens.Radius.card
+    val cardPadding = if (isWide) DailyCommitTokens.Layout.cardPaddingWide else DailyCommitTokens.Layout.cardPadding
+
+    OutlinedCard(
+        onClick = onOpenCommitDialog,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(cardRadius),
+        border = BorderStroke(DailyCommitTokens.Layout.borderWidth, MaterialTheme.colorScheme.outlineVariant),
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        HabitSummaryRowContent(
+            item = item,
+            accentColor = accentColor,
+            onQuickAction = onQuickAction,
+            modifier = Modifier.padding(cardPadding),
+        )
+    }
+}
+
+@Composable
+private fun HabitSummaryRowContent(
+    item: TodayHabitItem,
+    accentColor: Color,
+    onQuickAction: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isWide = DailyCommitTheme.isWide
+    val typeScale = DailyCommitTheme.typography
+    val titleStyle = if (isWide) typeScale.cardTitleWide else typeScale.cardTitle
+    val progressStyle = if (isWide) typeScale.progressWide else typeScale.progress
+    val actionStyle = if (isWide) typeScale.actionWide else typeScale.action
+
+    val customLabel = formatQuickActionLabel(item.habit, item.isCompletedToday, wide = isWide)
+    val actionLabel = customLabel ?: defaultActionLabel(item.habit.type, item.isCompletedToday)
+    val actionIcon = defaultActionIcon(item.habit.type)
+    val actionContentDescription = defaultActionContentDescription(item.habit.type, customLabel)
+    val subtitle =
+        remember(item.habit, item.todayTotal, item.isCompletedToday, item.streak) {
+            formatHabitCompactSubtitle(
+                habit = item.habit,
+                todayTotal = item.todayTotal,
+                isCompletedToday = item.isCompletedToday,
+                streak = item.streak,
+            )
+        }
+
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        HabitIconBadge(
+            icon = item.habit.icon,
+            accentColor = accentColor,
+        )
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = item.habit.name,
+                style = titleStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                style = progressStyle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        QuickActionButton(
+            label = actionLabel,
+            icon = actionIcon,
+            contentDescription = actionContentDescription,
+            isCompletedBoolean = item.habit.type == HabitType.BOOLEAN && item.isCompletedToday,
+            accentColor = accentColor,
+            textStyle = actionStyle,
+            onClick = onQuickAction,
+        )
+    }
+}
+
+@Composable
+private fun WeekDayCell(
+    day: HabitDayState,
+    habitName: String,
+    accentColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val outerShape = RoundedCornerShape(10.dp)
+    val innerShape = RoundedCornerShape(8.dp)
+    val isInteractive = day.status != DayStatus.FUTURE
+    val statusText =
+        when (day.status) {
+            DayStatus.COMPLETE -> "completed"
+            DayStatus.PARTIAL -> "partial, ${day.total}"
+            DayStatus.MISSED -> "missed"
+            DayStatus.FUTURE -> "upcoming"
+        }
+    val cellDescription = "$habitName, ${shortWeekdayLabel(day.date.dayOfWeek)} ${day.date.day}, $statusText"
+
+    val todayRing =
+        if (day.isToday) {
+            Modifier.border(width = 1.5.dp, color = accentColor, shape = outerShape)
+        } else {
+            Modifier
+        }
+
+    val interactiveModifier =
+        if (isInteractive) {
+            Modifier.clickable(role = Role.Button, onClick = onClick)
+        } else {
+            Modifier
+        }
+
+    Box(
+        modifier =
+            modifier
+                .height(DailyCommitTokens.Layout.controlHeight)
+                .clip(outerShape)
+                .then(todayRing)
+                .then(interactiveModifier)
+                .semantics { contentDescription = cellDescription }
+                .padding(if (day.isToday) 2.5.dp else 0.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        when (day.status) {
+            DayStatus.COMPLETE -> {
+                Box(
+                    modifier =
+                        Modifier
+                            .matchParentSize()
+                            .clip(innerShape)
+                            .background(accentColor),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = DailyCommitIcons.Check,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(DailyCommitTokens.IconSize.action),
+                    )
+                }
+            }
+
+            DayStatus.PARTIAL -> {
+                PartialDayCellContent(
+                    day = day,
+                    accentColor = accentColor,
+                    shape = innerShape,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
+
+            DayStatus.MISSED -> {
+                Box(
+                    modifier =
+                        Modifier
+                            .matchParentSize()
+                            .clip(innerShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = DailyCommitIcons.Minus,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+            }
+
+            DayStatus.FUTURE -> {
+                Box(
+                    modifier =
+                        Modifier
+                            .matchParentSize()
+                            .clip(innerShape)
+                            .border(
+                                width = DailyCommitTokens.Layout.borderWidth,
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                                shape = innerShape,
+                            ),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PartialDayCellContent(
+    day: HabitDayState,
+    accentColor: Color,
+    shape: RoundedCornerShape,
+    modifier: Modifier = Modifier,
+) {
+    val borderModifier =
+        if (day.isToday) {
+            Modifier
+        } else {
+            Modifier.border(
+                width = DailyCommitTokens.Layout.borderWidth,
+                color = accentColor.copy(alpha = 0.35f),
+                shape = shape,
+            )
+        }
+
+    Column(
+        modifier =
+            modifier
+                .clip(shape)
+                .background(accentColor.copy(alpha = DailyCommitTokens.Opacity.PARTIAL_DAY_TINT))
+                .then(borderModifier)
+                .padding(horizontal = 4.dp, vertical = 5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = day.total.toString(),
+            style = DailyCommitTheme.typography.progress,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Clip,
+        )
+
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth(0.75f)
+                    .height(3.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+        ) {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth(day.progress.toFloat().coerceIn(0.1f, 1f))
+                        .height(3.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(accentColor),
+            )
+        }
+    }
+}

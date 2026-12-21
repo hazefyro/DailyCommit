@@ -13,6 +13,12 @@ updates:
       - "gradle"
     commit-message:
       prefix: "chore(deps)"
+    ignore:
+      # Keep AGP on the minor line supported by IntelliJ IDEA (still allows patch bumps)
+      - dependency-name: "com.android.*"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-major"
     groups:
       kotlin-ecosystem:
         patterns:
