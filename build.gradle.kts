@@ -16,9 +16,13 @@ plugins {
     alias(libs.plugins.kover)
 }
 
-dependencies {
-    kover(project(":core"))
-    kover(project(":server"))
+kover {
+    merge {
+        projects(":core", ":server")
+        createVariant("jvmOnly") {
+            add("jvm", optional = true)
+        }
+    }
 }
 
 val ktlintPluginId = libs.plugins.ktlint.get().pluginId

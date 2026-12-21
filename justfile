@@ -66,7 +66,7 @@ test-server:
 
 # Generate Kover coverage reports and verify thresholds
 coverage:
-    ./gradlew :core:koverVerify koverLog koverHtmlReport
+    ./gradlew :core:koverVerifyJvm :koverLogJvmOnly :koverHtmlReportJvmOnly
 
 # Build the production Web (Wasm) bundle for static hosting (e.g. GitHub Pages)
 web-dist:

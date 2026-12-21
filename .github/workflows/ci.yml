@@ -47,28 +47,20 @@ jobs:
           distribution: temurin
           java-version: "25"
 
-      - name: Accept Android SDK licenses
-        run: |
-          if [ -n "${ANDROID_HOME:-}" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          fi
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
       - name: Run JVM, server tests, desktop compilation, and Kover coverage
-        run: ./gradlew :core:koverVerify :app:shared:jvmTest :server:test :app:desktopApp:classes koverXmlReport koverLog --stacktrace
+        run: ./gradlew :core:koverVerifyJvm :app:shared:jvmTest :server:test :app:desktopApp:classes :koverXmlReportJvmOnly :koverLogJvmOnly --stacktrace
 
       - name: Publish coverage summary
-        id: coverage
         run: |
           python3 - <<'PY'
           import os
           import xml.etree.ElementTree as ET
 
-          root = ET.parse("build/reports/kover/report.xml").getroot()
+          root = ET.parse("build/reports/kover/reportJvmOnly.xml").getroot()
           rows = []
-          line_pct = 0.0
           for counter in root.findall("counter"):
               ctype = counter.attrib["type"]
               if ctype not in ("LINE", "BRANCH", "METHOD", "CLASS"):
@@ -77,20 +69,7 @@ jobs:
               covered = int(counter.attrib["covered"])
               total = missed + covered
               pct = (covered / total * 100.0) if total else 0.0
-              if ctype == "LINE":
-                  line_pct = pct
               rows.append((ctype.capitalize(), covered, total, pct))
-
-          color = (
-              "brightgreen" if line_pct >= 85.0
-              else "yellowgreen" if line_pct >= 70.0
-              else "yellow" if line_pct >= 50.0
-              else "red"
-          )
-
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write(f"percentage={line_pct:.1f}%\n")
-              out.write(f"color={color}\n")
 
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
               summary.write("## Kover Coverage (:core + :server)\n\n")
@@ -99,17 +78,6 @@ jobs:
               for label, covered, total, pct in rows:
                   summary.write(f"| {label} | {covered} | {total} | **{pct:.1f}%** |\n")
           PY
-
-      - name: Update coverage badge gist
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.GIST_SECRET != '' && vars.COVERAGE_GIST_ID != ''
-        uses: schneegans/dynamic-badges-action@v1.9.0
-        with:
-          auth: ${{ secrets.GIST_SECRET }}
-          gistID: ${{ vars.COVERAGE_GIST_ID }}
-          filename: dailycommit-coverage.json
-          label: coverage
-          message: ${{ steps.coverage.outputs.percentage }}
-          color: ${{ steps.coverage.outputs.color }}
 
   android:
     name: Android Build & Tests
