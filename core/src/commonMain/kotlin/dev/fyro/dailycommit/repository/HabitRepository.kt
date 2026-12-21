@@ -1,0 +1,79 @@
+package dev.fyro.dailycommit.repository
+
+import dev.fyro.dailycommit.model.Fixed
+import dev.fyro.dailycommit.model.Habit
+import dev.fyro.dailycommit.model.HabitCompletion
+import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDate
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlin.uuid.Uuid
+
+/**
+ * Persistence boundary for habits and their completion history.
+ *
+ * Implementations may store data in memory, in a local database (SQLDelight, Room, IndexedDB),
+ * or behind a sync-aware store without changing UI or state-holder code.
+ */
+interface HabitRepository {
+    /** Emits all non-deleted habits (active and archived) whenever habits change. */
+    fun observeHabits(): Flow<List<Habit>>
+
+    /** Emits all non-deleted completions whenever completion history changes. */
+    fun observeCompletions(): Flow<List<HabitCompletion>>
+
+    /** Returns a non-deleted habit by [id], or null if missing or soft-deleted. */
+    suspend fun getHabit(id: Uuid): Habit?
+
+    /** Inserts a new habit or replaces an existing habit with the same [Habit.id]. */
+    suspend fun saveHabit(habit: Habit)
+
+    /** Soft-archives an active habit if present. */
+    suspend fun archiveHabit(
+        id: Uuid,
+        at: Instant = Clock.System.now(),
+    )
+
+    /** Restores an archived habit if present. */
+    suspend fun unarchiveHabit(
+        id: Uuid,
+        at: Instant = Clock.System.now(),
+    )
+
+    /** Soft-deletes a habit if present. */
+    suspend fun deleteHabit(
+        id: Uuid,
+        at: Instant = Clock.System.now(),
+    )
+
+    /** Records a new completion entry for an active habit on [date]. */
+    suspend fun recordCompletion(
+        habitId: Uuid,
+        date: LocalDate,
+        value: Fixed = Fixed.ONE,
+        note: String? = null,
+        at: Instant = Clock.System.now(),
+    ): HabitCompletion
+
+    /**
+     * Toggles the completion state of a [dev.fyro.dailycommit.model.HabitType.BOOLEAN] habit on [date].
+     *
+     * @return true if the habit is now completed on [date], false if it was toggled off.
+     */
+    suspend fun toggleBooleanCompletion(
+        habitId: Uuid,
+        date: LocalDate,
+        at: Instant = Clock.System.now(),
+    ): Boolean
+
+    /**
+     * Soft-deletes the most recent active completion for [habitId] on [date].
+     *
+     * @return true if an active completion was undone, false if none existed.
+     */
+    suspend fun undoLatestCompletion(
+        habitId: Uuid,
+        date: LocalDate,
+        at: Instant = Clock.System.now(),
+    ): Boolean
+}

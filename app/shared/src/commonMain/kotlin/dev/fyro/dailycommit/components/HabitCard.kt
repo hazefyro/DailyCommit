@@ -226,14 +226,14 @@ internal fun defaultActionContentDescription(
         null
     }
 
-private fun defaultActionIcon(type: HabitType): ImageVector =
+internal fun defaultActionIcon(type: HabitType): ImageVector =
     when (type) {
         HabitType.BOOLEAN -> DailyCommitIcons.Check
         HabitType.COUNT, HabitType.MEASURABLE -> DailyCommitIcons.Plus
     }
 
 @Composable
-private fun QuickActionButton(
+internal fun QuickActionButton(
     label: String,
     icon: ImageVector,
     contentDescription: String?,
