@@ -93,3 +93,7 @@ kotlin {
 dependencies {
     androidRuntimeClasspath(libs.compose.uiTooling)
 }
+
+compose.resources {
+    packageOfResClass = "dev.fyro.dailycommit.resources"
+}

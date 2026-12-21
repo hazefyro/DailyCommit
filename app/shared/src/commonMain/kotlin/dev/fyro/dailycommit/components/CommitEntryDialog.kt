@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import dev.fyro.dailycommit.DailyCommitTheme
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitType
@@ -54,7 +55,7 @@ fun CommitEntryDialog(
             ) {
                 Text(
                     text = "Date: $date",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = DailyCommitTheme.typography.date,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
