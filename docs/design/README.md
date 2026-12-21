@@ -39,7 +39,7 @@ Use the [WCAG 2.2 enhanced text contrast](https://www.w3.org/TR/WCAG22/#contrast
 
 Use `onPrimary` on solid habit buttons. In True Black this gives dark text on a bright fill. In White it gives white text on a dark fill. Separate the selected swatch from its selection ring with a gap. Draw empty grid cells as outlines and filled cells as solids so the shape also conveys activity.
 
-The palette check uses sRGB relative luminance and compares unrounded ratios. It blends translucent colors with the target surface before testing. These checks cover the documented color pairs. Review actual screens for focus, interaction states and custom backgrounds.
+The contrast tests in [HabitContrastTest.kt](../../app/shared/src/commonTest/kotlin/dev/fyro/dailycommit/components/HabitContrastTest.kt) check relative luminance and blend translucent colors over their target surfaces before testing. Review actual screens for focus, interaction states and custom backgrounds.
 
 ## Typography
 
@@ -87,16 +87,9 @@ See the [empty dashboard](./empty-state.png), [habit editor](./edit-habit.png), 
 
 ## Updating the guide
 
-1. Edit [tokens.json](./tokens.json) and update any affected tables or examples here. Keep new habit keys aligned with the shared model.
-2. Regenerate the palette after changing colors. Run these commands from the repository root with Node.js. No package install is needed.
-
-   ```sh
-   node docs/design/palette.mjs > docs/design/palette.svg
-   node docs/design/palette.mjs --check
-   ```
-
-3. Run `./gradlew :app:shared:jvmTest` to check the Compose colors, including habit buttons, badges and contribution cells.
-4. Review both themes at phone and desktop widths. Check long labels, increased text size, keyboard focus, and empty, partial and completed days. Include screenshots of the affected layouts in UI pull requests.
+1. Edit [tokens.json](./tokens.json) and update any affected tables, [palette.svg](./palette.svg) or examples here. Keep new habit keys aligned with the shared model.
+2. Run `./gradlew :app:shared:jvmTest` to check the Compose colors, including habit buttons, badges and contribution cells.
+3. Review both themes at phone and desktop widths. Check long labels, increased text size, keyboard focus, and empty, partial and completed days. Include screenshots of the affected layouts in UI pull requests.
 
 ## Asset sources
 
