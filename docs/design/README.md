@@ -4,7 +4,7 @@ Use [tokens.json](./tokens.json) for the target colors, type styles and dimensio
 
 ### Implementation status
 
-The [shared color schemes](../../app/shared/src/commonMain/kotlin/dev/fyro/dailycommit/DailyCommitColors.kt) and [habit accents](../../app/shared/src/commonMain/kotlin/dev/fyro/dailycommit/components/HabitColors.kt) mirror the color tokens. Keep both copies in sync. Compose does not load the JSON or fonts from this directory.
+The [shared color schemes](../../app/shared/src/commonMain/kotlin/dev/fyro/dailycommit/DailyCommitColors.kt), [typography scale](../../app/shared/src/commonMain/kotlin/dev/fyro/dailycommit/DailyCommitTypography.kt), [theme tokens](../../app/shared/src/commonMain/kotlin/dev/fyro/dailycommit/DailyCommitTheme.kt), [habit accents](../../app/shared/src/commonMain/kotlin/dev/fyro/dailycommit/components/HabitColors.kt), and [Lucide icon vectors](../../app/shared/src/commonMain/kotlin/dev/fyro/dailycommit/components/HabitIcons.kt) mirror the design tokens. Variable Geist fonts are bundled in `app/shared/src/commonMain/composeResources/font/`. Keep the Compose copies in sync when updating `tokens.json` or fonts here.
 
 ## Color
 

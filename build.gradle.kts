@@ -1,5 +1,6 @@
 import dev.detekt.gradle.extensions.DetektExtension
 import org.jlleitschuh.gradle.ktlint.KtlintExtension
+import org.jlleitschuh.gradle.ktlint.tasks.BaseKtLintCheckTask
 
 plugins {
     // Avoid loading plugins multiple times in each subproject's classloader
@@ -42,6 +43,12 @@ subprojects {
             filter {
                 exclude("**/generated/**")
                 exclude("**/build/**")
+            }
+        }
+
+        tasks.withType<BaseKtLintCheckTask>().configureEach {
+            exclude { element ->
+                element.file.invariantSeparatorsPath.contains("/build/generated/")
             }
         }
 

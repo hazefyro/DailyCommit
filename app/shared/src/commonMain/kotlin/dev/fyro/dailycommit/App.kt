@@ -1,10 +1,8 @@
 package dev.fyro.dailycommit
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeContentPadding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,7 +13,7 @@ import androidx.compose.ui.tooling.preview.Preview
 @Composable
 @Preview
 fun App() {
-    MaterialTheme(colorScheme = dailyCommitColors(isSystemInDarkTheme())) {
+    DailyCommitTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
             Box(
                 modifier =
@@ -26,7 +24,7 @@ fun App() {
             ) {
                 Text(
                     text = "DailyCommit",
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = DailyCommitTheme.typography.pageTitle,
                 )
             }
         }

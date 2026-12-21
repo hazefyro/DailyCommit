@@ -2,7 +2,6 @@ package dev.fyro.dailycommit.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,12 +11,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -27,16 +30,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import dev.fyro.dailycommit.DailyCommitTheme
+import dev.fyro.dailycommit.DailyCommitTokens
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitColor
+import dev.fyro.dailycommit.model.HabitIcon
+import dev.fyro.dailycommit.model.HabitIconCategory
 import dev.fyro.dailycommit.model.HabitType
 
 @Composable
@@ -49,9 +58,12 @@ fun CreateHabitDialog(
     var selectedType by remember { mutableStateOf(HabitType.BOOLEAN) }
     var targetText by remember { mutableStateOf("1") }
     var unit by remember { mutableStateOf("") }
+    var selectedIcon by remember { mutableStateOf(HabitIcon.TERMINAL) }
     var selectedColor by remember { mutableStateOf(HabitColor.EMERALD) }
     var showErrors by remember { mutableStateOf(false) }
 
+    val darkTheme = DailyCommitTheme.isDark
+    val accentColor = remember(selectedColor, darkTheme) { selectedColor.toAccentColor(darkTheme) }
     val parsedTarget = Fixed.parseOrNull(targetText)
     val isNameValid = name.isNotBlank()
     val isTargetValid =
@@ -60,10 +72,28 @@ fun CreateHabitDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New habit") },
+        title = {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                HabitIconBadge(
+                    icon = selectedIcon,
+                    accentColor = accentColor,
+                    solid = true,
+                )
+                Text(
+                    text = "New habit",
+                    style = DailyCommitTheme.typography.sheetTitle,
+                )
+            }
+        },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 OutlinedTextField(
@@ -103,6 +133,12 @@ fun CreateHabitDialog(
                     )
                 }
 
+                HabitIconPicker(
+                    selectedIcon = selectedIcon,
+                    accentColor = accentColor,
+                    onSelectIcon = { selectedIcon = it },
+                )
+
                 HabitColorPicker(
                     selectedColor = selectedColor,
                     onSelectColor = { selectedColor = it },
@@ -119,6 +155,7 @@ fun CreateHabitDialog(
                             type = selectedType,
                             parsedTarget = parsedTarget,
                             unit = unit,
+                            icon = selectedIcon,
                             color = selectedColor,
                         )
                     if (habit == null) {
@@ -198,11 +235,96 @@ private fun HabitTargetFields(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
+fun HabitIconPicker(
+    selectedIcon: HabitIcon,
+    accentColor: Color,
+    onSelectIcon: (HabitIcon) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var selectedCategory by remember { mutableStateOf<HabitIconCategory?>(null) }
+    val visibleIcons =
+        remember(selectedCategory) {
+            selectedCategory?.let(HabitIcon::byCategory) ?: HabitIcon.popular()
+        }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = "Icon (${selectedIcon.displayName})",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            FilterChip(
+                selected = selectedCategory == null,
+                onClick = { selectedCategory = null },
+                label = { Text("Popular") },
+            )
+            HabitIconCategory.entries.forEach { category ->
+                FilterChip(
+                    selected = selectedCategory == category,
+                    onClick = { selectedCategory = category },
+                    label = { Text(category.displayName) },
+                )
+            }
+        }
+
+        FlowRow(
+            modifier = Modifier.selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            visibleIcons.forEach { icon ->
+                val isSelected = selectedIcon == icon
+                val shape = RoundedCornerShape(DailyCommitTokens.Radius.control)
+                val borderModifier =
+                    if (isSelected) {
+                        Modifier.border(2.dp, accentColor, shape)
+                    } else {
+                        Modifier
+                    }
+
+                Box(
+                    modifier =
+                        Modifier
+                            .size(DailyCommitTokens.Layout.controlHeight)
+                            .clip(shape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .then(borderModifier)
+                            .semantics {
+                                contentDescription = icon.displayName
+                            }.selectable(
+                                selected = isSelected,
+                                onClick = { onSelectIcon(icon) },
+                                role = Role.RadioButton,
+                            ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = icon.toImageVector(),
+                        contentDescription = null,
+                        tint = if (isSelected) accentColor else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(DailyCommitTokens.IconSize.habit),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
 private fun HabitColorPicker(
     selectedColor: HabitColor,
     onSelectColor: (HabitColor) -> Unit,
 ) {
-    val darkTheme = isSystemInDarkTheme()
+    val darkTheme = DailyCommitTheme.isDark
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = "Color (${selectedColor.displayName})",
@@ -237,7 +359,17 @@ private fun HabitColorPicker(
                                 role = Role.RadioButton,
                             ).padding(4.dp)
                             .background(swatchColor, CircleShape),
-                )
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (isSelected) {
+                        Icon(
+                            imageVector = DailyCommitIcons.Check,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
             }
         }
     }
@@ -259,6 +391,7 @@ private fun buildHabitOrNull(
     type: HabitType,
     parsedTarget: Fixed?,
     unit: String,
+    icon: HabitIcon,
     color: HabitColor,
 ): Habit? {
     val trimmedName = name.trim()
@@ -278,6 +411,7 @@ private fun buildHabitOrNull(
         targetValue = targetValue,
         unit = normalizedUnit,
         description = description.trim().ifBlank { null },
+        icon = icon,
         color = color,
     )
 }
