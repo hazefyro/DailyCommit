@@ -3,29 +3,61 @@
 [![CI](https://github.com/hazefyro/DailyCommit/actions/workflows/ci.yml/badge.svg)](https://github.com/hazefyro/DailyCommit/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
 
-DailyCommit is a habit tracker for Android, iOS, desktop and web. Track daily goals, log progress and see your streaks on a contribution grid.
+Track your habits like GitHub commits. DailyCommit is a habit tracker for Android, iOS, desktop
+and web: set daily goals, log progress and see your streaks on a GitHub-style contribution grid,
+so every day you show up adds another green square.
 
-### Project structure
+> [!NOTE]
+> DailyCommit is in early development. The domain logic and the first UI components exist,
+> but they are not yet wired into a usable app, and there is no data storage or sync yet.
+
+## Features
+
+- **Three kinds of habits:** yes/no ("Meditate"), count ("Drink 8 glasses of water")
+  and measurable with a unit ("Run 5 km").
+- **Contribution graph:** each habit has its own grid, and a day's color shows how much
+  of the goal you reached.
+- **Streaks:** current and longest streak for every habit.
+- **Month calendar:** each day is marked as complete, partial or missed.
+- **Daily summary:** how many of today's habits are done.
+- **Your own style:** pick an icon and a color for each habit. The palette is checked
+  against WCAG contrast rules in light and dark mode.
+- **Archive:** hide habits you no longer track without losing their history.
+
+## Platforms
+
+One Kotlin codebase with Compose Multiplatform runs on:
+
+- Android
+- iOS
+- Desktop (Windows, macOS, Linux on the JVM)
+- Web (Kotlin/Wasm, with a Kotlin/JS fallback for older browsers)
+
+A [Ktor](https://ktor.io) server lives next to the apps and will handle sync later.
+
+## Project structure
 
 This Kotlin Multiplatform project shares code across the four apps and a server.
 
-* [/app/iosApp](./app/iosApp/iosApp) contains an iOS application. Even if you’re sharing your UI with Compose Multiplatform,
-  you need this entry point for your iOS app. This is also where you should add SwiftUI code for your project.
+| Module | What's inside |
+| --- | --- |
+| [`core`](./core/src/commonMain/kotlin) | Platform-independent domain: habits, completions, progress, streaks, calendar. |
+| [`app/shared`](./app/shared/src/commonMain/kotlin) | Compose Multiplatform UI shared by all apps (habit card, contribution grid, dialogs). |
+| [`app/androidApp`](./app/androidApp), [`app/desktopApp`](./app/desktopApp), [`app/webApp`](./app/webApp) | Entry points for each platform. |
+| [`app/iosApp`](./app/iosApp) | Xcode project for iOS. |
+| [`server`](./server/src/main/kotlin) | Ktor backend. |
 
-* [/app/shared](./app/shared/src) is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-  - [commonMain](./app/shared/src/commonMain/kotlin) is for code that’s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-    the [iosMain](./app/shared/src/iosMain/kotlin) folder would be the right place for such calls.
-    Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./app/shared/src/jvmMain/kotlin)
-    folder is the appropriate location.
+## Development
 
-* [/core](./core/src) is for the code that will be shared between all targets in the project.
-  The most important subfolder is [commonMain](./core/src/commonMain/kotlin). If preferred, you
-  can add code to the platform-specific folders here too.
+The [`justfile`](./justfile) has shortcuts for the common tasks. Run `just` to list them, for example:
 
-* [/server](./server/src/main/kotlin) is for the Ktor server application.
+- `just desktop`, `just web`, `just server`, `just ios`: run an app
+- `just test`: fast JVM tests for `core` and `app/shared`
+- `just lint` / `just format`: ktlint and detekt
+
+For interface changes, follow the [UI guide](./docs/design/README.md).
+
+The plain Gradle commands are below.
 
 ### Running the apps
 
@@ -53,15 +85,6 @@ Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
   - JS target: `./gradlew :app:shared:jsTest`
 - iOS tests: `./gradlew :app:shared:iosSimulatorArm64Test`
 
----
-
-Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html),
-[Compose Multiplatform](https://kotlinlang.org/compose-multiplatform/),
-[Kotlin/Wasm](https://kotl.in/wasm/)…
-
-We would appreciate your feedback on Compose/Web and Kotlin/Wasm in the public Slack channel [#compose-web](https://slack-chats.kotlinlang.org/c/compose-web).
-If you face any issues, please report them on [YouTrack](https://youtrack.jetbrains.com/newIssue?project=CMP).
-
-### License
+## License
 
 Licensed under the Apache License, Version 2.0. See [LICENSE](./LICENSE) for details.
