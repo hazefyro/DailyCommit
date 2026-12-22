@@ -173,8 +173,9 @@ def desktop(work):
     iconset = work / "icon.iconset"
     for points in (16, 32, 128, 256, 512):
         for density, suffix in ((1, ""), (2, "@2x")):
-            source = SMALL if points == 16 else MACOS
-            png(source, points * density, iconset / f"icon_{points}x{points}{suffix}.png")
+            pixels = points * density
+            source = SMALL if pixels <= 32 else MACOS
+            png(source, pixels, iconset / f"icon_{points}x{points}{suffix}.png")
     (DESKTOP / "icons").mkdir(exist_ok=True)
     subprocess.run(["iconutil", "-c", "icns", str(iconset), "-o", str(DESKTOP / "icons/icon.icns")], check=True)
 
