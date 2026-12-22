@@ -44,6 +44,10 @@ lint:
 format:
     ./gradlew ktlintFormat
 
+# Regenerate the app icons for every platform (macOS, needs resvg and ImageMagick)
+icons:
+    python3 docs/design/app-icon/generate.py
+
 # --- Tests & builds ---
 
 # Run fast JVM tests for :core, :data and :app:shared
