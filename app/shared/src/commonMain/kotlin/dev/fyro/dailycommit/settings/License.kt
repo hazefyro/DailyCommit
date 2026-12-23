@@ -20,21 +20,9 @@ enum class License(
 /** Joins lines that were wrapped for a wide terminal, so the text can wrap to the screen instead. */
 internal fun licenseParagraphs(text: String): List<String> =
     text
-        .lines()
-        .map(String::trim)
-        .joinToString("\n") { line -> if (line.all { it == '-' }) "" else line }
-        .split(BLANK_LINES)
-        .map { joinWrappedLines(it.trim().lines()) }
+        .split(PARAGRAPH_BREAK)
+        .map { paragraph -> paragraph.trim().lines().joinToString(" ", transform = String::trim) }
         .filter(String::isNotEmpty)
 
-/** Keeps a heading in capitals on its own line. */
-private fun joinWrappedLines(lines: List<String>): String {
-    val startsWithHeading = lines.size > 1 && lines[0] == lines[0].uppercase() && lines[1] != lines[1].uppercase()
-    return if (startsWithHeading) {
-        lines[0] + "\n" + lines.drop(1).joinToString(" ")
-    } else {
-        lines.joinToString(" ")
-    }
-}
-
-private val BLANK_LINES = Regex("\n{2,}")
+/** Blank lines and lines of dashes. */
+private val PARAGRAPH_BREAK = Regex("""\n[-\s]*\n""")

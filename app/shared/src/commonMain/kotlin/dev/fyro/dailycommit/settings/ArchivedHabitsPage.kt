@@ -21,7 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,7 +48,8 @@ internal fun ArchivedHabitsPage(
     onRestore: (Uuid) -> Unit,
     onDelete: (Uuid) -> Unit,
 ) {
-    var habitToDelete by remember { mutableStateOf<ArchivedHabitItem?>(null) }
+    // An id in text form, so that the dialog survives a rotation.
+    var habitIdToDelete by rememberSaveable { mutableStateOf<String?>(null) }
 
     if (habits.isEmpty()) {
         PageTitle(title)
@@ -63,20 +64,20 @@ internal fun ArchivedHabitsPage(
                 ArchivedHabitCard(
                     item = item,
                     onRestore = { onRestore(item.habit.id) },
-                    onDelete = { habitToDelete = item },
+                    onDelete = { habitIdToDelete = item.habit.id.toString() },
                 )
             }
         }
     }
 
-    habitToDelete?.let { item ->
+    habits.firstOrNull { it.habit.id.toString() == habitIdToDelete }?.let { item ->
         DeleteHabitDialog(
             habitName = item.habit.name,
             onConfirm = {
-                habitToDelete = null
+                habitIdToDelete = null
                 onDelete(item.habit.id)
             },
-            onDismiss = { habitToDelete = null },
+            onDismiss = { habitIdToDelete = null },
         )
     }
 }

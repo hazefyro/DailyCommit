@@ -8,12 +8,10 @@ class LicenseTest {
     fun paragraphsLoseTerminalLineBreaksAndRules() {
         val lines =
             listOf("", "  Title", "", "-----", "HEADING", "-----", "") +
-                listOf("First line", "second line.\r", "\r", "", "   (a) Item", "   goes on", "") +
-                listOf("PREAMBLE", "The goals", "are", "", "THE SOFTWARE", "IS PROVIDED")
+                listOf("First line", "second line.\r", "\r", "", "   (a) Item", "   goes on", "")
 
         assertEquals(
-            listOf("Title", "HEADING", "First line second line.", "(a) Item goes on") +
-                listOf("PREAMBLE\nThe goals are", "THE SOFTWARE IS PROVIDED"),
+            listOf("Title", "HEADING", "First line second line.", "(a) Item goes on"),
             licenseParagraphs(lines.joinToString("\n")),
         )
     }
