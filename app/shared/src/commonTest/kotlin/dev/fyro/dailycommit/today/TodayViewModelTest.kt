@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -201,7 +202,7 @@ class TodayViewModelTest {
         }
 
     @Test
-    fun switchesLayoutsAndIgnoresFutureDatesForCommitDialog() =
+    fun switchesLayouts() =
         runTest(UnconfinedTestDispatcher()) {
             val habit = Habit(name = "Run", type = HabitType.MEASURABLE, targetValue = Fixed.of(5), unit = "km")
             val repo = InMemoryHabitRepository(initialHabits = listOf(habit))
@@ -221,20 +222,30 @@ class TodayViewModelTest {
             viewModel.selectLayoutMode(TodayLayoutMode.COMPACT)
             advanceUntilIdle()
             assertEquals(TodayLayoutMode.COMPACT, viewModel.uiState.value.layoutMode)
+        }
 
-            viewModel.openCommitDialog(habit, date = LocalDate(2026, 12, 22))
+    @Test
+    fun weekShowsOnlyDaysThatCouldBeMissedAsMissed() =
+        runTest(UnconfinedTestDispatcher()) {
+            val thursday = LocalDate(2026, 12, 24)
+            val new = Habit(name = "New", createdAt = Instant.parse("2026-12-24T08:00:00Z"), sortOrder = 0)
+            val older = Habit(name = "Older", createdAt = Instant.parse("2026-12-22T08:00:00Z"), sortOrder = 1)
+            val viewModel =
+                TodayViewModel(
+                    repository = InMemoryHabitRepository(initialHabits = listOf(new, older)),
+                    todayProvider = { thursday },
+                    clock = fixedClock,
+                    timeZoneProvider = { TimeZone.UTC },
+                    scope = backgroundScope,
+                )
             advanceUntilIdle()
-            assertNull(viewModel.uiState.value.commitDialogTarget)
 
-            val yesterday = LocalDate(2026, 12, 20)
-            viewModel.openCommitDialog(habit, date = yesterday)
-            advanceUntilIdle()
-            val dialogTarget = assertNotNull(viewModel.uiState.value.commitDialogTarget)
-            assertEquals(yesterday, dialogTarget.date)
-
-            viewModel.dismissCommitDialog()
-            advanceUntilIdle()
-            assertNull(viewModel.uiState.value.commitDialogTarget)
+            val (newDays, olderDays) =
+                viewModel.uiState.value.habits.map { item ->
+                    item.weekDays.filter { it.date <= thursday }.map { it.status }
+                }
+            assertEquals(List(4) { DayStatus.REST }, newDays)
+            assertEquals(listOf(DayStatus.REST, DayStatus.MISSED, DayStatus.MISSED, DayStatus.REST), olderDays)
         }
 
     @Test
@@ -304,16 +315,15 @@ class TodayViewModelTest {
                     targetValue = Fixed.of(100),
                     sortOrder = 0,
                 )
-            val maxCompletion =
-                HabitCompletion(
-                    habitId = countHabit.id,
-                    value = Fixed(Long.MAX_VALUE),
-                    date = today,
-                )
+            val measureHabit = Habit(name = "Read", type = HabitType.MEASURABLE, sortOrder = 1)
+            val maxCompletions =
+                listOf(countHabit, measureHabit).map { habit ->
+                    HabitCompletion(habitId = habit.id, value = Fixed(Long.MAX_VALUE), date = today)
+                }
             val repo =
                 InMemoryHabitRepository(
-                    initialHabits = listOf(countHabit),
-                    initialCompletions = listOf(maxCompletion),
+                    initialHabits = listOf(countHabit, measureHabit),
+                    initialCompletions = maxCompletions,
                 )
             val viewModel =
                 TodayViewModel(
@@ -331,9 +341,9 @@ class TodayViewModelTest {
             advanceUntilIdle()
             assertNull(viewModel.uiState.value.errorMessage)
 
-            viewModel.openCommitDialog(countHabit, today)
+            viewModel.onQuickAction(measureHabit)
             advanceUntilIdle()
-            viewModel.commitEntry(countHabit, today, Fixed.ONE, null)
+            viewModel.commitEntry(measureHabit, today, Fixed.ONE, null)
             advanceUntilIdle()
             val target = assertNotNull(viewModel.uiState.value.commitDialogTarget)
             assertNotNull(target.errorMessage)
@@ -357,10 +367,10 @@ class TodayViewModelTest {
                 )
             advanceUntilIdle()
 
-            viewModel.openCommitDialog(habitA, today)
+            viewModel.onQuickAction(habitA)
             viewModel.commitEntry(habitA, today, Fixed.of(5), null)
             viewModel.dismissCommitDialog()
-            viewModel.openCommitDialog(habitB, today)
+            viewModel.onQuickAction(habitB)
 
             recordGate.complete(Unit)
             advanceUntilIdle()

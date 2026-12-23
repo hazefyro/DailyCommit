@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.fyro.dailycommit.DailyCommitTheme
@@ -64,6 +65,8 @@ import kotlinx.coroutines.flow.collectLatest
 
 internal val FORM_CONTROL_SHAPE = RoundedCornerShape(DailyCommitTokens.Radius.control)
 private val FIELD_MIN_HEIGHT = 52.dp
+private val MULTI_LINE_MIN_HEIGHT = 72.dp
+private const val MULTI_LINE_MAX_LINES = 5
 
 /** A labelled part of the form, with an optional error right below its control. */
 @Composable
@@ -109,6 +112,7 @@ internal fun FormTextField(
     errorText: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     trailingIcon: ImageVector? = null,
+    multiLine: Boolean = false,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
@@ -122,14 +126,16 @@ internal fun FormTextField(
         keyboardOptions = keyboardOptions,
         interactionSource = interactionSource,
         modifier = modifier.fillMaxWidth(),
+        multiLine = multiLine,
     ) { innerTextField ->
         Row(
             modifier =
                 Modifier
                     .formControl(isFocused = isFocused, isError = errorText != null)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .heightIn(min = if (multiLine) MULTI_LINE_MIN_HEIGHT else FIELD_MIN_HEIGHT)
+                    .padding(horizontal = 14.dp, vertical = if (multiLine) 12.dp else 10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = if (multiLine) Alignment.Top else Alignment.CenterVertically,
         ) {
             Box(modifier = Modifier.weight(1f)) { innerTextField() }
             if (trailingIcon != null) {
@@ -211,16 +217,18 @@ internal fun StepperRow(
 }
 
 @Composable
-private fun StepButton(
+internal fun StepButton(
     icon: ImageVector,
     label: String,
     enabled: Boolean,
     onClick: () -> Unit,
+    size: Dp = DailyCommitTokens.Layout.controlHeight,
+    cornerRadius: Dp = 9.dp,
 ) {
     IconButton(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(9.dp),
+        shape = RoundedCornerShape(cornerRadius),
         colors =
             IconButtonDefaults.iconButtonColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -228,7 +236,7 @@ private fun StepButton(
                 disabledContainerColor = Color.Transparent,
                 disabledContentColor = MaterialTheme.colorScheme.outline,
             ),
-        modifier = Modifier.size(DailyCommitTokens.Layout.controlHeight),
+        modifier = Modifier.size(size),
     ) {
         Icon(
             imageVector = icon,
@@ -293,7 +301,7 @@ private val LineBreaksToSpaces =
     }
 
 @Composable
-private fun FormInput(
+internal fun FormInput(
     state: TextFieldState,
     label: String,
     textStyle: TextStyle,
@@ -302,12 +310,18 @@ private fun FormInput(
     keyboardOptions: KeyboardOptions,
     interactionSource: MutableInteractionSource,
     modifier: Modifier = Modifier,
+    multiLine: Boolean = false,
     decoration: @Composable (innerTextField: @Composable () -> Unit) -> Unit,
 ) {
     BasicTextField(
         state = state,
-        inputTransformation = LineBreaksToSpaces,
-        lineLimits = TextFieldLineLimits.SingleLine,
+        inputTransformation = if (multiLine) null else LineBreaksToSpaces,
+        lineLimits =
+            if (multiLine) {
+                TextFieldLineLimits.MultiLine(maxHeightInLines = MULTI_LINE_MAX_LINES)
+            } else {
+                TextFieldLineLimits.SingleLine
+            },
         textStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
         keyboardOptions = keyboardOptions,

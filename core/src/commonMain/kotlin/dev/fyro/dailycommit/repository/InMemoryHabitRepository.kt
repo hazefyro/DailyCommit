@@ -4,6 +4,7 @@ import dev.fyro.dailycommit.backup.HabitData
 import dev.fyro.dailycommit.backup.applying
 import dev.fyro.dailycommit.backup.changesFrom
 import dev.fyro.dailycommit.domain.recordCompletion
+import dev.fyro.dailycommit.domain.replaceDay
 import dev.fyro.dailycommit.domain.toggleBooleanCompletion
 import dev.fyro.dailycommit.domain.undoLatestCompletion
 import dev.fyro.dailycommit.model.Fixed
@@ -153,6 +154,22 @@ class InMemoryHabitRepository(
                 }
             current.copy(completions = updatedCompletions) to (activeAfter < activeBefore)
         }
+
+    override suspend fun replaceDay(
+        habitId: Uuid,
+        date: LocalDate,
+        total: Fixed,
+        note: String?,
+        at: Instant,
+    ) {
+        state.update { current ->
+            val habit = current.requireHabit(habitId)
+            current.copy(
+                completions =
+                    current.completions.replaceDay(habit = habit, date = date, total = total, note = note, at = at),
+            )
+        }
+    }
 
     override suspend fun exportData(): HabitData = state.value
 

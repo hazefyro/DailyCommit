@@ -178,6 +178,43 @@ abstract class HabitRepositoryContract {
         }
 
     @Test
+    fun replacesAndClearsADay() =
+        runTest {
+            val repository = repositoryWith(water)
+            val other = repository.recordCompletion(water.id, yesterday, at = t1)
+            val first = repository.recordCompletion(water.id, today, value = Fixed.of(2), note = "Morning", at = t1)
+            val second = repository.recordCompletion(water.id, today, value = Fixed.of(3), at = t2)
+
+            repository.replaceDay(water.id, today, total = Fixed.parse("4.5"), note = "Morning\nEvening", at = t3)
+
+            val replacement = repository.observeCompletions().first().single { it.date == today }
+            assertEquals(Fixed.parse("4.5"), replacement.value)
+            assertEquals("Morning\nEvening", replacement.note)
+            assertEquals(
+                setOf(other, replacement) + setOf(first, second).map { it.copy(updatedAt = t3, deletedAt = t3) },
+                repository.exportData().completions.toSet(),
+            )
+
+            repository.replaceDay(water.id, today, total = Fixed.ZERO, note = "Dropped", at = t3)
+            assertEquals(listOf(other), repository.observeCompletions().first())
+        }
+
+    @Test
+    fun failedReplacementKeepsTheDay() =
+        runTest {
+            val repository = repositoryWith(water)
+            repository.recordCompletion(water.id, today, value = Fixed.of(2), note = "Morning", at = t1)
+            val before = repository.exportData()
+
+            assertFailsWith<IllegalArgumentException> { repository.replaceDay(water.id, today, Fixed.of(-1), at = t2) }
+            assertEquals(before, repository.exportData())
+
+            repository.archiveHabit(water.id, at = t2)
+            assertFailsWith<IllegalArgumentException> { repository.replaceDay(water.id, today, Fixed.ONE, at = t3) }
+            assertEquals(before.completions, repository.exportData().completions)
+        }
+
+    @Test
     fun entryOperationsRejectMissingHabit() =
         runTest {
             val repository = repositoryWith(meditate)
@@ -187,6 +224,7 @@ abstract class HabitRepositoryContract {
                 assertFailsWith<NoSuchElementException> { repository.recordCompletion(id, today, at = t3) }
                 assertFailsWith<NoSuchElementException> { repository.toggleBooleanCompletion(id, today, at = t3) }
                 assertFailsWith<NoSuchElementException> { repository.undoLatestCompletion(id, today, at = t3) }
+                assertFailsWith<NoSuchElementException> { repository.replaceDay(id, today, Fixed.ONE, at = t3) }
             }
         }
 

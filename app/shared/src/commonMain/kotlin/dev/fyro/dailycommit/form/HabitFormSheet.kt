@@ -3,39 +3,19 @@ package dev.fyro.dailycommit.form
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ModalBottomSheetProperties
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,8 +24,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -62,7 +40,6 @@ import dev.fyro.dailycommit.components.HabitIconBadge
 import dev.fyro.dailycommit.components.toAccentColor
 import dev.fyro.dailycommit.model.HabitFrequency
 import dev.fyro.dailycommit.model.HabitType
-import kotlinx.coroutines.launch
 
 /**
  * Form for a new or an existing habit.
@@ -70,7 +47,6 @@ import kotlinx.coroutines.launch
  * @param onSubmit receives the draft only when it is valid.
  * @param existingHabitActions null for a new habit. The type can be chosen only for a new habit.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HabitFormSheet(
     title: String,
@@ -84,22 +60,7 @@ fun HabitFormSheet(
     val formState = rememberHabitFormState(initialDraft)
     var isPickingAppearance by rememberSaveable { mutableStateOf(false) }
 
-    val sheetState =
-        rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        )
-    val scope = rememberCoroutineScope()
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = DailyCommitTokens.Radius.sheet, topEnd = DailyCommitTokens.Radius.sheet),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.outline) },
-        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !isPickingAppearance),
-    ) {
+    FormSheet(onDismiss = onDismiss, dismissOnBackPress = !isPickingAppearance) { close ->
         if (isPickingAppearance) {
             NavigationBackHandler(
                 state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -119,9 +80,7 @@ fun HabitFormSheet(
                 submitLabel = submitLabel,
                 state = formState,
                 onPickAppearance = { isPickingAppearance = true },
-                onClose = {
-                    scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
-                },
+                onClose = close,
                 onSubmit = { onSubmit(formState.draft) },
                 existingHabitActions = existingHabitActions,
             )
@@ -291,7 +250,7 @@ private fun TargetFields(
 ) {
     val draft = state.draft
     val targetError =
-        if (showErrors && !draft.isTargetValid) "Enter 0 or more, with up to 2 decimals" else null
+        if (showErrors && !draft.isTargetValid) AMOUNT_ERROR else null
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -351,82 +310,6 @@ private fun FrequencyFields(
                     modifier = Modifier.weight(1f),
                 )
             }
-        }
-    }
-}
-
-/** Shared layout of the sheet's steps. The whole step scrolls, so every field can move above the keyboard. */
-@Composable
-internal fun SheetStep(
-    title: String,
-    closeLabel: String,
-    onClose: () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = title,
-                style = DailyCommitTheme.typography.sheetTitle,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
-            IconButton(
-                onClick = onClose,
-                shape = CircleShape,
-                colors =
-                    IconButtonDefaults.iconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                    ),
-                modifier = Modifier.size(DailyCommitTokens.Layout.controlHeight),
-            ) {
-                Icon(
-                    imageVector = DailyCommitIcons.Close,
-                    contentDescription = closeLabel,
-                    modifier = Modifier.size(DailyCommitTokens.IconSize.action),
-                )
-            }
-        }
-        content()
-    }
-}
-
-@Composable
-internal fun SheetPrimaryButton(
-    label: String,
-    onClick: () -> Unit,
-) {
-    Box(modifier = Modifier.fillMaxWidth()) {
-        Button(
-            onClick = onClick,
-            shape = FORM_CONTROL_SHAPE,
-            colors =
-                ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-            modifier = Modifier.fillMaxWidth().heightIn(min = DailyCommitTokens.Layout.primaryActionHeight),
-        ) {
-            Icon(
-                imageVector = DailyCommitIcons.Check,
-                contentDescription = null,
-                modifier = Modifier.size(DailyCommitTokens.IconSize.action),
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(text = label, style = DailyCommitTheme.typography.actionWide)
         }
     }
 }

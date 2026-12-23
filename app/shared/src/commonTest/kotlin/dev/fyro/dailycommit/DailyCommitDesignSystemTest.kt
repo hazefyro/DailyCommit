@@ -107,6 +107,8 @@ class DailyCommitDesignSystemTest {
         assertEquals(FontFamily.Monospace, scale.stat.fontFamily)
         assertEquals(FontWeight.SemiBold, scale.stat.fontWeight)
         assertEquals(19.sp, scale.stat.fontSize)
+        assertEquals(FontFamily.Monospace, scale.amount.fontFamily)
+        assertEquals(28.sp, scale.amount.fontSize)
 
         val phoneTypography = dailyCommitTypography(scale, wide = false)
         assertEquals(scale.pageTitle, phoneTypography.headlineLarge)
