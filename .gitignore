@@ -55,5 +55,7 @@ Icon
 !.env.example
 *.jks
 *.keystore
+*.p12
+*.pkcs12
 google-services.json
 GoogleService-Info.plist

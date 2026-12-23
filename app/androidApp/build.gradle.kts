@@ -1,9 +1,72 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.io.File
 
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
 }
+
+val appVersionCode =
+    providers
+        .gradleProperty("app.versionCode")
+        .map(String::toInt)
+        .get()
+val appVersionName =
+    providers
+        .gradleProperty("app.versionName")
+        .get()
+        .trim()
+
+require(appVersionCode > 0) {
+    "app.versionCode must be a positive integer, got $appVersionCode"
+}
+require(appVersionName.isNotEmpty()) {
+    "app.versionName must not be empty"
+}
+
+val signingEnvVars =
+    mapOf(
+        "ANDROID_KEYSTORE_PATH" to providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull?.trim(),
+        "ANDROID_KEYSTORE_PASSWORD" to providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").orNull,
+        "ANDROID_KEY_ALIAS" to providers.environmentVariable("ANDROID_KEY_ALIAS").orNull?.trim(),
+        "ANDROID_KEY_PASSWORD" to providers.environmentVariable("ANDROID_KEY_PASSWORD").orNull,
+    )
+val presentSigningVars = signingEnvVars.filterValues { !it.isNullOrEmpty() }
+val missingSigningVars = signingEnvVars.filterValues { it.isNullOrEmpty() }.keys
+val hasCompleteSigningConfig = missingSigningVars.isEmpty()
+val releaseKeystoreFile =
+    if (hasCompleteSigningConfig) {
+        rootDir.resolve(signingEnvVars.getValue("ANDROID_KEYSTORE_PATH")!!)
+    } else {
+        null
+    }
+
+val validateReleaseSigningConfig =
+    tasks.register("validateReleaseSigningConfig") {
+        val hasPartialConfig = presentSigningVars.isNotEmpty() && missingSigningVars.isNotEmpty()
+        val missingNames = missingSigningVars.joinToString(", ")
+        val keystorePath = releaseKeystoreFile?.path
+
+        doLast {
+            if (hasPartialConfig) {
+                throw GradleException(
+                    "Incomplete Android release signing configuration. Missing environment variable(s): $missingNames",
+                )
+            }
+            if (keystorePath != null && !File(keystorePath).isFile) {
+                throw GradleException(
+                    "ANDROID_KEYSTORE_PATH does not point to an existing file: $keystorePath",
+                )
+            }
+        }
+    }
+
+tasks
+    .matching {
+        it.name in setOf("assembleRelease", "packageRelease", "bundleRelease", "validateSigningRelease")
+    }.configureEach {
+        dependsOn(validateReleaseSigningConfig)
+    }
 
 kotlin {
     compilerOptions {
@@ -46,8 +109,18 @@ android {
             libs.versions.android.targetSdk
                 .get()
                 .toInt()
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
+    }
+    signingConfigs {
+        if (releaseKeystoreFile != null) {
+            create("release") {
+                storeFile = releaseKeystoreFile
+                storePassword = signingEnvVars.getValue("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = signingEnvVars.getValue("ANDROID_KEY_ALIAS")
+                keyPassword = signingEnvVars.getValue("ANDROID_KEY_PASSWORD")
+            }
+        }
     }
     packaging {
         resources {
@@ -61,6 +134,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            signingConfigs.findByName("release")?.let { signingConfig = it }
         }
     }
     compileOptions {

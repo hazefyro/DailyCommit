@@ -1,0 +1,162 @@
+# Releasing DailyCommit for Android
+
+Pushing a version tag matching `v*` (such as `v0.1.0`) triggers [`.github/workflows/release.yml`](../.github/workflows/release.yml). The workflow:
+
+1. Verifies that the tag matches `app.versionName` in [`gradle.properties`](../gradle.properties) (for example, `v0.1.0` matches `0.1.0`) and that `app.versionCode` is a positive integer.
+2. Runs the JVM and Android host tests (`:core`, `:data`, and `:app:shared`).
+3. Builds and signs the Android release APK using credentials from GitHub Actions secrets.
+4. Verifies the APK signature with `apksigner` and generates a `.sha256` checksum file.
+5. Publishes a GitHub Release with `DailyCommit-<tag>.apk` and `DailyCommit-<tag>.apk.sha256`.
+
+## One-time signing setup (repository owner)
+
+> [!CAUTION]
+> **Losing the release signing key makes future updates impossible.**
+> Android requires every update to an installed app to be signed with the exact same key. If the keystore file or its passwords are lost, Android will reject updates and users will have to uninstall the app (losing local data) before installing a build signed with a new key.
+>
+> Never commit the keystore file or passwords to Git, and keep verified backups in more than one place before cutting the first release.
+
+### 1. Create the release keystore
+
+Create the keystore **outside** the repository folder so it cannot be committed by accident:
+
+```bash
+keytool -genkeypair \
+  -v \
+  -storetype PKCS12 \
+  -keystore ~/dailycommit-release.keystore \
+  -alias dailycommit \
+  -keyalg RSA \
+  -keysize 4096 \
+  -validity 10000
+```
+
+When prompted:
+
+- **Keystore password:** generate a strong random password (20+ characters) and save it in your password manager immediately. With `PKCS12`, the same password is used for both the keystore and the key.
+- **Certificate details** (name, organization, country): fill in your maintainer details (for example, `CN=DailyCommit`).
+- Confirm with `yes` when asked if the details are correct.
+
+### 2. Back up the keystore and record its fingerprint
+
+Before adding the key to GitHub, back it up safely:
+
+1. Store `~/dailycommit-release.keystore`, the alias (`dailycommit`), and the password in at least **two independent secure locations** (for example, an encrypted attachment in your password manager plus an encrypted offline drive).
+2. Print and save the certificate's SHA-256 fingerprint so you can verify future builds:
+
+   ```bash
+   keytool -list -v \
+     -keystore ~/dailycommit-release.keystore \
+     -alias dailycommit
+   ```
+
+3. Test that you can restore a copy from your backup and run the `keytool -list` command above against the restored copy.
+
+### 3. Add GitHub Actions secrets
+
+Encode the keystore file as Base64:
+
+- **macOS** (copies directly to clipboard without line breaks):
+
+  ```bash
+  base64 -i ~/dailycommit-release.keystore | tr -d '\n' | pbcopy
+  ```
+
+- **Linux:**
+
+  ```bash
+  base64 -w 0 ~/dailycommit-release.keystore
+  ```
+
+Then add these four repository secrets in GitHub under **Settings → Secrets and variables → Actions → New repository secret**:
+
+| Secret name | Value |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | Base64-encoded contents of `dailycommit-release.keystore` |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password chosen in step 1 |
+| `ANDROID_KEY_ALIAS` | Key alias (for example, `dailycommit`) |
+| `ANDROID_KEY_PASSWORD` | Key password (for `PKCS12`, the same value as `ANDROID_KEYSTORE_PASSWORD`) |
+
+Alternatively, if you use the GitHub CLI (`gh`), you can upload all four secrets from the terminal without pasting them into a browser:
+
+```bash
+base64 -i ~/dailycommit-release.keystore | tr -d '\n' | gh secret set ANDROID_KEYSTORE_BASE64
+gh secret set ANDROID_KEYSTORE_PASSWORD
+gh secret set ANDROID_KEY_ALIAS
+gh secret set ANDROID_KEY_PASSWORD
+```
+
+If you copied the Base64 string to your clipboard on macOS, clear your clipboard afterward (`pbcopy < /dev/null`).
+
+## Creating a release
+
+1. **Set the version in [`gradle.properties`](../gradle.properties):**
+   - Set `app.versionName` to the release version without the leading `v` (for example, `0.1.0`, then `0.1.1` or `0.2.0`).
+   - Increment `app.versionCode` by at least `1` for every new release (`1`, `2`, `3`, ...). Android refuses to install an update with a lower or equal `versionCode`.
+   - For the first release (`v0.1.0`), `app.versionName=0.1.0` and `app.versionCode=1` are already configured.
+   - Commit the version bump and merge it into `main`.
+
+2. **Tag `main` and push the tag:**
+
+   ```bash
+   git checkout main
+   git pull --ff-only origin main
+   git tag -a v0.1.0 -m "Release v0.1.0"
+   git push origin v0.1.0
+   ```
+
+   Tags containing a hyphen (such as `v0.1.0-rc.1`) are automatically marked as pre-releases on GitHub.
+
+3. **Check the workflow and release:**
+   - Watch the **Release Android APK** workflow in the repository's **Actions** tab.
+   - Once it succeeds, open **Releases** and confirm both `DailyCommit-v0.1.0.apk` and `DailyCommit-v0.1.0.apk.sha256` are attached.
+   - Optionally verify a downloaded APK against its checksum:
+
+     ```bash
+     # macOS
+     shasum -a 256 -c DailyCommit-v0.1.0.apk.sha256
+
+     # Linux
+     sha256sum -c DailyCommit-v0.1.0.apk.sha256
+     ```
+
+## Local release builds
+
+### Unsigned release APK (no secrets required)
+
+When the signing environment variables are not set, a local release build still succeeds and outputs an unsigned APK:
+
+```bash
+./gradlew :app:androidApp:assembleRelease
+```
+
+Output: `app/androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk`.
+
+### Signed release APK (local testing)
+
+To test signing locally (for example, with a throwaway keystore created in `/tmp`), pass the four environment variables to Gradle:
+
+```bash
+ANDROID_KEYSTORE_PATH=/tmp/throwaway.keystore \
+ANDROID_KEYSTORE_PASSWORD=throwaway-password \
+ANDROID_KEY_ALIAS=throwaway \
+ANDROID_KEY_PASSWORD=throwaway-password \
+./gradlew :app:androidApp:assembleRelease
+```
+
+Output: `app/androidApp/build/outputs/apk/release/androidApp-release.apk`.
+
+If only a subset of the four environment variables is set, the build fails immediately rather than silently producing an unsigned APK.
+
+You can verify the signature with Android SDK's `apksigner`:
+
+```bash
+"$ANDROID_HOME/build-tools/<version>/apksigner" verify --verbose \
+  app/androidApp/build/outputs/apk/release/androidApp-release.apk
+```
+
+## Troubleshooting
+
+- **Tag does not match `app.versionName`:** Check `gradle.properties` on the tagged commit. Either update `app.versionName` on `main` or push the tag matching `v<app.versionName>`.
+- **Missing signing secret(s):** Verify all four secret names under **Settings → Secrets and variables → Actions** match the table above exactly.
+- **Re-trying a failed tag before a release was published:** If the workflow failed before creating the GitHub Release, fix the issue on `main`, delete the tag (`git push --delete origin v0.1.0 && git tag -d v0.1.0`), and tag the fixed commit. Never move a tag after a GitHub Release has already been published.
