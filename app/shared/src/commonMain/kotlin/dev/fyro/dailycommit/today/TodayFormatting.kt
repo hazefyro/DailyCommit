@@ -1,11 +1,13 @@
 package dev.fyro.dailycommit.today
 
+import dev.fyro.dailycommit.components.HabitCardStat
+import dev.fyro.dailycommit.components.HabitCardStatKind
+import dev.fyro.dailycommit.components.habitCardStats
 import dev.fyro.dailycommit.domain.DayStatus
 import dev.fyro.dailycommit.domain.HabitDayState
-import dev.fyro.dailycommit.domain.HabitStreak
-import dev.fyro.dailycommit.domain.StreakUnit
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
+import dev.fyro.dailycommit.model.HabitFrequency
 import dev.fyro.dailycommit.model.HabitType
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
@@ -45,36 +47,43 @@ internal fun dayStatusLabel(day: HabitDayState): String =
         DayStatus.FUTURE -> "upcoming"
     }
 
-internal fun formatHabitCompactSubtitle(
+/** Today's amount, or null for a habit that is only done or not done. */
+internal fun formatTodayAmount(
     habit: Habit,
     todayTotal: Fixed,
-    isCompletedToday: Boolean,
-    streak: HabitStreak?,
-): String {
+): String? {
     val unitSuffix = habit.unit?.let { " $it" }.orEmpty()
-    return when (habit.type) {
-        HabitType.BOOLEAN -> {
-            when {
-                streak != null && streak.current > 0 -> formatCurrentStreak(streak)
-                isCompletedToday -> "Completed today"
-                else -> "Not done yet"
-            }
-        }
-
-        HabitType.COUNT, HabitType.MEASURABLE -> {
-            if (habit.targetValue > Fixed.ZERO) {
-                "$todayTotal / ${habit.targetValue}$unitSuffix"
-            } else {
-                "$todayTotal$unitSuffix"
-            }
-        }
+    return when {
+        habit.type == HabitType.BOOLEAN -> null
+        habit.targetValue > Fixed.ZERO -> "$todayTotal / ${habit.targetValue}$unitSuffix"
+        else -> "$todayTotal$unitSuffix today"
     }
 }
 
-private fun formatCurrentStreak(streak: HabitStreak): String =
-    when (streak.unit) {
-        StreakUnit.DAYS -> "${streak.current} day streak"
-        StreakUnit.WEEKS -> "${streak.current} week streak"
+/** First line under the name in Week and Compact. Null when [habitPeriodStats] say enough. */
+internal fun formatHabitSubtitle(item: TodayHabitItem): String? {
+    val streak = item.streak
+    return when {
+        item.habit.type != HabitType.BOOLEAN -> formatTodayAmount(item.habit, item.todayTotal)
+        item.habit.frequency != HabitFrequency.Daily -> null
+        streak != null && streak.current > 0 -> "${streak.current} day streak"
+        item.isCompletedToday -> "Completed today"
+        else -> "Not done yet"
+    }
+}
+
+/** The weekly or monthly stats of a habit without a daily schedule. */
+internal fun habitPeriodStats(item: TodayHabitItem): List<HabitCardStat> =
+    if (item.habit.frequency == HabitFrequency.Daily) {
+        emptyList()
+    } else {
+        habitCardStats(item).filter { stat ->
+            when (stat.kind) {
+                HabitCardStatKind.THIS_WEEK, HabitCardStatKind.THIS_MONTH -> true
+                HabitCardStatKind.STREAK -> item.streak != null && item.streak.current > 0
+                HabitCardStatKind.BEST -> false
+            }
+        }
     }
 
 internal fun formatQuickActionLabel(
@@ -100,6 +109,8 @@ private fun fullWeekdayLabel(dayOfWeek: DayOfWeek): String =
         DayOfWeek.SATURDAY -> "Saturday"
         DayOfWeek.SUNDAY -> "Sunday"
     }
+
+internal fun shortMonthLabel(month: Month): String = fullMonthLabel(month).take(3)
 
 internal fun fullMonthLabel(month: Month): String =
     when (month) {

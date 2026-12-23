@@ -47,6 +47,15 @@ fun Habit.completedDaysInWeek(
 }
 
 /**
+ * Mondays of the weeks that reached the weekly goal. Empty for habits without one.
+ */
+fun Habit.completedWeeks(completions: List<HabitCompletion>): Set<LocalDate> =
+    when (val frequency = frequency) {
+        is HabitFrequency.Weekly -> completedDates(completions).weeksWithDays(frequency.times)
+        HabitFrequency.Daily, HabitFrequency.None -> emptySet()
+    }
+
+/**
  * Counts consecutive days for daily habits and consecutive weeks for weekly ones.
  * The running day or week does not break the streak before it ends.
  *
@@ -67,12 +76,7 @@ fun Habit.calculateStreak(
         }
 
         is HabitFrequency.Weekly -> {
-            val completedWeeks =
-                completed
-                    .groupingBy { it.startOfWeek() }
-                    .eachCount()
-                    .filterValues { days -> days >= frequency.times }
-                    .keys
+            val completedWeeks = completed.weeksWithDays(frequency.times)
             HabitStreak(
                 current = computeCurrentStreak(completedWeeks, today.startOfWeek(), DateTimeUnit.WEEK),
                 longest = computeLongestStreak(completedWeeks, DateTimeUnit.WEEK),
@@ -85,6 +89,12 @@ fun Habit.calculateStreak(
         }
     }
 }
+
+private fun Set<LocalDate>.weeksWithDays(minimum: Int): Set<LocalDate> =
+    groupingBy { it.startOfWeek() }
+        .eachCount()
+        .filterValues { days -> days >= minimum }
+        .keys
 
 private fun LocalDate.startOfWeek(): LocalDate = minus(dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
 

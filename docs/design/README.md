@@ -37,7 +37,7 @@ The first column in each theme is the [HabitColor](../../core/src/commonMain/kot
 
 Use the [WCAG 2.2 enhanced text contrast](https://www.w3.org/TR/WCAG22/#contrast-enhanced) target of **7:1** for all text sizes. Keep essential icons, state indicators and control boundaries at **3:1** or higher against adjacent colors under [non-text contrast](https://www.w3.org/TR/WCAG22/#non-text-contrast).
 
-Use `onPrimary` on solid habit buttons. In True Black this gives dark text on a bright fill. In White it gives white text on a dark fill. Separate the selected swatch from its selection ring with a gap. Draw empty grid cells as outlines and filled cells as solids so the shape also conveys activity.
+Use `onPrimary` on solid habit buttons. In True Black this gives dark text on a bright fill. In White it gives white text on a dark fill. Separate the selected swatch from its selection ring with a gap. Draw empty grid cells as outlines or dots and filled cells as solids so the shape also conveys activity.
 
 The contrast tests in [HabitContrastTest.kt](../../app/shared/src/commonTest/kotlin/dev/fyro/dailycommit/components/HabitContrastTest.kt) check relative luminance and blend translucent colors over their target surfaces before testing. Review actual screens for focus, interaction states and custom backgrounds.
 
@@ -63,12 +63,35 @@ Use logical dimensions for spacing and sizes. In Compose, use `dp` for geometry 
 | Element | Phone | Wide |
 | --- | --- | --- |
 | Page | Start with 16 inset | Center content up to 1064 wide |
+| Contribution cards | 16 padding, 20 radius, 16 gap | 24 padding, 20 radius, 20 gap |
 | Week and Compact cards | 16 padding, 17 radius, 10 gap | 24 padding, 20 radius, 12 gap |
 | Buttons | 44 high, 48 for the main form action | Same |
 | Day entry | Bottom sheet | Popover beside the calendar |
 | Habit form | Bottom sheet with a separate step for the icon and color | Same, centered |
 
-Use a 1-unit border to separate cards from the canvas. For contribution grids, start with 12-unit cells, 3-unit gaps and a 3-unit radius. Keep all seven weekday rows aligned when changing the number of visible weeks.
+Use a 1-unit border to separate cards from the canvas. Keep the three quick action labels aligned with a minimum button width of 82.
+
+### Contribution grid
+
+The grid always fills the card. Start with 11-unit cells and 2.7-unit gaps on phones, or 13-unit cells and 2.5-unit gaps on wide cards, fit as many weeks as possible and then stretch the cells to the edges. The last column is the current week. Wide cards add month names above and weekday letters on the left.
+
+| Mark | Meaning |
+| --- | --- |
+| Solid square | A day with an entry. Lower opacity means partial progress |
+| Outlined square | A day of a daily habit without an entry |
+| Small dot | A day without an entry that did not ask for one: any day of a weekly habit or a habit without a goal, and every day before the habit was created or before its first entry, whichever is earlier |
+| Accent ring | Today, with a smaller square inside once there is an entry |
+| Tinted column | A week in which a weekly habit reached its goal |
+
+A week below its goal has no special mark. The stats below the grid repeat the same information as text:
+
+| Frequency | Card | Week and Compact |
+| --- | --- | --- |
+| Daily | 12d streak, 21d best | 12 day streak, or today's amount |
+| Weekly | 3w streak, 1 / 3 this week, 5w best | 3w streak, 1 / 3 this week |
+| No goal | 4 times this month | 4 times this month |
+
+Today's amount is under the habit name on phones and at the end of the stats on wide cards.
 
 Selecting a card opens habit details. Keep the quick action separate from the card tap target. Put **Edit** in the details header. Selecting a past day or today opens that day's entry. **Cancel** discards the draft, **Save changes** updates the selected day, and returning to Today preserves the selected layout and scroll position.
 

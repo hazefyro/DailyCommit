@@ -58,6 +58,7 @@ class DailyCommitDesignSystemTest {
                 DailyCommitIcons.Moon,
                 DailyCommitIcons.Flame,
                 DailyCommitIcons.Trophy,
+                DailyCommitIcons.CalendarCheck,
                 DailyCommitIcons.Edit,
             )
 

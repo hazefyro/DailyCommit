@@ -7,6 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
@@ -20,6 +21,8 @@ object DailyCommitTokens {
         val cardPaddingWide = 24.dp
         val rowGap = 10.dp
         val rowGapWide = 12.dp
+        val cardGap = 16.dp
+        val cardGapWide = 20.dp
         val controlHeight = 44.dp
         val primaryActionHeight = 48.dp
         val borderWidth = 1.dp
@@ -35,6 +38,18 @@ object DailyCommitTokens {
     object IconSize {
         val action = 18.dp
         val habit = 22.dp
+    }
+
+    /** Starting sizes. The grid stretches its cells to fill the card. */
+    data class ContributionGrid(
+        val cell: Dp,
+        val gap: Dp,
+        val radius: Dp,
+    ) {
+        companion object {
+            val phone = ContributionGrid(cell = 11.dp, gap = 2.7.dp, radius = 2.5.dp)
+            val wide = ContributionGrid(cell = 13.dp, gap = 2.5.dp, radius = 3.dp)
+        }
     }
 
     object Opacity {

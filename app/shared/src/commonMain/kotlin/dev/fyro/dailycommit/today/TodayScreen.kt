@@ -54,9 +54,6 @@ import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitColor
 import kotlinx.datetime.LocalDate
 
-private const val PHONE_HEATMAP_WEEKS = 16
-private const val WIDE_HEATMAP_WEEKS = 20
-
 @Composable
 fun TodayScreen(
     uiState: TodayUiState,
@@ -74,7 +71,12 @@ fun TodayScreen(
 ) {
     val isWide = DailyCommitTheme.isWide
     val horizontalInset = if (isWide) 24.dp else DailyCommitTokens.Layout.pageInset
-    val itemGap = if (isWide) DailyCommitTokens.Layout.rowGapWide else DailyCommitTokens.Layout.rowGap
+    val itemGap =
+        if (uiState.layoutMode == TodayLayoutMode.CARDS) {
+            if (isWide) DailyCommitTokens.Layout.cardGapWide else DailyCommitTokens.Layout.cardGap
+        } else {
+            if (isWide) DailyCommitTokens.Layout.rowGapWide else DailyCommitTokens.Layout.rowGap
+        }
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(uiState.errorMessage) {
@@ -447,12 +449,10 @@ private fun TodayHabitsList(
                         ) {
                             rowItems.forEach { item ->
                                 HabitCard(
-                                    habit = item.habit,
-                                    completions = item.completions,
+                                    item = item,
                                     today = uiState.today,
                                     onCommitToday = { onQuickAction(item.habit) },
                                     onOpenDetails = { onOpenDetails(item.habit) },
-                                    weeks = WIDE_HEATMAP_WEEKS,
                                     commitButtonLabel =
                                         formatQuickActionLabel(
                                             habit = item.habit,
@@ -473,12 +473,10 @@ private fun TodayHabitsList(
                         key = { it.habit.id.toString() },
                     ) { item ->
                         HabitCard(
-                            habit = item.habit,
-                            completions = item.completions,
+                            item = item,
                             today = uiState.today,
                             onCommitToday = { onQuickAction(item.habit) },
                             onOpenDetails = { onOpenDetails(item.habit) },
-                            weeks = PHONE_HEATMAP_WEEKS,
                             commitButtonLabel =
                                 formatQuickActionLabel(
                                     habit = item.habit,

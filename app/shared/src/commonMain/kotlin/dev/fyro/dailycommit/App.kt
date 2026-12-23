@@ -30,11 +30,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.fyro.dailycommit.components.CommitEntryDialog
 import dev.fyro.dailycommit.details.HabitDetailsScreen
 import dev.fyro.dailycommit.details.HabitDetailsViewModel
-import dev.fyro.dailycommit.domain.calculateStreak
 import dev.fyro.dailycommit.domain.dailySummary
-import dev.fyro.dailycommit.domain.dailyTotals
-import dev.fyro.dailycommit.domain.dayState
-import dev.fyro.dailycommit.domain.isGoalMet
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitColor
@@ -43,17 +39,18 @@ import dev.fyro.dailycommit.model.HabitIcon
 import dev.fyro.dailycommit.model.HabitType
 import dev.fyro.dailycommit.repository.HabitRepository
 import dev.fyro.dailycommit.repository.InMemoryHabitRepository
-import dev.fyro.dailycommit.today.TodayHabitItem
 import dev.fyro.dailycommit.today.TodayLayoutMode
 import dev.fyro.dailycommit.today.TodayScreen
 import dev.fyro.dailycommit.today.TodayUiState
 import dev.fyro.dailycommit.today.TodayViewModel
+import dev.fyro.dailycommit.today.buildTodayHabitItem
 import dev.fyro.dailycommit.today.weekDatesFor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
@@ -209,16 +206,7 @@ private fun previewTodayUiState(): TodayUiState {
     val completionsByHabit = completions.groupBy { it.habitId }
     val items =
         habits.map { habit ->
-            val habitCompletions = completionsByHabit[habit.id].orEmpty()
-            val todayTotal = habit.dailyTotals(habitCompletions)[today] ?: Fixed.ZERO
-            TodayHabitItem(
-                habit = habit,
-                completions = habitCompletions,
-                todayTotal = todayTotal,
-                isCompletedToday = habit.isGoalMet(todayTotal),
-                streak = habit.calculateStreak(habitCompletions, today),
-                weekDays = weekDates.map { date -> habit.dayState(date, habitCompletions, today) },
-            )
+            buildTodayHabitItem(habit, completionsByHabit[habit.id].orEmpty(), today, TimeZone.UTC)
         }
     return TodayUiState(
         today = today,
