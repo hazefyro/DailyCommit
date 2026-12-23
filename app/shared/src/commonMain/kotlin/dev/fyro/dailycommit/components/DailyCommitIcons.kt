@@ -87,21 +87,6 @@ object DailyCommitIcons {
         )
     }
 
-    val Sun: ImageVector by lazy {
-        lucideIcon(
-            "sun",
-            "M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0",
-            "M12 2v2",
-            "M12 20v2",
-            "m4.93 4.93 1.41 1.41",
-            "m17.66 17.66 1.41 1.41",
-            "M2 12h2",
-            "M20 12h2",
-            "m6.34 17.66-1.41 1.41",
-            "m19.07 4.93-1.41 1.41",
-        )
-    }
-
     val Flame: ImageVector by lazy {
         lucideIcon(
             "flame",
@@ -160,9 +145,38 @@ object DailyCommitIcons {
         )
     }
 
+    val Settings: ImageVector by lazy {
+        lucideIcon(
+            "settings",
+            "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73" +
+                "l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73" +
+                "l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44" +
+                "a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39" +
+                "a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73" +
+                "l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z",
+            "M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0",
+        )
+    }
+
+    val Info: ImageVector by lazy {
+        lucideIcon(
+            "info",
+            "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0",
+            "M12 16v-4",
+            "M12 8h.01",
+        )
+    }
+
+    val FileText: ImageVector by lazy {
+        lucideIcon(
+            "file-text",
+            "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z",
+            "M14 2v6h6",
+            "M16 13H8",
+            "M16 17H8",
+        )
+    }
+
     val Edit: ImageVector
         get() = HabitIcon.PENCIL.toImageVector()
-
-    val Moon: ImageVector
-        get() = HabitIcon.MOON.toImageVector()
 }

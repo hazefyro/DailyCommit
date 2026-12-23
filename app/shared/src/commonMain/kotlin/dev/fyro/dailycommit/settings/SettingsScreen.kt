@@ -1,0 +1,309 @@
+package dev.fyro.dailycommit.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.fyro.dailycommit.DailyCommitTheme
+import dev.fyro.dailycommit.DailyCommitTokens
+import dev.fyro.dailycommit.components.BackButton
+import dev.fyro.dailycommit.components.DailyCommitIcons
+import dev.fyro.dailycommit.form.SegmentedChoice
+import kotlin.uuid.Uuid
+
+private val SETTINGS_MAX_WIDTH = 640.dp
+
+private val ThemeChoice.label: String
+    get() =
+        when (this) {
+            ThemeChoice.SYSTEM -> "System"
+            ThemeChoice.TRUE_BLACK -> "True Black"
+            ThemeChoice.WHITE -> "White"
+        }
+
+private val SettingsPage?.title: String
+    get() =
+        when (this) {
+            null -> "Today"
+            SettingsPage.Main -> "Settings"
+            SettingsPage.Archive -> "Archived habits"
+            SettingsPage.Licenses -> "Licenses"
+            is SettingsPage.LicenseText -> license.title
+        }
+
+@Composable
+fun SettingsScreen(
+    page: SettingsPage,
+    uiState: SettingsUiState,
+    /** Null hides the version. */
+    appVersion: String?,
+    onBack: () -> Unit,
+    onOpenPage: (SettingsPage) -> Unit,
+    onSelectTheme: (ThemeChoice) -> Unit,
+    onRestoreHabit: (Uuid) -> Unit,
+    onDeleteHabit: (Uuid) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        onBackCompleted = onBack,
+    )
+
+    Surface(
+        modifier = modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.surface,
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize().safeDrawingPadding(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Column(
+                modifier =
+                    Modifier
+                        .widthIn(max = SETTINGS_MAX_WIDTH)
+                        .fillMaxSize()
+                        .padding(horizontal = DailyCommitTokens.Layout.pageInset),
+            ) {
+                BackButton(
+                    destination = page.parent.title,
+                    onClick = onBack,
+                    modifier = Modifier.padding(top = if (DailyCommitTheme.isWide) 20.dp else 12.dp, bottom = 8.dp),
+                )
+
+                // Every page starts at the top.
+                key(page) {
+                    Column(
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .verticalScroll(rememberScrollState())
+                                .padding(top = 16.dp, bottom = 28.dp),
+                        verticalArrangement = Arrangement.spacedBy(24.dp),
+                    ) {
+                        when (page) {
+                            SettingsPage.Main -> {
+                                PageTitle(page.title)
+                                MainSettings(uiState, appVersion, onSelectTheme, onOpenPage)
+                            }
+
+                            SettingsPage.Archive -> {
+                                ArchivedHabitsPage(
+                                    title = page.title,
+                                    habits = uiState.archivedHabits,
+                                    onRestore = onRestoreHabit,
+                                    onDelete = onDeleteHabit,
+                                )
+                            }
+
+                            SettingsPage.Licenses -> {
+                                PageTitle(page.title)
+                                LicenseList(onOpenLicense = { onOpenPage(SettingsPage.LicenseText(it)) })
+                            }
+
+                            is SettingsPage.LicenseText -> {
+                                PageTitle(page.title, description = page.license.licenseName)
+                                LicenseTextContent(page.license)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun PageTitle(
+    title: String,
+    description: String? = null,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = title,
+            style =
+                if (DailyCommitTheme.isWide) {
+                    DailyCommitTheme.typography.pageTitleWide
+                } else {
+                    DailyCommitTheme.typography.pageTitle
+                },
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics { heading() },
+        )
+        if (description != null) {
+            Text(
+                text = description,
+                style = DailyCommitTheme.typography.body,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MainSettings(
+    uiState: SettingsUiState,
+    appVersion: String?,
+    onSelectTheme: (ThemeChoice) -> Unit,
+    onOpenPage: (SettingsPage) -> Unit,
+) {
+    SettingsSection(title = "Theme") {
+        SegmentedChoice(
+            options = ThemeChoice.entries,
+            selected = uiState.theme,
+            label = { it.label },
+            onSelect = onSelectTheme,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+    SettingsSection(title = "Habits") {
+        SettingsGroup {
+            SettingsRow(
+                icon = DailyCommitIcons.Archive,
+                label = "Archived habits",
+                value = uiState.archivedHabits.size.toString(),
+                onClick = { onOpenPage(SettingsPage.Archive) },
+            )
+        }
+    }
+    SettingsSection(title = "About") {
+        SettingsGroup {
+            if (appVersion != null) {
+                SettingsRow(icon = DailyCommitIcons.Info, label = "Version", value = appVersion)
+                SettingsDivider()
+            }
+            SettingsRow(
+                icon = DailyCommitIcons.FileText,
+                label = "Licenses",
+                onClick = { onOpenPage(SettingsPage.Licenses) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsSection(
+    title: String,
+    content: @Composable () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = title,
+            style = DailyCommitTheme.typography.action,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics { heading() },
+        )
+        content()
+    }
+}
+
+@Composable
+internal fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(DailyCommitTokens.Radius.card)
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .border(DailyCommitTokens.Layout.borderWidth, MaterialTheme.colorScheme.outlineVariant, shape),
+        content = content,
+    )
+}
+
+@Composable
+internal fun SettingsDivider() {
+    HorizontalDivider(
+        thickness = DailyCommitTokens.Layout.borderWidth,
+        color = MaterialTheme.colorScheme.outlineVariant,
+    )
+}
+
+@Composable
+private fun SettingsRow(
+    icon: ImageVector,
+    label: String,
+    value: String? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .then(
+                    if (onClick != null) {
+                        Modifier.clickable(role = Role.Button, onClick = onClick)
+                    } else {
+                        Modifier.semantics(mergeDescendants = true) {}
+                    },
+                ).heightIn(min = 52.dp)
+                .padding(start = 16.dp, end = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(20.dp),
+        )
+        Text(
+            text = label,
+            style = DailyCommitTheme.typography.option,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        if (value != null) {
+            Text(
+                text = value,
+                style = DailyCommitTheme.typography.date,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (onClick != null) {
+            RowChevron()
+        }
+    }
+}
+
+@Composable
+internal fun RowChevron() {
+    Icon(
+        imageVector = DailyCommitIcons.ChevronRight,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.size(DailyCommitTokens.IconSize.action),
+    )
+}

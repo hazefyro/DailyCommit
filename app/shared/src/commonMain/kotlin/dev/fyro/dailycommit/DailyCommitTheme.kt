@@ -34,6 +34,7 @@ object DailyCommitTokens {
         val menu = 18.dp
         val card = 17.dp
         val cardWide = 20.dp
+        val dialog = 24.dp
         val sheet = 26.dp
     }
 

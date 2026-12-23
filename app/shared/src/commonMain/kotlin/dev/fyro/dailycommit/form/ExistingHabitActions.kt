@@ -9,13 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,9 +28,12 @@ import androidx.compose.ui.unit.dp
 import dev.fyro.dailycommit.DailyCommitTheme
 import dev.fyro.dailycommit.DailyCommitTokens
 import dev.fyro.dailycommit.components.DailyCommitIcons
+import dev.fyro.dailycommit.components.DeleteHabitDialog
+import dev.fyro.dailycommit.components.destructiveColor
 
 /** Actions that the form offers only for a habit that already exists. */
 class ExistingHabitActions(
+    val habitName: String,
     val onArchive: () -> Unit,
     /** Called after the user confirms. */
     val onDelete: () -> Unit,
@@ -64,32 +64,19 @@ internal fun ExistingHabitSection(actions: ExistingHabitActions) {
         ActionRow(
             icon = DailyCommitIcons.Trash,
             label = "Delete habit",
-            color = MaterialTheme.colorScheme.error,
+            color = destructiveColor(),
             onClick = { isConfirmingDelete = true },
         )
     }
 
     if (isConfirmingDelete) {
-        AlertDialog(
-            onDismissRequest = { isConfirmingDelete = false },
-            title = { Text("Delete this habit?") },
-            text = { Text("Its whole history will be deleted too. You cannot undo this.") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        isConfirmingDelete = false
-                        actions.onDelete()
-                    },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) {
-                    Text("Delete")
-                }
+        DeleteHabitDialog(
+            habitName = actions.habitName,
+            onConfirm = {
+                isConfirmingDelete = false
+                actions.onDelete()
             },
-            dismissButton = {
-                TextButton(onClick = { isConfirmingDelete = false }) {
-                    Text("Cancel")
-                }
-            },
+            onDismiss = { isConfirmingDelete = false },
         )
     }
 }

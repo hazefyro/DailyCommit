@@ -17,6 +17,7 @@ import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.model.HabitType
 import dev.fyro.dailycommit.model.activeHabits
 import dev.fyro.dailycommit.repository.HabitRepository
+import dev.fyro.dailycommit.settings.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -43,7 +44,6 @@ private data class DialogSelection(
 )
 
 private data class LocalTodayState(
-    val layoutMode: TodayLayoutMode = TodayLayoutMode.CARDS,
     val createDialogGeneration: Long? = null,
     val commitSelection: DialogSelection? = null,
     val nextGeneration: Long = 1L,
@@ -55,6 +55,7 @@ class TodayViewModel(
     private val todayProvider: () -> LocalDate = ::currentSystemDate,
     private val clock: Clock = Clock.System,
     private val timeZoneProvider: () -> TimeZone = { TimeZoneContext.System.currentTimeZone() },
+    private val settingsStore: SettingsStore = SettingsStore(),
     scope: CoroutineScope? = null,
 ) : ViewModel() {
     private val actionScope: CoroutineScope = scope ?: viewModelScope
@@ -67,18 +68,20 @@ class TodayViewModel(
             repository.observeCompletions(),
             localState,
             currentDate,
-        ) { habits, completions, local, today ->
+            settingsStore.settings,
+        ) { habits, completions, local, today, settings ->
             buildTodayUiState(
                 habits = habits,
                 completions = completions,
                 local = local,
                 today = today,
                 timeZone = timeZoneProvider(),
+                layoutMode = settings.todayLayout,
             )
         }.stateIn(
             scope = actionScope,
             started = SharingStarted.Eagerly,
-            initialValue = loadingTodayUiState(currentDate.value),
+            initialValue = loadingTodayUiState(currentDate.value, settingsStore.settings.value.todayLayout),
         )
 
     fun refreshDate() {
@@ -88,9 +91,7 @@ class TodayViewModel(
         }
     }
 
-    fun selectLayoutMode(mode: TodayLayoutMode) {
-        localState.update { it.copy(layoutMode = mode) }
-    }
+    fun selectLayoutMode(mode: TodayLayoutMode) = settingsStore.setTodayLayout(mode)
 
     fun openCreateDialog() {
         localState.update {
@@ -268,6 +269,7 @@ private fun buildTodayUiState(
     local: LocalTodayState,
     today: LocalDate,
     timeZone: TimeZone,
+    layoutMode: TodayLayoutMode,
 ): TodayUiState {
     val activeHabits = habits.activeHabits()
     val weekDates = weekDatesFor(today)
@@ -295,7 +297,7 @@ private fun buildTodayUiState(
         weekDates = weekDates,
         habits = items,
         summary = activeHabits.dailySummary(completions, today),
-        layoutMode = local.layoutMode,
+        layoutMode = layoutMode,
         isCreateDialogOpen = local.createDialogGeneration != null,
         commitDialogTarget = commitDialogTarget,
         errorMessage = local.errorMessage,
@@ -322,7 +324,10 @@ internal fun buildTodayHabitItem(
     )
 }
 
-private fun loadingTodayUiState(today: LocalDate): TodayUiState =
+private fun loadingTodayUiState(
+    today: LocalDate,
+    layoutMode: TodayLayoutMode,
+): TodayUiState =
     TodayUiState(
         today = today,
         weekDates = weekDatesFor(today),
@@ -334,5 +339,6 @@ private fun loadingTodayUiState(today: LocalDate): TodayUiState =
                 totalCount = 0,
                 completedHabitIds = emptySet(),
             ),
+        layoutMode = layoutMode,
         isLoading = true,
     )

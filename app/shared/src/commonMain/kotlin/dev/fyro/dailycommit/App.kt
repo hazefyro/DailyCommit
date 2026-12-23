@@ -8,12 +8,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.tooling.preview.Preview
@@ -40,6 +37,10 @@ import dev.fyro.dailycommit.model.HabitIcon
 import dev.fyro.dailycommit.model.HabitType
 import dev.fyro.dailycommit.repository.HabitRepository
 import dev.fyro.dailycommit.repository.InMemoryHabitRepository
+import dev.fyro.dailycommit.settings.SettingsScreen
+import dev.fyro.dailycommit.settings.SettingsStore
+import dev.fyro.dailycommit.settings.SettingsViewModel
+import dev.fyro.dailycommit.settings.ThemeChoice
 import dev.fyro.dailycommit.today.TodayLayoutMode
 import dev.fyro.dailycommit.today.TodayScreen
 import dev.fyro.dailycommit.today.TodayUiState
@@ -61,16 +62,22 @@ import kotlin.time.Clock
 private val WIDE_LAYOUT_BREAKPOINT = 720.dp
 private const val TODAY_SCREEN_KEY = "today"
 
+/**
+ * @param appVersion shown in settings, or null to hide it.
+ */
 @Composable
-fun App(repository: HabitRepository? = null) {
-    val systemDarkTheme = isSystemInDarkTheme()
-    var isDarkTheme by rememberSaveable { mutableStateOf(systemDarkTheme) }
+fun App(
+    repository: HabitRepository? = null,
+    settingsStore: SettingsStore? = null,
+    appVersion: String? = null,
+) {
     val isPreview = LocalInspectionMode.current
     val hasViewModelStore = !isPreview && LocalViewModelStoreOwner.current != null
     val activeRepository = remember(repository) { repository ?: InMemoryHabitRepository() }
+    val activeSettingsStore = remember(settingsStore) { settingsStore ?: SettingsStore() }
     val todayViewModel =
         rememberViewModel(hasViewModelStore, activeRepository) { scope ->
-            TodayViewModel(repository = activeRepository, scope = scope)
+            TodayViewModel(repository = activeRepository, settingsStore = activeSettingsStore, scope = scope)
         }
     val detailsViewModel =
         rememberViewModel(hasViewModelStore, activeRepository) { scope ->
@@ -80,9 +87,14 @@ fun App(repository: HabitRepository? = null) {
         rememberViewModel(hasViewModelStore, activeRepository) { scope ->
             HabitEditorViewModel(repository = activeRepository, scope = scope)
         }
+    val settingsViewModel =
+        rememberViewModel(hasViewModelStore, activeRepository) { scope ->
+            SettingsViewModel(repository = activeRepository, store = activeSettingsStore, scope = scope)
+        }
     val todayState by todayViewModel.uiState.collectUiState(hasViewModelStore)
     val detailsState by detailsViewModel.uiState.collectUiState(hasViewModelStore)
     val editorState by editorViewModel.uiState.collectUiState(hasViewModelStore)
+    val settingsState by settingsViewModel.uiState.collectUiState(hasViewModelStore)
 
     if (!isPreview) {
         val refreshDate = {
@@ -96,23 +108,35 @@ fun App(repository: HabitRepository? = null) {
         }
     }
 
-    // Keeps the scroll position of Today while details are open.
+    // Keeps the scroll position of Today while another screen is open.
     val screenStates = rememberSaveableStateHolder()
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val isWide = maxWidth >= WIDE_LAYOUT_BREAKPOINT
-
         DailyCommitTheme(
-            darkTheme = isDarkTheme,
-            wide = isWide,
+            darkTheme = settingsState.theme.isDark(),
+            wide = maxWidth >= WIDE_LAYOUT_BREAKPOINT,
         ) {
             val openDetails = detailsState
-            if (openDetails == null) {
+            val settingsPage = settingsState.page
+            if (settingsPage != null) {
+                SettingsScreen(
+                    page = settingsPage,
+                    uiState = settingsState,
+                    appVersion = appVersion,
+                    onBack = settingsViewModel::back,
+                    onOpenPage = settingsViewModel::open,
+                    onSelectTheme = settingsViewModel::setTheme,
+                    onRestoreHabit = settingsViewModel::restore,
+                    onDeleteHabit = settingsViewModel::delete,
+                )
+            } else if (openDetails == null) {
                 screenStates.SaveableStateProvider(TODAY_SCREEN_KEY) {
                     TodayScreen(
                         uiState = todayState,
-                        isDarkTheme = isDarkTheme,
-                        onToggleTheme = { isDarkTheme = !isDarkTheme },
+                        onOpenSettings = {
+                            editorViewModel.dismissArchived()
+                            settingsViewModel.open()
+                        },
                         onSelectLayoutMode = todayViewModel::selectLayoutMode,
                         onOpenCreateDialog = todayViewModel::openCreateDialog,
                         onDismissCreateDialog = todayViewModel::dismissCreateDialog,
@@ -166,6 +190,14 @@ fun App(repository: HabitRepository? = null) {
     }
 }
 
+@Composable
+private fun ThemeChoice.isDark(): Boolean =
+    when (this) {
+        ThemeChoice.SYSTEM -> isSystemInDarkTheme()
+        ThemeChoice.TRUE_BLACK -> true
+        ThemeChoice.WHITE -> false
+    }
+
 /** Falls back to a view model bound to the composition in previews, where nothing can store it. */
 @Composable
 private inline fun <reified VM : ViewModel> rememberViewModel(
@@ -203,8 +235,7 @@ private fun AppTodayPreview() {
     DailyCommitTheme(darkTheme = true, wide = false) {
         TodayScreen(
             uiState = remember { previewTodayUiState() },
-            isDarkTheme = true,
-            onToggleTheme = {},
+            onOpenSettings = {},
             onSelectLayoutMode = {},
             onOpenCreateDialog = {},
             onDismissCreateDialog = {},
