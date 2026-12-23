@@ -34,6 +34,7 @@ class MainActivity : ComponentActivity() {
                 repository = app.habitRepository,
                 settingsStore = app.settingsStore,
                 appVersion = versionName,
+                backupFilePicker = { onCreated, onOpened -> rememberBackupFilePicker(onCreated, onOpened) },
             )
         }
     }

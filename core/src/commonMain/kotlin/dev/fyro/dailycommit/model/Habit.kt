@@ -1,5 +1,6 @@
 package dev.fyro.dailycommit.model
 
+import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.time.Clock
@@ -8,6 +9,7 @@ import kotlin.uuid.Uuid
 
 @Serializable
 data class Habit(
+    @Required
     val id: Uuid = Uuid.generateV7(),
     val name: String,
     val type: HabitType = HabitType.BOOLEAN,
@@ -19,7 +21,9 @@ data class Habit(
     val icon: HabitIcon = HabitIcon.TERMINAL,
     val color: HabitColor = HabitColor.EMERALD,
     val sortOrder: Int = 0,
+    @Required
     val createdAt: Instant = Clock.System.now(),
+    @Required
     val updatedAt: Instant = createdAt,
     val archivedAt: Instant? = null,
     val deletedAt: Instant? = null,

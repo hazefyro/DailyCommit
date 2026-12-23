@@ -46,6 +46,10 @@ Planned work and the roadmap are tracked in [GitHub Issues](https://github.com/h
 
 Room writes the schema of each database version to `data/schemas`. Commit these files and never edit them by hand. After a version has been released, any change to an entity needs a higher `version` in `DailyCommitDatabase` and a migration, so that people keep their data.
 
+## Changing the export file
+
+The export in settings writes the models from `:core` as JSON (`BackupFormat.kt`). A new field, icon or color changes that file, so raise `FORMAT_VERSION` and keep reading files of all older versions. `BackupFormatTest` holds an example of each version.
+
 ## Releasing
 
 See [docs/releasing.md](./docs/releasing.md) for signing setup, version bumping, and cutting Android releases from Git tags.

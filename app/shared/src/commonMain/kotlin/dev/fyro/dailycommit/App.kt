@@ -37,6 +37,9 @@ import dev.fyro.dailycommit.model.HabitIcon
 import dev.fyro.dailycommit.model.HabitType
 import dev.fyro.dailycommit.repository.HabitRepository
 import dev.fyro.dailycommit.repository.InMemoryHabitRepository
+import dev.fyro.dailycommit.settings.BackupFilePickerFactory
+import dev.fyro.dailycommit.settings.BackupViewModel
+import dev.fyro.dailycommit.settings.DataActions
 import dev.fyro.dailycommit.settings.SettingsScreen
 import dev.fyro.dailycommit.settings.SettingsStore
 import dev.fyro.dailycommit.settings.SettingsViewModel
@@ -46,6 +49,7 @@ import dev.fyro.dailycommit.today.TodayScreen
 import dev.fyro.dailycommit.today.TodayUiState
 import dev.fyro.dailycommit.today.TodayViewModel
 import dev.fyro.dailycommit.today.buildTodayHabitItem
+import dev.fyro.dailycommit.today.currentSystemDate
 import dev.fyro.dailycommit.today.weekDatesFor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -64,12 +68,14 @@ private const val TODAY_SCREEN_KEY = "today"
 
 /**
  * @param appVersion shown in settings, or null to hide it.
+ * @param backupFilePicker lets settings export and import data, or null to hide that.
  */
 @Composable
 fun App(
     repository: HabitRepository? = null,
     settingsStore: SettingsStore? = null,
     appVersion: String? = null,
+    backupFilePicker: BackupFilePickerFactory? = null,
 ) {
     val isPreview = LocalInspectionMode.current
     val hasViewModelStore = !isPreview && LocalViewModelStoreOwner.current != null
@@ -91,10 +97,28 @@ fun App(
         rememberViewModel(hasViewModelStore, activeRepository) { scope ->
             SettingsViewModel(repository = activeRepository, store = activeSettingsStore, scope = scope)
         }
+    val backupViewModel =
+        rememberViewModel(hasViewModelStore, activeRepository) { scope ->
+            BackupViewModel(repository = activeRepository, scope = scope)
+        }
     val todayState by todayViewModel.uiState.collectUiState(hasViewModelStore)
     val detailsState by detailsViewModel.uiState.collectUiState(hasViewModelStore)
     val editorState by editorViewModel.uiState.collectUiState(hasViewModelStore)
     val settingsState by settingsViewModel.uiState.collectUiState(hasViewModelStore)
+    val backupState by backupViewModel.uiState.collectUiState(hasViewModelStore)
+
+    // Registered here and not in settings, because the system may restart the app while a file is being picked.
+    val filePicker =
+        backupFilePicker?.invoke(
+            { file ->
+                settingsViewModel.open()
+                backupViewModel.export(file)
+            },
+            { file ->
+                settingsViewModel.open()
+                backupViewModel.prepareImport(file)
+            },
+        )
 
     if (!isPreview) {
         val refreshDate = {
@@ -128,6 +152,17 @@ fun App(
                     onSelectTheme = settingsViewModel::setTheme,
                     onRestoreHabit = settingsViewModel::restore,
                     onDeleteHabit = settingsViewModel::delete,
+                    dataActions =
+                        filePicker?.let { picker ->
+                            DataActions(
+                                onExport = { picker.createFile("dailycommit-${currentSystemDate()}.json") },
+                                onImport = picker.openFile,
+                                onConfirmImport = backupViewModel::confirmImport,
+                                onCancelImport = backupViewModel::cancelImport,
+                                onDismissMessage = backupViewModel::dismissMessage,
+                            )
+                        },
+                    backupState = backupState,
                 )
             } else if (openDetails == null) {
                 screenStates.SaveableStateProvider(TODAY_SCREEN_KEY) {
@@ -135,6 +170,7 @@ fun App(
                         uiState = todayState,
                         onOpenSettings = {
                             editorViewModel.dismissArchived()
+                            backupViewModel.dismissMessage()
                             settingsViewModel.open()
                         },
                         onSelectLayoutMode = todayViewModel::selectLayoutMode,

@@ -25,8 +25,19 @@ internal interface HabitDao {
         date: String,
     ): List<CompletionEntity>
 
+    /** Also returns soft-deleted habits. */
+    @Query("SELECT * FROM habits ORDER BY createdAt, id")
+    suspend fun findAllHabits(): List<HabitEntity>
+
+    /** Also returns soft-deleted entries. */
+    @Query("SELECT * FROM completions ORDER BY createdAt, id")
+    suspend fun findAllCompletions(): List<CompletionEntity>
+
     @Upsert
     suspend fun upsertHabit(habit: HabitEntity)
+
+    @Upsert
+    suspend fun upsertHabits(habits: List<HabitEntity>)
 
     @Upsert
     suspend fun upsertCompletions(completions: List<CompletionEntity>)

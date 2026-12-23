@@ -21,10 +21,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +40,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.fyro.dailycommit.DailyCommitTheme
 import dev.fyro.dailycommit.DailyCommitTokens
+import dev.fyro.dailycommit.components.AppSnackbarHost
 import dev.fyro.dailycommit.components.BackButton
 import dev.fyro.dailycommit.components.DailyCommitIcons
 import dev.fyro.dailycommit.form.SegmentedChoice
@@ -75,7 +78,12 @@ fun SettingsScreen(
     onRestoreHabit: (Uuid) -> Unit,
     onDeleteHabit: (Uuid) -> Unit,
     modifier: Modifier = Modifier,
+    /** Null hides the section, for platforms without a file picker. */
+    dataActions: DataActions? = null,
+    backupState: BackupUiState = BackupUiState(),
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         onBackCompleted = onBack,
@@ -116,7 +124,7 @@ fun SettingsScreen(
                         when (page) {
                             SettingsPage.Main -> {
                                 PageTitle(page.title)
-                                MainSettings(uiState, appVersion, onSelectTheme, onOpenPage)
+                                MainSettings(uiState, appVersion, onSelectTheme, onOpenPage, dataActions)
                             }
 
                             SettingsPage.Archive -> {
@@ -141,7 +149,12 @@ fun SettingsScreen(
                     }
                 }
             }
+            AppSnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
         }
+    }
+
+    if (dataActions != null) {
+        BackupFeedback(backupState, dataActions, snackbarHostState)
     }
 }
 
@@ -178,6 +191,7 @@ private fun MainSettings(
     appVersion: String?,
     onSelectTheme: (ThemeChoice) -> Unit,
     onOpenPage: (SettingsPage) -> Unit,
+    dataActions: DataActions?,
 ) {
     SettingsSection(title = "Theme") {
         SegmentedChoice(
@@ -196,6 +210,15 @@ private fun MainSettings(
                 value = uiState.archivedHabits.size.toString(),
                 onClick = { onOpenPage(SettingsPage.Archive) },
             )
+        }
+    }
+    if (dataActions != null) {
+        SettingsSection(title = "Data") {
+            SettingsGroup {
+                SettingsRow(icon = DailyCommitIcons.Upload, label = "Export data", onClick = dataActions.onExport)
+                SettingsDivider()
+                SettingsRow(icon = DailyCommitIcons.Download, label = "Import data", onClick = dataActions.onImport)
+            }
         }
     }
     SettingsSection(title = "About") {

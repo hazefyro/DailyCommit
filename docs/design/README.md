@@ -84,6 +84,8 @@ Settings stay up to 640 wide on every window. The back button names the page tha
 
 **Theme** offers **System**, **True Black** and **White**, and applies right away. The app remembers the theme and the Today layout. **Archived habits** lists the most recently archived habit first, with the date it was archived. **Restore** works right away and **Delete** asks first.
 
+**Export data** and **Import data** open the file picker of the system. Before an import, a dialog says how many habits and entries it adds and updates. A message at the bottom tells the result. When a file cannot be used, it says why and that nothing was changed.
+
 ### Contribution grid
 
 The grid always fills the card. Start with 11-unit cells and 2.7-unit gaps on phones, or 13-unit cells and 2.5-unit gaps on wide cards, fit as many weeks as possible and then stretch the cells to the edges. The last column is the current week. Wide cards add month names above and weekday letters on the left.

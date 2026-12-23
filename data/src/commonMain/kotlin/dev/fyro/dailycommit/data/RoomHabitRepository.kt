@@ -1,6 +1,9 @@
 package dev.fyro.dailycommit.data
 
+import androidx.room3.withReadTransaction
 import androidx.room3.withWriteTransaction
+import dev.fyro.dailycommit.backup.HabitData
+import dev.fyro.dailycommit.backup.changesFrom
 import dev.fyro.dailycommit.domain.recordCompletion
 import dev.fyro.dailycommit.domain.toggleBooleanCompletion
 import dev.fyro.dailycommit.domain.undoLatestCompletion
@@ -23,6 +26,7 @@ import kotlin.uuid.Uuid
  * Every change reads and writes inside one transaction, so concurrent calls cannot overwrite each
  * other. The rules themselves live in `:core` and are shared with the in-memory repository.
  */
+@Suppress("TooManyFunctions")
 internal class RoomHabitRepository(
     private val database: DailyCommitDatabase,
 ) : HabitRepository {
@@ -93,7 +97,22 @@ internal class RoomHabitRepository(
             .updateDay(habitId, date) { habit ->
                 undoLatestCompletion(habit = habit, date = date, at = at)
             }.isNotEmpty()
+
+    override suspend fun exportData(): HabitData = database.withReadTransaction { dao.findAll() }
+
+    override suspend fun importData(data: HabitData) =
+        database.withWriteTransaction {
+            val changes = dao.findAll().changesFrom(data)
+            dao.upsertHabits(changes.habits.map(Habit::toEntity))
+            dao.upsertCompletions(changes.completions.map(HabitCompletion::toEntity))
+        }
 }
+
+private suspend fun HabitDao.findAll(): HabitData =
+    HabitData(
+        habits = findAllHabits().map(HabitEntity::toHabit),
+        completions = findAllCompletions().map(CompletionEntity::toCompletion),
+    )
 
 private suspend fun DailyCommitDatabase.updateHabit(
     id: Uuid,

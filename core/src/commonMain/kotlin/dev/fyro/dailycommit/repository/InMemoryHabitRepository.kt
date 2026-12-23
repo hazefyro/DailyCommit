@@ -1,5 +1,8 @@
 package dev.fyro.dailycommit.repository
 
+import dev.fyro.dailycommit.backup.HabitData
+import dev.fyro.dailycommit.backup.applying
+import dev.fyro.dailycommit.backup.changesFrom
 import dev.fyro.dailycommit.domain.recordCompletion
 import dev.fyro.dailycommit.domain.toggleBooleanCompletion
 import dev.fyro.dailycommit.domain.undoLatestCompletion
@@ -15,21 +18,17 @@ import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
-private data class InMemorySnapshot(
-    val habits: List<Habit>,
-    val completions: List<HabitCompletion>,
-)
-
 /**
  * Thread-safe, in-memory [HabitRepository] backed by a [MutableStateFlow].
  *
  * Useful during early development, previews, and tests before swapping in durable storage.
  */
+@Suppress("TooManyFunctions")
 class InMemoryHabitRepository(
     initialHabits: List<Habit> = emptyList(),
     initialCompletions: List<HabitCompletion> = emptyList(),
 ) : HabitRepository {
-    private val state: MutableStateFlow<InMemorySnapshot>
+    private val state: MutableStateFlow<HabitData>
 
     init {
         val habitsCopy = initialHabits.toList()
@@ -39,7 +38,7 @@ class InMemoryHabitRepository(
         }
         state =
             MutableStateFlow(
-                InMemorySnapshot(
+                HabitData(
                     habits = habitsCopy,
                     completions = completionsCopy,
                 ),
@@ -154,9 +153,15 @@ class InMemoryHabitRepository(
                 }
             current.copy(completions = updatedCompletions) to (activeAfter < activeBefore)
         }
+
+    override suspend fun exportData(): HabitData = state.value
+
+    override suspend fun importData(data: HabitData) {
+        state.update { current -> current.applying(current.changesFrom(data)) }
+    }
 }
 
-private fun MutableStateFlow<InMemorySnapshot>.updateHabitById(
+private fun MutableStateFlow<HabitData>.updateHabitById(
     id: Uuid,
     transform: (Habit) -> Habit,
 ) {
@@ -171,13 +176,11 @@ private fun MutableStateFlow<InMemorySnapshot>.updateHabitById(
     }
 }
 
-private fun InMemorySnapshot.requireHabit(id: Uuid): Habit =
+private fun HabitData.requireHabit(id: Uuid): Habit =
     habits.firstOrNull { habit -> habit.id == id && !habit.isDeleted }
         ?: throw NoSuchElementException("Habit not found: $id")
 
-private inline fun <T> MutableStateFlow<InMemorySnapshot>.updateAndReturn(
-    transform: (InMemorySnapshot) -> Pair<InMemorySnapshot, T>,
-): T {
+private inline fun <T> MutableStateFlow<HabitData>.updateAndReturn(transform: (HabitData) -> Pair<HabitData, T>): T {
     while (true) {
         val current = value
         val (next, result) = transform(current)

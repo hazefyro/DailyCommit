@@ -44,6 +44,30 @@ internal fun DeleteHabitDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    ConfirmationDialog(
+        icon = DailyCommitIcons.Trash,
+        title = "Delete $habitName?",
+        message = "This removes the habit and all its check-ins. You can’t undo this.",
+        confirmLabel = "Delete habit",
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+        iconColor = destructiveColor(),
+        confirmColor = destructiveColor(),
+    )
+}
+
+/** Asks before an action that changes a lot of data. */
+@Composable
+internal fun ConfirmationDialog(
+    icon: ImageVector,
+    title: String,
+    message: String,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    iconColor: Color = MaterialTheme.colorScheme.onSurface,
+    confirmColor: Color = MaterialTheme.colorScheme.primary,
+) {
     val shape = RoundedCornerShape(DailyCommitTokens.Radius.dialog)
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -61,20 +85,20 @@ internal fun DeleteHabitDialog(
             verticalArrangement = Arrangement.spacedBy(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            SymbolTile(icon = DailyCommitIcons.Trash, tint = destructiveColor())
+            SymbolTile(icon = icon, tint = iconColor)
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = "Delete $habitName?",
+                    text = title,
                     style = DailyCommitTheme.typography.dialogTitle,
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.semantics { heading() },
                 )
                 Text(
-                    text = "This removes the habit and all its check-ins. You can’t undo this.",
+                    text = message,
                     style = DailyCommitTheme.typography.body,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -82,8 +106,8 @@ internal fun DeleteHabitDialog(
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 DialogButton(
-                    label = "Delete habit",
-                    containerColor = destructiveColor(),
+                    label = confirmLabel,
+                    containerColor = confirmColor,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     onClick = onConfirm,
                 )

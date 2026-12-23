@@ -1,5 +1,6 @@
 package dev.fyro.dailycommit.repository
 
+import dev.fyro.dailycommit.backup.HabitData
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
@@ -15,6 +16,7 @@ import kotlin.uuid.Uuid
  * Implementations may store data in memory, in a local database (SQLDelight, Room, IndexedDB),
  * or behind a sync-aware store without changing UI or state-holder code.
  */
+@Suppress("TooManyFunctions")
 interface HabitRepository {
     /** Emits all non-deleted habits (active and archived) whenever habits change. */
     fun observeHabits(): Flow<List<Habit>>
@@ -76,4 +78,13 @@ interface HabitRepository {
         date: LocalDate,
         at: Instant = Clock.System.now(),
     ): Boolean
+
+    /** Returns everything, including archived and soft-deleted records. */
+    suspend fun exportData(): HabitData
+
+    /**
+     * Merges [data] by ID in one operation. For a record that already exists, the later
+     * [Habit.updatedAt] or [HabitCompletion.updatedAt] wins, so importing the same data again changes nothing.
+     */
+    suspend fun importData(data: HabitData)
 }
