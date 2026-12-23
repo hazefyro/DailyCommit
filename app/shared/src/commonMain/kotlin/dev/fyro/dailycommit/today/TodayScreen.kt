@@ -45,11 +45,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.fyro.dailycommit.DailyCommitTheme
 import dev.fyro.dailycommit.DailyCommitTokens
-import dev.fyro.dailycommit.components.CreateHabitDialog
 import dev.fyro.dailycommit.components.DailyCommitIcons
 import dev.fyro.dailycommit.components.HabitCard
 import dev.fyro.dailycommit.components.toAccentColor
 import dev.fyro.dailycommit.domain.DailySummary
+import dev.fyro.dailycommit.form.HabitFormSheet
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitColor
 import kotlinx.datetime.LocalDate
@@ -145,9 +145,11 @@ fun TodayScreen(
     }
 
     if (uiState.isCreateDialogOpen) {
-        CreateHabitDialog(
+        HabitFormSheet(
+            title = "New habit",
+            submitLabel = "Create habit",
             onDismiss = onDismissCreateDialog,
-            onCreate = onCreateHabit,
+            onSubmit = { draft -> onCreateHabit(draft.toHabit()) },
         )
     }
 }
