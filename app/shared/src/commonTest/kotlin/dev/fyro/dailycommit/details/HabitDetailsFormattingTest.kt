@@ -55,6 +55,13 @@ class HabitDetailsFormattingTest {
     }
 
     @Test
+    fun todayHasUnitOnlyWhenTheTargetDoesNotShowIt() {
+        val noTarget = water.copy(targetValue = Fixed.ZERO)
+        assertEquals("Today: 5 glasses", stats(state(noTarget, todayTotal = Fixed.of(5))).first())
+        assertEquals("Today: 5", stats(state(noTarget.copy(unit = null), todayTotal = Fixed.of(5))).first())
+    }
+
+    @Test
     fun dayDescriptionHasDateAndState() {
         val day =
             HabitDayState(

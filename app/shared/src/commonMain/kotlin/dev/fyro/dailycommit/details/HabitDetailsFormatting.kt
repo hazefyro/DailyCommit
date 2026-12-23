@@ -30,7 +30,7 @@ internal val Habit.hasDailyAmount: Boolean
     get() = type != HabitType.BOOLEAN && targetValue > Fixed.ZERO
 
 internal fun formatHabitTarget(habit: Habit): String {
-    val amount = if (habit.hasDailyAmount) "${habit.targetValue}${habit.unit?.let { " $it" }.orEmpty()}" else null
+    val amount = if (habit.hasDailyAmount) habit.withUnit(habit.targetValue) else null
     if (amount != null && habit.frequency == HabitFrequency.Daily) return "$amount a day"
 
     val frequency =
@@ -64,12 +64,15 @@ internal fun habitStats(uiState: HabitDetailsUiState): List<HabitStat> =
 
 private fun formatTodayValue(uiState: HabitDetailsUiState): String {
     val habit = uiState.habit
+    // The unit is next to the target above the stats, so only habits without a target need it here.
     return when {
         habit.type == HabitType.BOOLEAN -> if (uiState.isCompletedToday) "Done" else "Not yet"
         habit.hasDailyAmount -> "${uiState.todayTotal} / ${habit.targetValue}"
-        else -> uiState.todayTotal.toString()
+        else -> habit.withUnit(uiState.todayTotal)
     }
 }
+
+private fun Habit.withUnit(value: Fixed): String = "$value${unit?.let { " $it" }.orEmpty()}"
 
 private fun formatTimes(count: Int): String = if (count == 1) "1 time" else "$count times"
 

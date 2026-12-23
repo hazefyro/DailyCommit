@@ -38,6 +38,12 @@ private data class DetailsSelection(
     val month: YearMonth? = null,
 )
 
+/** Kept together, because a new time zone changes the calendar even when the date stays the same. */
+private data class LocalDay(
+    val date: LocalDate,
+    val timeZone: TimeZone,
+)
+
 class HabitDetailsViewModel(
     private val repository: HabitRepository,
     private val todayProvider: () -> LocalDate = ::currentSystemDate,
@@ -45,7 +51,7 @@ class HabitDetailsViewModel(
     scope: CoroutineScope? = null,
 ) : ViewModel() {
     private val actionScope: CoroutineScope = scope ?: viewModelScope
-    private val currentDate = MutableStateFlow(todayProvider())
+    private val currentDay = MutableStateFlow(readCurrentDay())
     private val selection = MutableStateFlow<DetailsSelection?>(null)
 
     /** Null while no habit is open. */
@@ -54,8 +60,8 @@ class HabitDetailsViewModel(
             repository.observeHabits(),
             repository.observeCompletions(),
             selection,
-            currentDate,
-        ) { habits, completions, selected, today ->
+            currentDay,
+        ) { habits, completions, selected, day ->
             val habit = habits.firstOrNull { it.id == selected?.habitId && it.isActive }
             if (selected == null || habit == null) {
                 null
@@ -64,8 +70,8 @@ class HabitDetailsViewModel(
                     habit = habit,
                     completions = completions.filter { it.habitId == habit.id },
                     selectedMonth = selected.month,
-                    today = today,
-                    timeZone = timeZoneProvider(),
+                    today = day.date,
+                    timeZone = day.timeZone,
                 )
             }
         }.stateIn(
@@ -99,11 +105,13 @@ class HabitDetailsViewModel(
     fun showNextMonth() = moveMonth { it.plusMonth() }
 
     fun refreshDate() {
-        currentDate.value = todayProvider()
+        currentDay.value = readCurrentDay()
     }
 
+    private fun readCurrentDay() = LocalDay(date = todayProvider(), timeZone = timeZoneProvider())
+
     private fun moveMonth(move: (YearMonth) -> YearMonth) {
-        val currentMonth = currentDate.value.yearMonth
+        val currentMonth = currentDay.value.date.yearMonth
         selection.update { selected ->
             val month = move(selected?.month ?: currentMonth)
             selected?.copy(month = month.takeIf { it < currentMonth })

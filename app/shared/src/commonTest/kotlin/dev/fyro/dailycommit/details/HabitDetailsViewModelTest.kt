@@ -15,7 +15,9 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.asTimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -28,6 +30,7 @@ import kotlin.time.Instant
 class HabitDetailsViewModelTest {
     // Monday, December 21, 2026
     private var today = LocalDate(2026, 12, 21)
+    private var timeZone: TimeZone = TimeZone.UTC
     private val water =
         Habit(
             name = "Water",
@@ -161,6 +164,21 @@ class HabitDetailsViewModelTest {
         }
 
     @Test
+    fun newTimeZoneOnTheSameDayUpdatesTheCalendar() =
+        runTest(UnconfinedTestDispatcher()) {
+            val late = water.copy(createdAt = Instant.parse("2026-12-10T23:30:00Z"))
+            val viewModel = viewModel(InMemoryHabitRepository(initialHabits = listOf(late)), backgroundScope)
+            viewModel.open(late.id)
+            assertEquals(DayStatus.MISSED, viewModel.uiState.value?.statusOn(10))
+
+            timeZone = UtcOffset(hours = 1).asTimeZone()
+            viewModel.refreshDate()
+
+            assertEquals(DayStatus.REST, viewModel.uiState.value?.statusOn(10))
+            assertEquals(DayStatus.MISSED, viewModel.uiState.value?.statusOn(11))
+        }
+
+    @Test
     fun weeklyHabitCountsWeeksWithoutMissedDays() =
         runTest(UnconfinedTestDispatcher()) {
             val run =
@@ -209,7 +227,7 @@ class HabitDetailsViewModelTest {
     ) = HabitDetailsViewModel(
         repository = repository,
         todayProvider = { today },
-        timeZoneProvider = { TimeZone.UTC },
+        timeZoneProvider = { timeZone },
         scope = scope,
     )
 
