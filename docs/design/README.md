@@ -105,7 +105,7 @@ Habit details stay up to 640 wide on every window. Their stats and calendar foll
 
 Today and days before the habit started are never shown as missed.
 
-In the habit form, show an error right below its field and keep the focused field above the keyboard. The icon and color change only after **Done**.
+In the habit form, show an error right below its field and keep the focused field above the keyboard. The icon and color change only after **Done**. For an existing habit the form hides the type and adds **Archive habit** and **Delete habit**. Archiving offers **Undo** on Today. Deleting asks first, because the history disappears too.
 
 ### Icons and copy
 

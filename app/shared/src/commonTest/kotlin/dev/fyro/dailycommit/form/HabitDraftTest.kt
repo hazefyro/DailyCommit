@@ -14,6 +14,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 class HabitDraftTest {
     private val filled =
@@ -114,6 +115,28 @@ class HabitDraftTest {
 
             assertEquals(habit, copy.copy(id = habit.id, createdAt = habit.createdAt, updatedAt = habit.updatedAt))
         }
+    }
+
+    @Test
+    fun appliedDraftKeepsIdentityAndType() {
+        val habit =
+            Habit(
+                name = "Walk",
+                type = filled.type,
+                sortOrder = 3,
+                createdAt = Instant.parse("2026-12-01T12:00:00Z"),
+            )
+        val editedAt = Instant.parse("2026-12-21T12:00:00Z")
+
+        val edited = filled.applyTo(habit, at = editedAt)
+
+        val expected = filled.toHabit()
+        assertEquals(
+            expected.copy(id = habit.id, sortOrder = 3, createdAt = habit.createdAt, updatedAt = editedAt),
+            edited,
+        )
+        assertFailsWith<IllegalArgumentException> { filled.copy(name = " ").applyTo(habit, at = editedAt) }
+        assertFailsWith<IllegalArgumentException> { filled.withType(HabitType.COUNT).applyTo(habit, at = editedAt) }
     }
 
     @Test
