@@ -35,6 +35,7 @@ import dev.fyro.dailycommit.domain.dailySummary
 import dev.fyro.dailycommit.domain.dailyTotals
 import dev.fyro.dailycommit.domain.dayState
 import dev.fyro.dailycommit.domain.isGoalMet
+import dev.fyro.dailycommit.form.HabitEditorViewModel
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitColor
@@ -78,8 +79,13 @@ fun App(repository: HabitRepository? = null) {
         rememberViewModel(hasViewModelStore, activeRepository) { scope ->
             HabitDetailsViewModel(repository = activeRepository, scope = scope)
         }
+    val editorViewModel =
+        rememberViewModel(hasViewModelStore, activeRepository) { scope ->
+            HabitEditorViewModel(repository = activeRepository, scope = scope)
+        }
     val todayState by todayViewModel.uiState.collectUiState(hasViewModelStore)
     val detailsState by detailsViewModel.uiState.collectUiState(hasViewModelStore)
+    val editorState by editorViewModel.uiState.collectUiState(hasViewModelStore)
 
     if (!isPreview) {
         val refreshDate = {
@@ -115,9 +121,15 @@ fun App(repository: HabitRepository? = null) {
                         onDismissCreateDialog = todayViewModel::dismissCreateDialog,
                         onCreateHabit = todayViewModel::createHabit,
                         onQuickAction = todayViewModel::onQuickAction,
-                        onOpenDetails = { habit -> detailsViewModel.open(habit.id) },
+                        onOpenDetails = { habit ->
+                            editorViewModel.dismissArchived()
+                            detailsViewModel.open(habit.id)
+                        },
                         onOpenCommitDialog = todayViewModel::openCommitDialog,
                         onDismissError = todayViewModel::dismissError,
+                        archivedHabitId = editorState.archivedHabitId,
+                        onUndoArchive = editorViewModel::undoArchive,
+                        onDismissArchived = editorViewModel::dismissArchived,
                     )
                 }
             } else {
@@ -131,6 +143,12 @@ fun App(repository: HabitRepository? = null) {
                     onShowPreviousMonth = detailsViewModel::showPreviousMonth,
                     onShowNextMonth = detailsViewModel::showNextMonth,
                     onOpenDay = { date -> todayViewModel.openCommitDialog(openDetails.habit, date) },
+                    isEditing = editorState.editedHabitId == openDetails.habit.id,
+                    onEdit = { editorViewModel.edit(openDetails.habit.id) },
+                    onCancelEdit = editorViewModel::cancel,
+                    onSaveChanges = editorViewModel::save,
+                    onArchive = editorViewModel::archive,
+                    onDelete = editorViewModel::delete,
                 )
             }
 

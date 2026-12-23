@@ -22,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +48,9 @@ import dev.fyro.dailycommit.DailyCommitTokens
 import dev.fyro.dailycommit.components.DailyCommitIcons
 import dev.fyro.dailycommit.components.HabitIconBadge
 import dev.fyro.dailycommit.components.toAccentColor
+import dev.fyro.dailycommit.form.ExistingHabitActions
+import dev.fyro.dailycommit.form.HabitDraft
+import dev.fyro.dailycommit.form.HabitFormSheet
 import dev.fyro.dailycommit.model.Habit
 import kotlinx.datetime.LocalDate
 
@@ -59,6 +63,12 @@ fun HabitDetailsScreen(
     onShowPreviousMonth: () -> Unit,
     onShowNextMonth: () -> Unit,
     onOpenDay: (LocalDate) -> Unit,
+    isEditing: Boolean,
+    onEdit: () -> Unit,
+    onCancelEdit: () -> Unit,
+    onSaveChanges: (HabitDraft) -> Unit,
+    onArchive: () -> Unit,
+    onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val isWide = DailyCommitTheme.isWide
@@ -81,10 +91,14 @@ fun HabitDetailsScreen(
                         .fillMaxSize()
                         .padding(horizontal = DailyCommitTokens.Layout.pageInset),
             ) {
-                BackToTodayButton(
-                    onClick = onBack,
-                    modifier = Modifier.padding(top = if (isWide) 20.dp else 12.dp, bottom = 8.dp),
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = if (isWide) 20.dp else 12.dp, bottom = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BackToTodayButton(onClick = onBack)
+                    EditButton(onClick = onEdit)
+                }
 
                 Column(
                     modifier =
@@ -107,6 +121,40 @@ fun HabitDetailsScreen(
                 }
             }
         }
+    }
+
+    if (isEditing) {
+        HabitFormSheet(
+            title = "Edit habit",
+            submitLabel = "Save changes",
+            onDismiss = onCancelEdit,
+            onSubmit = onSaveChanges,
+            initialDraft = remember(habit.id) { HabitDraft.of(habit) },
+            existingHabitActions = ExistingHabitActions(onArchive = onArchive, onDelete = onDelete),
+        )
+    }
+}
+
+@Composable
+private fun EditButton(onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        shape = RoundedCornerShape(DailyCommitTokens.Radius.control),
+        colors =
+            ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier.heightIn(min = DailyCommitTokens.Layout.controlHeight),
+    ) {
+        Icon(
+            imageVector = DailyCommitIcons.Edit,
+            contentDescription = null,
+            modifier = Modifier.size(DailyCommitTokens.IconSize.action),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(text = "Edit", style = DailyCommitTheme.typography.actionWide)
     }
 }
 

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -30,13 +31,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,9 +60,11 @@ import dev.fyro.dailycommit.form.HabitFormSheet
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitColor
 import kotlinx.datetime.LocalDate
+import kotlin.uuid.Uuid
 
 private const val PHONE_HEATMAP_WEEKS = 16
 private const val WIDE_HEATMAP_WEEKS = 20
+private const val WIDE_CARD_COLUMNS = 2
 
 @Composable
 fun TodayScreen(
@@ -71,16 +80,41 @@ fun TodayScreen(
     onOpenCommitDialog: (Habit, LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     onDismissError: () -> Unit = {},
+    /** Shows a message with undo while it is not null. */
+    archivedHabitId: Uuid? = null,
+    onUndoArchive: () -> Unit = {},
+    onDismissArchived: () -> Unit = {},
 ) {
     val isWide = DailyCommitTheme.isWide
     val horizontalInset = if (isWide) 24.dp else DailyCommitTokens.Layout.pageInset
     val itemGap = if (isWide) DailyCommitTokens.Layout.rowGapWide else DailyCommitTokens.Layout.rowGap
     val snackbarHostState = remember { SnackbarHostState() }
+    var restoredHabitId by remember { mutableStateOf<Uuid?>(null) }
 
     LaunchedEffect(uiState.errorMessage) {
         val message = uiState.errorMessage ?: return@LaunchedEffect
         snackbarHostState.showSnackbar(message)
         onDismissError()
+    }
+
+    LaunchedEffect(archivedHabitId) {
+        if (archivedHabitId == null) return@LaunchedEffect
+        val result =
+            snackbarHostState.showSnackbar(
+                message = "Habit archived",
+                actionLabel = "Undo",
+                duration = SnackbarDuration.Long,
+            )
+        when (result) {
+            SnackbarResult.ActionPerformed -> {
+                restoredHabitId = archivedHabitId
+                onUndoArchive()
+            }
+
+            SnackbarResult.Dismissed -> {
+                onDismissArchived()
+            }
+        }
     }
 
     Surface(
@@ -132,6 +166,8 @@ fun TodayScreen(
                         onQuickAction = onQuickAction,
                         onOpenDetails = onOpenDetails,
                         onOpenCommitDialog = onOpenCommitDialog,
+                        restoredHabitId = restoredHabitId,
+                        onShowRestored = { restoredHabitId = null },
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                     )
                 }
@@ -140,7 +176,15 @@ fun TodayScreen(
             SnackbarHost(
                 hostState = snackbarHostState,
                 modifier = Modifier.align(Alignment.BottomCenter),
-            )
+            ) { data ->
+                Snackbar(
+                    snackbarData = data,
+                    shape = RoundedCornerShape(DailyCommitTokens.Radius.control),
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    actionColor = MaterialTheme.colorScheme.onPrimary,
+                )
+            }
         }
     }
 
@@ -426,9 +470,23 @@ private fun TodayHabitsList(
     onQuickAction: (Habit) -> Unit,
     onOpenDetails: (Habit) -> Unit,
     onOpenCommitDialog: (Habit, LocalDate) -> Unit,
+    restoredHabitId: Uuid?,
+    onShowRestored: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val listState = rememberLazyListState()
+
+    // The list keeps its first visible habit in place, so one restored above it would stay out of view.
+    LaunchedEffect(restoredHabitId, uiState.habits) {
+        val position = uiState.habits.indexOfFirst { it.habit.id == restoredHabitId }
+        if (position >= 0) {
+            listState.animateScrollToItem(habitListIndex(position, uiState.layoutMode, isWide))
+            onShowRestored()
+        }
+    }
+
     LazyColumn(
+        state = listState,
         modifier = modifier,
         contentPadding = PaddingValues(bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(itemGap),
@@ -436,7 +494,7 @@ private fun TodayHabitsList(
         when (uiState.layoutMode) {
             TodayLayoutMode.CARDS -> {
                 if (isWide) {
-                    val rows = uiState.habits.chunked(2)
+                    val rows = uiState.habits.chunked(WIDE_CARD_COLUMNS)
                     items(
                         items = rows,
                         key = { row -> row.joinToString("-") { it.habit.id.toString() } },
@@ -526,6 +584,21 @@ private fun TodayHabitsList(
         }
     }
 }
+
+/** Index of the list item that shows the habit at [position]. */
+internal fun habitListIndex(
+    position: Int,
+    layoutMode: TodayLayoutMode,
+    isWide: Boolean,
+): Int =
+    when (layoutMode) {
+        TodayLayoutMode.CARDS -> if (isWide) position / WIDE_CARD_COLUMNS else position
+
+        // The first item is the header. The first habit is shown together with it.
+        TodayLayoutMode.WEEK -> if (position == 0) 0 else position + 1
+
+        TodayLayoutMode.COMPACT -> position
+    }
 
 private fun layoutModeLabel(mode: TodayLayoutMode): String =
     when (mode) {
