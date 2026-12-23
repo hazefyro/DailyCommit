@@ -72,7 +72,7 @@ class BackupViewModel(
             when (val content = withContext(Dispatchers.Default) { readBackup(text) }) {
                 BackupContent.Damaged -> show(BackupMessage.DAMAGED)
                 BackupContent.NewerFormat -> show(BackupMessage.NEWER_FORMAT)
-                is BackupContent.Valid -> preview(content.data)
+                is BackupContent.Valid -> showDamagedOnFailure { preview(content.data) }
             }
         }
     }
@@ -80,7 +80,12 @@ class BackupViewModel(
     fun confirmImport() {
         val data = _uiState.value.preview?.data ?: return
         cancelImport()
-        actionScope.launch { import(data, successMessage = BackupMessage.IMPORTED) }
+        actionScope.launch {
+            showDamagedOnFailure {
+                repository.importData(data)
+                show(BackupMessage.IMPORTED)
+            }
+        }
     }
 
     fun cancelImport() {
@@ -96,21 +101,21 @@ class BackupViewModel(
         val summary = withContext(Dispatchers.Default) { current.summaryOf(current.changesFrom(data)) }
         if (summary.isEmpty) {
             // Saves records that the user deleted elsewhere. There is nothing visible to confirm.
-            import(data, successMessage = BackupMessage.UP_TO_DATE)
+            repository.importData(data)
+            show(BackupMessage.UP_TO_DATE)
         } else {
             _uiState.update { it.copy(preview = ImportPreview(data, summary)) }
         }
     }
 
-    private suspend fun import(
-        data: HabitData,
-        successMessage: BackupMessage,
-    ) {
+    private suspend fun showDamagedOnFailure(action: suspend () -> Unit) {
         try {
-            repository.importData(data)
-            show(successMessage)
+            action()
         } catch (_: IllegalArgumentException) {
-            // For example a date that the database cannot store.
+            // A timestamp that the database cannot store.
+            show(BackupMessage.DAMAGED)
+        } catch (_: ArithmeticException) {
+            // A total of a day that is too large.
             show(BackupMessage.DAMAGED)
         }
     }

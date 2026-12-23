@@ -95,13 +95,7 @@ class BackupFormatTest {
                 "zero entry" to versionOne.replace("\"valueRaw\":350", "\"valueRaw\":0"),
                 "repeated habit" to HabitData(listOf(habit, habit)).toBackupText(exportedAt),
                 "repeated entry" to HabitData(completions = listOf(entry, entry)).toBackupText(exportedAt),
-                "day total too large" to
-                    HabitData(
-                        completions =
-                            List(2) {
-                                HabitCompletion(habitId = habit.id, date = entry.date, value = Fixed(Long.MAX_VALUE))
-                            },
-                    ).toBackupText(exportedAt),
+                "date outside the calendar" to versionOne.replace("\"2026-12-20\"", "\"-999999999-01-01\""),
             )
 
         for ((name, text) in damaged) {

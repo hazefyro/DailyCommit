@@ -1,6 +1,7 @@
 package dev.fyro.dailycommit.repository
 
 import dev.fyro.dailycommit.backup.HabitData
+import dev.fyro.dailycommit.backup.applying
 import dev.fyro.dailycommit.backup.changesFrom
 import dev.fyro.dailycommit.domain.recordCompletion
 import dev.fyro.dailycommit.domain.toggleBooleanCompletion
@@ -156,14 +157,7 @@ class InMemoryHabitRepository(
     override suspend fun exportData(): HabitData = state.value
 
     override suspend fun importData(data: HabitData) {
-        state.update { current ->
-            val changes = current.changesFrom(data)
-            HabitData(
-                habits = (current.habits + changes.habits).associateBy(Habit::id).values.toList(),
-                completions =
-                    (current.completions + changes.completions).associateBy(HabitCompletion::id).values.toList(),
-            )
-        }
+        state.update { current -> current.applying(current.changesFrom(data)) }
     }
 }
 

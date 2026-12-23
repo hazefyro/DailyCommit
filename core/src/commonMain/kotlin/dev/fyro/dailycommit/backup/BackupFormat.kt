@@ -2,7 +2,6 @@ package dev.fyro.dailycommit.backup
 
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
-import dev.fyro.dailycommit.model.sumOfFixed
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.time.Instant
@@ -12,6 +11,9 @@ import kotlin.time.Instant
  * or color. The current app must still read all older versions.
  */
 private const val FORMAT_VERSION = 1
+
+// Calculations with weeks and streaks fail at the far ends of LocalDate.
+private val SUPPORTED_YEARS = 1..9999
 
 sealed interface BackupContent {
     data class Valid(
@@ -54,18 +56,11 @@ fun readBackup(text: String): BackupContent =
         }
     } catch (_: IllegalArgumentException) {
         BackupContent.Damaged
-    } catch (_: ArithmeticException) {
-        BackupContent.Damaged
     }
 
 /** Rejects data that the app could never create and could not show. */
 private fun HabitData.requireConsistent() {
     require(habits.distinctBy(Habit::id).size == habits.size) { "Habits must have unique IDs." }
     require(completions.distinctBy(HabitCompletion::id).size == completions.size) { "Entries must have unique IDs." }
-    // Throws when the total of a day is too large.
-    completions
-        .filter { it.deletedAt == null }
-        .groupBy { it.habitId to it.date }
-        .values
-        .forEach { entries -> entries.sumOfFixed(HabitCompletion::value) }
+    require(completions.all { it.date.year in SUPPORTED_YEARS }) { "Entries must have a date from the calendar." }
 }

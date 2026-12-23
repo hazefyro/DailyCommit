@@ -3,6 +3,7 @@ package dev.fyro.dailycommit.settings
 import dev.fyro.dailycommit.backup.HabitData
 import dev.fyro.dailycommit.backup.ImportSummary
 import dev.fyro.dailycommit.backup.toBackupText
+import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.repository.HabitRepository
@@ -16,6 +17,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Instant
+import kotlin.uuid.Uuid
 
 class BackupViewModelTest {
     private val t1 = Instant.parse("2026-12-20T08:00:00Z")
@@ -84,6 +86,19 @@ class BackupViewModelTest {
                 assertNull(viewModel.uiState.value.preview)
             }
             assertEquals(HabitData(), repository.exportData())
+        }
+
+    @Test
+    fun rejectsAFileThatDoesNotFitTheExistingEntries() =
+        runTest {
+            val repository = InMemoryHabitRepository(data.habits, data.completions)
+            val largest = entry.copy(id = Uuid.generateV7(), value = Fixed(Long.MAX_VALUE))
+            val viewModel = viewModel(repository)
+
+            viewModel.prepareImport(FakeFile(HabitData(completions = listOf(largest)).toBackupText(t2)))
+
+            assertEquals(BackupMessage.DAMAGED, viewModel.nextMessage())
+            assertEquals(data, repository.exportData())
         }
 
     @Test

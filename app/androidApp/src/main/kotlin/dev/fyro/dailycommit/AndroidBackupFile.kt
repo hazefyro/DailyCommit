@@ -11,7 +11,9 @@ import dev.fyro.dailycommit.settings.BackupFile
 import dev.fyro.dailycommit.settings.BackupFilePicker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.InputStream
 
 private const val JSON_TYPE = "application/json"
 
@@ -19,7 +21,7 @@ private const val JSON_TYPE = "application/json"
 private const val ANY_TYPE = "*/*"
 
 /** Far more than years of entries. Keeps a video picked by mistake out of memory. */
-private const val MAX_FILE_BYTES = 50L * 1024 * 1024
+private const val MAX_FILE_BYTES = 50 * 1024 * 1024
 
 /** Uses the system file picker, which needs no storage permission. */
 @Composable
@@ -48,10 +50,7 @@ private class AndroidBackupFile(
 ) : BackupFile {
     override suspend fun read(): String? =
         accessFile {
-            resolver.openAssetFileDescriptor(uri, "r")?.use { file ->
-                if (file.length > MAX_FILE_BYTES) return@use null
-                file.createInputStream().use { it.readBytes().decodeToString() }
-            }
+            resolver.openInputStream(uri)?.use { it.readUpTo(MAX_FILE_BYTES)?.decodeToString() }
         }
 
     override suspend fun write(text: String): Boolean =
@@ -60,14 +59,28 @@ private class AndroidBackupFile(
             resolver.openOutputStream(uri, "wt")?.use { it.write(text.encodeToByteArray()) }
         } != null
 
+    // The app that owns the file may throw anything, for example when it does not support writing.
+    @Suppress("TooGenericExceptionCaught")
     private suspend fun <T> accessFile(action: () -> T?): T? =
         withContext(Dispatchers.IO) {
             try {
                 action()
             } catch (_: IOException) {
                 null
-            } catch (_: SecurityException) {
+            } catch (_: RuntimeException) {
                 null
             }
         }
+}
+
+/** Null when there are more than [limit] bytes. Cloud files may not know their size before they are read. */
+private fun InputStream.readUpTo(limit: Int): ByteArray? {
+    val content = ByteArrayOutputStream()
+    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+    while (true) {
+        val count = read(buffer)
+        if (count < 0) return content.toByteArray()
+        if (content.size() + count > limit) return null
+        content.write(buffer, 0, count)
+    }
 }

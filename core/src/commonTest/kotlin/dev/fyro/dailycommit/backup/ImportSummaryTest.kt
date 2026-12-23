@@ -1,12 +1,15 @@
 package dev.fyro.dailycommit.backup
 
+import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlin.uuid.Uuid
 
 class ImportSummaryTest {
     private val t1 = Instant.parse("2026-12-21T08:00:00Z")
@@ -43,11 +46,23 @@ class ImportSummaryTest {
     }
 
     @Test
-    fun doesNotCountNewRecordsThatAreAlreadyDeleted() {
-        val incoming = HabitData(listOf(water.delete(t2)), listOf(newEntry().copy(deletedAt = t2)))
+    fun leavesOutNewRecordsOfDeletedHabits() {
+        val incoming = HabitData(listOf(water.delete(t2)), listOf(newEntry(), newEntry().copy(deletedAt = t2)))
 
         assertEquals(incoming, current.changesFrom(incoming))
         assertTrue(summaryOfImport(incoming).isEmpty)
+
+        val deletedHere = HabitData(listOf(water.delete(t2)))
+        val older = HabitData(listOf(water), listOf(newEntry()))
+        assertTrue(deletedHere.summaryOf(deletedHere.changesFrom(older)).isEmpty)
+    }
+
+    @Test
+    fun rejectsEntriesThatMakeADayTotalTooLarge() {
+        val largest = HabitData(completions = listOf(entry.copy(id = Uuid.generateV7(), value = Fixed(Long.MAX_VALUE))))
+
+        assertFailsWith<ArithmeticException> { current.changesFrom(largest) }
+        assertEquals(largest, HabitData().changesFrom(largest))
     }
 
     private fun newEntry() = HabitCompletion(habitId = water.id, date = LocalDate(2026, 12, 20), createdAt = t1)
