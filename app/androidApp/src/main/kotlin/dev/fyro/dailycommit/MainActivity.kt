@@ -1,8 +1,11 @@
 package dev.fyro.dailycommit
 
+import android.content.res.Configuration
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
@@ -15,7 +18,6 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val app = application as DailyCommitApplication
         val versionName = packageManager.getPackageInfo(packageName, 0).versionName
@@ -24,7 +26,7 @@ class MainActivity : ComponentActivity() {
             app.settingsStore.settings
                 .map { it.theme }
                 .distinctUntilChanged()
-                .collect(::applyLaunchTheme)
+                .collect(::applyTheme)
         }
 
         setContent {
@@ -36,8 +38,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Colors what the system draws before the first Compose frame, now and on the next launch. */
-    private fun applyLaunchTheme(theme: ThemeChoice) {
+    /** Colors what the system draws: the bar icons, and the window before the first Compose frame. */
+    private fun applyTheme(theme: ThemeChoice) {
+        val isDark =
+            when (theme) {
+                ThemeChoice.SYSTEM -> resources.configuration.isNight
+                ThemeChoice.TRUE_BLACK -> true
+                ThemeChoice.WHITE -> false
+            }
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { isDark },
+            // Android 9 and older use these colors. Android 7 always has light icons, so it always uses black.
+            navigationBarStyle = SystemBarStyle.auto(Color.WHITE, Color.BLACK) { isDark },
+        )
         window.setBackgroundDrawableResource(
             when (theme) {
                 ThemeChoice.SYSTEM -> R.color.window_background
@@ -56,6 +69,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+private val Configuration.isNight: Boolean
+    get() = uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
 @Preview
 @Composable
