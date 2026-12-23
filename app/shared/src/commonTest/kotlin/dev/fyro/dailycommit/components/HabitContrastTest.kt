@@ -50,6 +50,22 @@ class HabitContrastTest {
         }
     }
 
+    @Test
+    fun gridMarksOnCardsAndGoalWeeks() {
+        for (dark in listOf(true, false)) {
+            val scheme = dailyCommitColors(dark)
+            checkContrast(scheme.outline, scheme.surfaceContainer, 3f)
+            for (habit in HabitColor.entries) {
+                val accent = habit.toAccentColor(dark)
+                val goalWeek = accent.copy(alpha = GOAL_WEEK_ALPHA).compositeOver(scheme.surfaceContainer)
+                checkContrast(scheme.onSurfaceVariant, goalWeek, 3f)
+                for (progress in listOf(0.1, 0.25, 0.5, 0.75, 1.0)) {
+                    checkContrast(progressColor(progress, accent).compositeOver(goalWeek), goalWeek, 3f)
+                }
+            }
+        }
+    }
+
     private fun checkContrast(
         foreground: Color,
         background: Color,

@@ -4,9 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.fyro.dailycommit.domain.DailySummary
 import dev.fyro.dailycommit.domain.calculateStreak
+import dev.fyro.dailycommit.domain.completedDaysInMonth
+import dev.fyro.dailycommit.domain.completedDaysInWeek
 import dev.fyro.dailycommit.domain.dailySummary
 import dev.fyro.dailycommit.domain.dailyTotals
 import dev.fyro.dailycommit.domain.dayState
+import dev.fyro.dailycommit.domain.firstTrackedDate
 import dev.fyro.dailycommit.domain.isGoalMet
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
@@ -23,6 +26,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
@@ -50,6 +54,7 @@ class TodayViewModel(
     private val repository: HabitRepository,
     private val todayProvider: () -> LocalDate = ::currentSystemDate,
     private val clock: Clock = Clock.System,
+    private val timeZoneProvider: () -> TimeZone = { TimeZoneContext.System.currentTimeZone() },
     scope: CoroutineScope? = null,
 ) : ViewModel() {
     private val actionScope: CoroutineScope = scope ?: viewModelScope
@@ -68,6 +73,7 @@ class TodayViewModel(
                 completions = completions,
                 local = local,
                 today = today,
+                timeZone = timeZoneProvider(),
             )
         }.stateIn(
             scope = actionScope,
@@ -261,6 +267,7 @@ private fun buildTodayUiState(
     completions: List<HabitCompletion>,
     local: LocalTodayState,
     today: LocalDate,
+    timeZone: TimeZone,
 ): TodayUiState {
     val activeHabits = habits.activeHabits()
     val weekDates = weekDatesFor(today)
@@ -268,17 +275,7 @@ private fun buildTodayUiState(
 
     val items =
         activeHabits.map { habit ->
-            val habitCompletions = completionsByHabit[habit.id].orEmpty()
-            val dailyTotals = habit.dailyTotals(habitCompletions)
-            val todayTotal = dailyTotals[today] ?: Fixed.ZERO
-            TodayHabitItem(
-                habit = habit,
-                completions = habitCompletions,
-                todayTotal = todayTotal,
-                isCompletedToday = habit.isGoalMet(todayTotal),
-                streak = habit.calculateStreak(habitCompletions, today),
-                weekDays = weekDates.map { date -> habit.dayState(date, habitCompletions, today) },
-            )
+            buildTodayHabitItem(habit, completionsByHabit[habit.id].orEmpty(), today, timeZone)
         }
 
     val commitDialogTarget =
@@ -302,6 +299,26 @@ private fun buildTodayUiState(
         isCreateDialogOpen = local.createDialogGeneration != null,
         commitDialogTarget = commitDialogTarget,
         errorMessage = local.errorMessage,
+    )
+}
+
+internal fun buildTodayHabitItem(
+    habit: Habit,
+    completions: List<HabitCompletion>,
+    today: LocalDate,
+    timeZone: TimeZone,
+): TodayHabitItem {
+    val todayTotal = habit.dailyTotals(completions)[today] ?: Fixed.ZERO
+    return TodayHabitItem(
+        habit = habit,
+        completions = completions,
+        todayTotal = todayTotal,
+        isCompletedToday = habit.isGoalMet(todayTotal),
+        streak = habit.calculateStreak(completions, today),
+        weekDays = weekDatesFor(today).map { date -> habit.dayState(date, completions, today) },
+        trackedSince = habit.firstTrackedDate(completions, timeZone),
+        completedThisWeek = habit.completedDaysInWeek(today, completions),
+        completedThisMonth = habit.completedDaysInMonth(today.year, today.month, completions),
     )
 }
 

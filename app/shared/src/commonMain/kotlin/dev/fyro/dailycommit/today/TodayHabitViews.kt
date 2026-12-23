@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -187,15 +188,8 @@ private fun HabitSummaryRowContent(
     val actionLabel = customLabel ?: defaultActionLabel(item.habit.type, item.isCompletedToday)
     val actionIcon = defaultActionIcon(item.habit.type)
     val actionContentDescription = defaultActionContentDescription(item.habit.type, customLabel)
-    val subtitle =
-        remember(item.habit, item.todayTotal, item.isCompletedToday, item.streak) {
-            formatHabitCompactSubtitle(
-                habit = item.habit,
-                todayTotal = item.todayTotal,
-                isCompletedToday = item.isCompletedToday,
-                streak = item.streak,
-            )
-        }
+    val subtitle = remember(item) { formatHabitSubtitle(item) }
+    val periodStats = remember(item) { habitPeriodStats(item) }
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -218,13 +212,27 @@ private fun HabitSummaryRowContent(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = subtitle,
-                style = progressStyle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = progressStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (periodStats.isNotEmpty()) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    periodStats.forEach { stat ->
+                        Text(
+                            text = "${stat.value} ${stat.label}",
+                            style = progressStyle,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.semantics { contentDescription = stat.description },
+                        )
+                    }
+                }
+            }
         }
 
         QuickActionButton(

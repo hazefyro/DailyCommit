@@ -34,6 +34,7 @@ data class DailyCommitTypography(
     val progress: TextStyle,
     val progressWide: TextStyle,
     val calendarDay: TextStyle,
+    val gridLabel: TextStyle,
     val stat: TextStyle,
 )
 
@@ -58,6 +59,7 @@ fun dailyCommitTypographyScale(
         progress = textStyle(mono, FontWeight.Medium, 12.5f, 18f, -0.23f),
         progressWide = textStyle(mono, FontWeight.Medium, 15f, 22f, -0.23f),
         calendarDay = textStyle(mono, FontWeight.Medium, 14f, 19f, -0.25f),
+        gridLabel = textStyle(mono, FontWeight.Medium, 11f, 16f, -0.25f),
         stat = textStyle(mono, FontWeight.SemiBold, 19f, 26f, -0.25f),
     )
 

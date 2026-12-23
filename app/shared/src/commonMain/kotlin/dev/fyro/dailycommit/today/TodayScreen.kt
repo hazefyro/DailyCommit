@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.fyro.dailycommit.DailyCommitTheme
 import dev.fyro.dailycommit.DailyCommitTokens
@@ -62,8 +63,6 @@ import dev.fyro.dailycommit.model.HabitColor
 import kotlinx.datetime.LocalDate
 import kotlin.uuid.Uuid
 
-private const val PHONE_HEATMAP_WEEKS = 16
-private const val WIDE_HEATMAP_WEEKS = 20
 private const val WIDE_CARD_COLUMNS = 2
 
 @Composable
@@ -87,7 +86,7 @@ fun TodayScreen(
 ) {
     val isWide = DailyCommitTheme.isWide
     val horizontalInset = if (isWide) 24.dp else DailyCommitTokens.Layout.pageInset
-    val itemGap = if (isWide) DailyCommitTokens.Layout.rowGapWide else DailyCommitTokens.Layout.rowGap
+    val itemGap = habitListGap(uiState.layoutMode, isWide)
     val snackbarHostState = remember { SnackbarHostState() }
     var restoredHabitId by remember { mutableStateOf<Uuid?>(null) }
 
@@ -465,7 +464,7 @@ private fun TodayLayoutSwitcher(
 @Composable
 private fun TodayHabitsList(
     uiState: TodayUiState,
-    itemGap: androidx.compose.ui.unit.Dp,
+    itemGap: Dp,
     isWide: Boolean,
     onQuickAction: (Habit) -> Unit,
     onOpenDetails: (Habit) -> Unit,
@@ -505,12 +504,10 @@ private fun TodayHabitsList(
                         ) {
                             rowItems.forEach { item ->
                                 HabitCard(
-                                    habit = item.habit,
-                                    completions = item.completions,
+                                    item = item,
                                     today = uiState.today,
                                     onCommitToday = { onQuickAction(item.habit) },
                                     onOpenDetails = { onOpenDetails(item.habit) },
-                                    weeks = WIDE_HEATMAP_WEEKS,
                                     commitButtonLabel =
                                         formatQuickActionLabel(
                                             habit = item.habit,
@@ -531,12 +528,10 @@ private fun TodayHabitsList(
                         key = { it.habit.id.toString() },
                     ) { item ->
                         HabitCard(
-                            habit = item.habit,
-                            completions = item.completions,
+                            item = item,
                             today = uiState.today,
                             onCommitToday = { onQuickAction(item.habit) },
                             onOpenDetails = { onOpenDetails(item.habit) },
-                            weeks = PHONE_HEATMAP_WEEKS,
                             commitButtonLabel =
                                 formatQuickActionLabel(
                                     habit = item.habit,
@@ -584,6 +579,16 @@ private fun TodayHabitsList(
         }
     }
 }
+
+private fun habitListGap(
+    layoutMode: TodayLayoutMode,
+    isWide: Boolean,
+): Dp =
+    if (layoutMode == TodayLayoutMode.CARDS) {
+        if (isWide) DailyCommitTokens.Layout.cardGapWide else DailyCommitTokens.Layout.cardGap
+    } else {
+        if (isWide) DailyCommitTokens.Layout.rowGapWide else DailyCommitTokens.Layout.rowGap
+    }
 
 /** Index of the list item that shows the habit at [position]. */
 internal fun habitListIndex(

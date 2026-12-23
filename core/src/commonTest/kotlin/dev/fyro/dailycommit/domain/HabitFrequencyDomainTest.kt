@@ -115,6 +115,7 @@ class HabitFrequencyDomainTest {
     @Test
     fun habitWithoutGoalHasNoStreak() {
         assertNull(swim.calculateStreak(swim.doneOn("2026-12-22", "2026-12-23"), today))
+        assertEquals(emptySet(), swim.completedWeeks(swim.doneOn("2026-12-22", "2026-12-23")))
     }
 
     @Test

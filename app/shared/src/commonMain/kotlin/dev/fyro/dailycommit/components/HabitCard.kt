@@ -1,9 +1,7 @@
 package dev.fyro.dailycommit.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,7 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -22,7 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -40,54 +37,38 @@ import dev.fyro.dailycommit.DailyCommitTheme
 import dev.fyro.dailycommit.DailyCommitTokens
 import dev.fyro.dailycommit.DailyCommitTypography
 import dev.fyro.dailycommit.domain.StreakUnit
-import dev.fyro.dailycommit.domain.calculateStreak
-import dev.fyro.dailycommit.domain.dailyTotals
-import dev.fyro.dailycommit.domain.isGoalMet
-import dev.fyro.dailycommit.domain.progressByDate
-import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
-import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.model.HabitType
+import dev.fyro.dailycommit.today.TodayHabitItem
+import dev.fyro.dailycommit.today.formatTodayAmount
 import kotlinx.datetime.LocalDate
 
 @Composable
-fun HabitCard(
-    habit: Habit,
-    completions: List<HabitCompletion>,
+internal fun HabitCard(
+    item: TodayHabitItem,
     today: LocalDate,
     onCommitToday: () -> Unit,
     onOpenDetails: () -> Unit,
     modifier: Modifier = Modifier,
-    weeks: Int = 20,
     commitButtonLabel: String? = null,
 ) {
+    val habit = item.habit
     val darkTheme = DailyCommitTheme.isDark
     val isWide = DailyCommitTheme.isWide
-    val typeScale = DailyCommitTheme.typography
     val accentColor = remember(habit.color, darkTheme) { habit.color.toAccentColor(darkTheme) }
-    val dailyTotals = remember(habit, completions) { habit.dailyTotals(completions) }
-    val progressByDate = remember(habit, completions) { habit.progressByDate(completions) }
-    val streak = remember(habit, completions, today) { habit.calculateStreak(completions, today) }
-
-    val todayTotal = dailyTotals[today] ?: Fixed.ZERO
-    val isGoalReachedToday = habit.isGoalMet(todayTotal)
-
-    val subtitle =
-        remember(habit, todayTotal, isGoalReachedToday) {
-            buildTodaySubtitle(habit, todayTotal, isGoalReachedToday)
+    val amount = remember(habit, item.todayTotal) { formatTodayAmount(habit, item.todayTotal) }
+    val stats = remember(item) { habitCardStats(item) }
+    val heatmap =
+        remember(habit, item.completions, item.trackedSince, today) {
+            { weekCount: Int -> habit.heatmap(item.completions, item.trackedSince, today, weekCount) }
         }
 
-    val actionLabel = commitButtonLabel ?: defaultActionLabel(habit.type, isGoalReachedToday)
-    val actionIcon = defaultActionIcon(habit.type)
-    val actionContentDescription = defaultActionContentDescription(habit.type, commitButtonLabel)
-
-    val cardRadius = if (isWide) DailyCommitTokens.Radius.cardWide else DailyCommitTokens.Radius.card
     val cardPadding = if (isWide) DailyCommitTokens.Layout.cardPaddingWide else DailyCommitTokens.Layout.cardPadding
 
     OutlinedCard(
         onClick = onOpenDetails,
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(cardRadius),
+        shape = RoundedCornerShape(DailyCommitTokens.Radius.cardWide),
         border = BorderStroke(DailyCommitTokens.Layout.borderWidth, MaterialTheme.colorScheme.outlineVariant),
         colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
@@ -96,57 +77,30 @@ fun HabitCard(
                 Modifier
                     .fillMaxWidth()
                     .padding(cardPadding),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(if (isWide) 28.dp else 14.dp),
         ) {
             HabitCardHeader(
                 habit = habit,
-                subtitle = subtitle,
+                subtitle = amount.takeUnless { isWide },
                 accentColor = accentColor,
-                actionLabel = actionLabel,
-                actionIcon = actionIcon,
-                actionContentDescription = actionContentDescription,
-                isCompletedBoolean = habit.type == HabitType.BOOLEAN && isGoalReachedToday,
+                actionLabel = commitButtonLabel ?: defaultActionLabel(habit.type, item.isCompletedToday),
+                actionIcon = defaultActionIcon(habit.type),
+                actionContentDescription = defaultActionContentDescription(habit.type, commitButtonLabel),
+                isCompletedBoolean = habit.type == HabitType.BOOLEAN && item.isCompletedToday,
                 isWide = isWide,
-                typeScale = typeScale,
+                typeScale = DailyCommitTheme.typography,
                 onCommitToday = onCommitToday,
             )
-
-            if (streak != null) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    StreakBadge(
-                        label = "Streak: ${formatStreakLength(streak.current, streak.unit)}",
-                        icon = DailyCommitIcons.Flame,
-                        highlighted = streak.current > 0,
-                        accentColor = accentColor,
-                    )
-                    StreakBadge(
-                        label = "Best: ${formatStreakLength(streak.longest, streak.unit)}",
-                        icon = DailyCommitIcons.Trophy,
-                        highlighted = false,
-                        accentColor = accentColor,
-                    )
-                }
-            }
-
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(
-                            state = rememberScrollState(),
-                            reverseScrolling = true,
-                        ),
-            ) {
-                ContributionGrid(
-                    progressByDate = progressByDate,
-                    accentColor = accentColor,
-                    endDate = today,
-                    weeks = weeks,
-                )
-            }
+            ContributionGrid(
+                heatmap = heatmap,
+                accentColor = accentColor,
+                showLabels = isWide,
+            )
+            HabitCardFooter(
+                stats = stats,
+                accentColor = accentColor,
+                amount = amount,
+            )
         }
     }
 }
@@ -154,7 +108,7 @@ fun HabitCard(
 @Composable
 private fun HabitCardHeader(
     habit: Habit,
-    subtitle: String,
+    subtitle: String?,
     accentColor: Color,
     actionLabel: String,
     actionIcon: ImageVector,
@@ -188,13 +142,15 @@ private fun HabitCardHeader(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = subtitle,
-                style = progressStyle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = progressStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
 
         QuickActionButton(
@@ -256,6 +212,8 @@ internal fun QuickActionButton(
 ) {
     val buttonShape = RoundedCornerShape(DailyCommitTokens.Radius.control)
     val contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+    // The same minimum width keeps the short labels "1", "Log" and "Done" aligned between cards.
+    val sizeModifier = Modifier.widthIn(min = 82.dp).heightIn(min = DailyCommitTokens.Layout.controlHeight)
     val semanticsModifier =
         if (contentDescription != null) {
             Modifier.semantics { this.contentDescription = contentDescription }
@@ -273,14 +231,14 @@ internal fun QuickActionButton(
         OutlinedButton(
             onClick = onClick,
             shape = buttonShape,
-            border = BorderStroke(DailyCommitTokens.Layout.borderWidth, accentColor.copy(alpha = 0.35f)),
+            border = null,
             colors =
                 ButtonDefaults.outlinedButtonColors(
                     containerColor = accentColor.copy(alpha = HABIT_BADGE_ALPHA),
                     contentColor = accentColor,
                 ),
             contentPadding = contentPadding,
-            modifier = Modifier.heightIn(min = DailyCommitTokens.Layout.controlHeight).then(semanticsModifier),
+            modifier = sizeModifier.then(semanticsModifier),
         ) {
             Icon(
                 imageVector = icon,
@@ -300,7 +258,7 @@ internal fun QuickActionButton(
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
             contentPadding = contentPadding,
-            modifier = Modifier.heightIn(min = DailyCommitTokens.Layout.controlHeight).then(semanticsModifier),
+            modifier = sizeModifier.then(semanticsModifier),
         ) {
             Icon(
                 imageVector = icon,
@@ -309,72 +267,6 @@ internal fun QuickActionButton(
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(text = label, style = textStyle, modifier = labelModifier)
-        }
-    }
-}
-
-@Composable
-private fun StreakBadge(
-    label: String,
-    icon: ImageVector,
-    highlighted: Boolean,
-    accentColor: Color,
-) {
-    val containerColor =
-        if (highlighted) {
-            accentColor.copy(alpha = HABIT_BADGE_ALPHA)
-        } else {
-            MaterialTheme.colorScheme.surfaceVariant
-        }
-    val textColor =
-        if (highlighted) {
-            accentColor
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        }
-
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = containerColor,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = textColor,
-                modifier = Modifier.size(14.dp),
-            )
-            Text(
-                text = label,
-                style = DailyCommitTheme.typography.progress,
-                color = textColor,
-            )
-        }
-    }
-}
-
-private fun buildTodaySubtitle(
-    habit: Habit,
-    todayTotal: Fixed,
-    isGoalReachedToday: Boolean,
-): String {
-    val unitSuffix = habit.unit?.let { " $it" }.orEmpty()
-    return when (habit.type) {
-        HabitType.BOOLEAN -> {
-            val status = if (isGoalReachedToday) "Committed today" else "Not committed yet"
-            habit.description?.let { "$status ($it)" } ?: status
-        }
-
-        HabitType.COUNT, HabitType.MEASURABLE -> {
-            if (habit.targetValue > Fixed.ZERO) {
-                "$todayTotal / ${habit.targetValue}$unitSuffix today"
-            } else {
-                "$todayTotal$unitSuffix today"
-            }
         }
     }
 }
