@@ -56,7 +56,7 @@ fun HabitCard(
     completions: List<HabitCompletion>,
     today: LocalDate,
     onCommitToday: () -> Unit,
-    onOpenCommitDialog: () -> Unit,
+    onOpenDetails: () -> Unit,
     modifier: Modifier = Modifier,
     weeks: Int = 20,
     commitButtonLabel: String? = null,
@@ -85,7 +85,7 @@ fun HabitCard(
     val cardPadding = if (isWide) DailyCommitTokens.Layout.cardPaddingWide else DailyCommitTokens.Layout.cardPadding
 
     OutlinedCard(
-        onClick = onOpenCommitDialog,
+        onClick = onOpenDetails,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(cardRadius),
         border = BorderStroke(DailyCommitTokens.Layout.borderWidth, MaterialTheme.colorScheme.outlineVariant),

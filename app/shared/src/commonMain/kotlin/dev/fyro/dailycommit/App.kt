@@ -5,22 +5,31 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.fyro.dailycommit.components.CommitEntryDialog
+import dev.fyro.dailycommit.details.HabitDetailsScreen
+import dev.fyro.dailycommit.details.HabitDetailsViewModel
 import dev.fyro.dailycommit.domain.calculateStreak
 import dev.fyro.dailycommit.domain.dailySummary
 import dev.fyro.dailycommit.domain.dailyTotals
@@ -40,7 +49,9 @@ import dev.fyro.dailycommit.today.TodayScreen
 import dev.fyro.dailycommit.today.TodayUiState
 import dev.fyro.dailycommit.today.TodayViewModel
 import dev.fyro.dailycommit.today.weekDatesFor
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZoneContext
@@ -50,43 +61,40 @@ import kotlinx.datetime.plus
 import kotlin.time.Clock
 
 private val WIDE_LAYOUT_BREAKPOINT = 720.dp
+private const val TODAY_SCREEN_KEY = "today"
 
 @Composable
 fun App(repository: HabitRepository? = null) {
     val systemDarkTheme = isSystemInDarkTheme()
     var isDarkTheme by rememberSaveable { mutableStateOf(systemDarkTheme) }
     val isPreview = LocalInspectionMode.current
-    val viewModelStoreOwner = LocalViewModelStoreOwner.current
-    val fallbackScope = rememberCoroutineScope()
-    val todayViewModel: TodayViewModel =
-        if (!isPreview && viewModelStoreOwner != null) {
-            viewModel {
-                TodayViewModel(repository = repository ?: InMemoryHabitRepository())
-            }
-        } else {
-            remember(repository) {
-                TodayViewModel(
-                    repository = repository ?: InMemoryHabitRepository(),
-                    scope = fallbackScope,
-                )
-            }
+    val hasViewModelStore = !isPreview && LocalViewModelStoreOwner.current != null
+    val activeRepository = remember(repository) { repository ?: InMemoryHabitRepository() }
+    val todayViewModel =
+        rememberViewModel(hasViewModelStore, activeRepository) { scope ->
+            TodayViewModel(repository = activeRepository, scope = scope)
         }
-    val uiState by
-        if (isPreview || viewModelStoreOwner == null) {
-            todayViewModel.uiState.collectAsState()
-        } else {
-            todayViewModel.uiState.collectAsStateWithLifecycle()
+    val detailsViewModel =
+        rememberViewModel(hasViewModelStore, activeRepository) { scope ->
+            HabitDetailsViewModel(repository = activeRepository, scope = scope)
         }
+    val todayState by todayViewModel.uiState.collectUiState(hasViewModelStore)
+    val detailsState by detailsViewModel.uiState.collectUiState(hasViewModelStore)
 
     if (!isPreview) {
-        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        val refreshDate = {
             todayViewModel.refreshDate()
+            detailsViewModel.refreshDate()
         }
-        LaunchedEffect(uiState.today) {
-            delay(millisUntilNextMidnight(uiState.today))
-            todayViewModel.refreshDate()
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refreshDate() }
+        LaunchedEffect(todayState.today) {
+            delay(millisUntilNextMidnight(todayState.today))
+            refreshDate()
         }
     }
+
+    // Keeps the scroll position of Today while details are open.
+    val screenStates = rememberSaveableStateHolder()
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val isWide = maxWidth >= WIDE_LAYOUT_BREAKPOINT
@@ -95,24 +103,71 @@ fun App(repository: HabitRepository? = null) {
             darkTheme = isDarkTheme,
             wide = isWide,
         ) {
-            TodayScreen(
-                uiState = uiState,
-                isDarkTheme = isDarkTheme,
-                onToggleTheme = { isDarkTheme = !isDarkTheme },
-                onSelectLayoutMode = todayViewModel::selectLayoutMode,
-                onOpenCreateDialog = todayViewModel::openCreateDialog,
-                onDismissCreateDialog = todayViewModel::dismissCreateDialog,
-                onCreateHabit = todayViewModel::createHabit,
-                onQuickAction = todayViewModel::onQuickAction,
-                onOpenCommitDialog = todayViewModel::openCommitDialog,
-                onDismissCommitDialog = todayViewModel::dismissCommitDialog,
-                onCommitEntry = todayViewModel::commitEntry,
-                onUndoLatestEntry = todayViewModel::undoLatestEntry,
-                onDismissError = todayViewModel::dismissError,
-            )
+            val openDetails = detailsState
+            if (openDetails == null) {
+                screenStates.SaveableStateProvider(TODAY_SCREEN_KEY) {
+                    TodayScreen(
+                        uiState = todayState,
+                        isDarkTheme = isDarkTheme,
+                        onToggleTheme = { isDarkTheme = !isDarkTheme },
+                        onSelectLayoutMode = todayViewModel::selectLayoutMode,
+                        onOpenCreateDialog = todayViewModel::openCreateDialog,
+                        onDismissCreateDialog = todayViewModel::dismissCreateDialog,
+                        onCreateHabit = todayViewModel::createHabit,
+                        onQuickAction = todayViewModel::onQuickAction,
+                        onOpenDetails = { habit -> detailsViewModel.open(habit.id) },
+                        onOpenCommitDialog = todayViewModel::openCommitDialog,
+                        onDismissError = todayViewModel::dismissError,
+                    )
+                }
+            } else {
+                NavigationBackHandler(
+                    state = rememberNavigationEventState(NavigationEventInfo.None),
+                    onBackCompleted = detailsViewModel::close,
+                )
+                HabitDetailsScreen(
+                    uiState = openDetails,
+                    onBack = detailsViewModel::close,
+                    onShowPreviousMonth = detailsViewModel::showPreviousMonth,
+                    onShowNextMonth = detailsViewModel::showNextMonth,
+                    onOpenDay = { date -> todayViewModel.openCommitDialog(openDetails.habit, date) },
+                )
+            }
+
+            todayState.commitDialogTarget?.let { target ->
+                CommitEntryDialog(
+                    habit = target.habit,
+                    date = target.date,
+                    currentTotal = target.currentTotal,
+                    errorMessage = target.errorMessage,
+                    onDismiss = todayViewModel::dismissCommitDialog,
+                    onConfirm = { value, note ->
+                        todayViewModel.commitEntry(target.habit, target.date, value, note)
+                    },
+                    onUndoLatest = { todayViewModel.undoLatestEntry(target.habit, target.date) },
+                )
+            }
         }
     }
 }
+
+/** Falls back to a view model bound to the composition in previews, where nothing can store it. */
+@Composable
+private inline fun <reified VM : ViewModel> rememberViewModel(
+    hasViewModelStore: Boolean,
+    repository: HabitRepository,
+    crossinline create: (CoroutineScope?) -> VM,
+): VM =
+    if (hasViewModelStore) {
+        viewModel { create(null) }
+    } else {
+        val scope = rememberCoroutineScope()
+        remember(repository) { create(scope) }
+    }
+
+@Composable
+private fun <T> StateFlow<T>.collectUiState(hasLifecycle: Boolean): State<T> =
+    if (hasLifecycle) collectAsStateWithLifecycle() else collectAsState()
 
 private fun millisUntilNextMidnight(today: LocalDate): Long {
     val timeZone = TimeZoneContext.System.currentTimeZone()
@@ -140,10 +195,8 @@ private fun AppTodayPreview() {
             onDismissCreateDialog = {},
             onCreateHabit = {},
             onQuickAction = {},
+            onOpenDetails = {},
             onOpenCommitDialog = { _, _ -> },
-            onDismissCommitDialog = {},
-            onCommitEntry = { _, _, _, _ -> },
-            onUndoLatestEntry = { _, _ -> },
         )
     }
 }

@@ -128,6 +128,14 @@ class HabitFrequencyDomainTest {
     }
 
     @Test
+    fun completedDaysInWeekCountsMondayToSunday() {
+        val completions = gym.doneOn("2026-12-20", "2026-12-21", "2026-12-21", "2026-12-27", "2026-12-28")
+
+        assertEquals(2, gym.completedDaysInWeek(today, completions))
+        assertEquals(1, gym.completedDaysInWeek(LocalDate(2026, 12, 14), completions))
+    }
+
+    @Test
     fun dailySummaryCountsOnlyDailyHabits() {
         val read = Habit(name = "Read")
         val completions = read.doneOn("2026-12-23") + gym.doneOn("2026-12-23")

@@ -1,5 +1,7 @@
 package dev.fyro.dailycommit.today
 
+import dev.fyro.dailycommit.domain.DayStatus
+import dev.fyro.dailycommit.domain.HabitDayState
 import dev.fyro.dailycommit.domain.HabitStreak
 import dev.fyro.dailycommit.domain.StreakUnit
 import dev.fyro.dailycommit.model.Fixed
@@ -32,6 +34,15 @@ internal fun shortWeekdayLabel(dayOfWeek: DayOfWeek): String =
         DayOfWeek.FRIDAY -> "Fri"
         DayOfWeek.SATURDAY -> "Sat"
         DayOfWeek.SUNDAY -> "Sun"
+    }
+
+internal fun dayStatusLabel(day: HabitDayState): String =
+    when (day.status) {
+        DayStatus.COMPLETE -> "completed"
+        DayStatus.PARTIAL -> "partial, ${day.total}"
+        DayStatus.MISSED -> "missed"
+        DayStatus.REST -> "no entry"
+        DayStatus.FUTURE -> "upcoming"
     }
 
 internal fun formatHabitCompactSubtitle(
@@ -90,7 +101,7 @@ private fun fullWeekdayLabel(dayOfWeek: DayOfWeek): String =
         DayOfWeek.SUNDAY -> "Sunday"
     }
 
-private fun fullMonthLabel(month: Month): String =
+internal fun fullMonthLabel(month: Month): String =
     when (month) {
         Month.JANUARY -> "January"
         Month.FEBRUARY -> "February"

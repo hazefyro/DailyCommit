@@ -8,10 +8,14 @@ import dev.fyro.dailycommit.model.HabitIcon
 import dev.fyro.dailycommit.model.HabitType
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.asTimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 class HabitCalendarTest {
     @Test
@@ -103,5 +107,17 @@ class HabitCalendarTest {
         assertEquals(Fixed(1L), completedState.total)
         assertEquals(1.0, completedState.progress)
         assertTrue(completedState.isToday)
+    }
+
+    @Test
+    fun firstTrackedDateIsTheEarlierOfCreationAndFirstEntry() {
+        val habit = Habit(name = "Read", createdAt = Instant.parse("2026-12-10T23:30:00Z"))
+
+        fun entryOn(day: Int) = HabitCompletion(habitId = habit.id, date = LocalDate(2026, Month.DECEMBER, day))
+
+        assertEquals(LocalDate(2026, 12, 10), habit.firstTrackedDate(emptyList(), TimeZone.UTC))
+        assertEquals(LocalDate(2026, 12, 11), habit.firstTrackedDate(emptyList(), UtcOffset(hours = 1).asTimeZone()))
+        assertEquals(LocalDate(2026, 12, 10), habit.firstTrackedDate(listOf(entryOn(12)), TimeZone.UTC))
+        assertEquals(LocalDate(2026, 12, 3), habit.firstTrackedDate(listOf(entryOn(12), entryOn(3)), TimeZone.UTC))
     }
 }

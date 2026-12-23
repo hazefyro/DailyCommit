@@ -7,14 +7,16 @@ import dev.fyro.dailycommit.model.HabitFrequency
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 
 enum class DayStatus {
     COMPLETE,
     PARTIAL,
     MISSED,
 
-    /** No entry, on a day when a weekly habit or a habit without a goal did not require one. */
+    /** No entry, on a day that did not require one, such as any day of a weekly habit. */
     REST,
     FUTURE,
 }
@@ -50,6 +52,19 @@ fun Habit.monthOverview(
             current = current.plus(1, DateTimeUnit.DAY)
         }
     }
+}
+
+/**
+ * The day the habit was created or the day of its first entry, whichever is earlier.
+ * Earlier days cannot have been missed.
+ */
+fun Habit.firstTrackedDate(
+    completions: List<HabitCompletion>,
+    timeZone: TimeZone,
+): LocalDate {
+    val createdOn = createdAt.toLocalDateTime(timeZone).date
+    val firstEntry = dailyTotals(completions).keys.minOrNull() ?: return createdOn
+    return minOf(createdOn, firstEntry)
 }
 
 private fun Habit.buildDayState(
