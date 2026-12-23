@@ -44,7 +44,7 @@ data class HabitDraft(
         get() = isNameValid && isTargetValid
 
     val canDecreaseTarget: Boolean
-        get() = parsedTarget?.let { it > Fixed.ZERO } ?: false
+        get() = canDecreaseAmount(targetText)
 
     val frequency: HabitFrequency
         get() =
@@ -55,21 +55,14 @@ data class HabitDraft(
             }
 
     private val parsedTarget: Fixed?
-        get() = Fixed.parseOrNull(targetText)?.takeIf { it >= Fixed.ZERO }
+        get() = parseAmount(targetText)
 
     fun withType(type: HabitType): HabitDraft =
         if (type == this.type) this else copy(type = type, targetText = defaultTargetFor(type))
 
-    fun increaseTarget(): HabitDraft {
-        val current = parsedTarget ?: Fixed.ZERO
-        if (current > Fixed(Long.MAX_VALUE) - Fixed.ONE) return this
-        return copy(targetText = (current + Fixed.ONE).toString())
-    }
+    fun increaseTarget(): HabitDraft = copy(targetText = increaseAmount(targetText))
 
-    fun decreaseTarget(): HabitDraft {
-        val current = parsedTarget ?: return this
-        return copy(targetText = maxOf(Fixed.ZERO, current - Fixed.ONE).toString())
-    }
+    fun decreaseTarget(): HabitDraft = copy(targetText = decreaseAmount(targetText))
 
     /** Creates a new habit from a valid draft. */
     fun toHabit(): Habit {

@@ -2,7 +2,6 @@ package dev.fyro.dailycommit.details
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.fyro.dailycommit.domain.DayStatus
 import dev.fyro.dailycommit.domain.calculateStreak
 import dev.fyro.dailycommit.domain.completedDaysInMonth
 import dev.fyro.dailycommit.domain.completedDaysInWeek
@@ -10,6 +9,7 @@ import dev.fyro.dailycommit.domain.dailyTotals
 import dev.fyro.dailycommit.domain.firstTrackedDate
 import dev.fyro.dailycommit.domain.isGoalMet
 import dev.fyro.dailycommit.domain.monthOverview
+import dev.fyro.dailycommit.domain.withoutUnfairMiss
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
@@ -139,14 +139,9 @@ private fun buildHabitDetailsUiState(
         completedThisMonth = habit.completedDaysInMonth(currentMonth.year, currentMonth.month, completions),
         month = month,
         days =
-            habit.monthOverview(month.year, month.month, completions, today).map { day ->
-                // Today can still be done, and nothing was expected before the habit started.
-                if (day.status == DayStatus.MISSED && (day.isToday || day.date < trackedSince)) {
-                    day.copy(status = DayStatus.REST)
-                } else {
-                    day
-                }
-            },
+            habit
+                .monthOverview(month.year, month.month, completions, today)
+                .map { day -> day.withoutUnfairMiss(trackedSince) },
         canShowNextMonth = month < currentMonth,
     )
 }

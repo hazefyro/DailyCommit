@@ -53,6 +53,25 @@ class HabitActionsTest {
     }
 
     @Test
+    fun replaceDaySoftDeletesOnlyTheEntriesOfThatDay() {
+        val water = Habit(name = "Drink Water", type = HabitType.COUNT, targetValue = Fixed.of(8), unit = "glasses")
+        val yesterday = LocalDate(2026, 12, 19)
+        val before =
+            emptyList<HabitCompletion>()
+                .recordCompletion(water, yesterday, value = Fixed.of(7), at = t1)
+                .recordCompletion(water, today, value = Fixed.of(2), note = "Morning", at = t1)
+                .recordCompletion(water, today, value = Fixed.of(3), at = t2)
+
+        val replaced = before.replaceDay(water, today, total = Fixed.of(4), note = " Fixed ", at = t3)
+
+        assertEquals(mapOf(yesterday to Fixed.of(7), today to Fixed.of(4)), water.dailyTotals(replaced))
+        assertEquals(listOf(null, t3, t3, null), replaced.map { it.deletedAt })
+        assertEquals("Fixed", replaced.last().note)
+        assertEquals(replaced.take(3), replaced.replaceDay(water, today, Fixed.ZERO, at = t3).take(3))
+        assertEquals(setOf(yesterday), water.dailyTotals(replaced.replaceDay(water, today, Fixed.ZERO, at = t3)).keys)
+    }
+
+    @Test
     fun rejectsRecordingTogglingOrUndoingArchivedAndDeletedHabits() {
         val archived = Habit(name = "Archived").archive(t1)
         val deleted = Habit(name = "Deleted").delete(t1)

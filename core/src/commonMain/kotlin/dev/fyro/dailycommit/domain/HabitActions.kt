@@ -51,17 +51,45 @@ fun List<HabitCompletion>.toggleBooleanCompletion(
 
     val hasActiveForDate = any { it.habitId == habit.id && it.date == date && it.deletedAt == null }
     return if (hasActiveForDate) {
-        map { completion ->
-            if (completion.habitId == habit.id && completion.date == date && completion.deletedAt == null) {
-                completion.copy(deletedAt = at, updatedAt = at)
-            } else {
-                completion
-            }
-        }
+        clearDay(habit, date, at)
     } else {
         recordCompletion(habit = habit, date = date, value = Fixed.ONE, at = at)
     }
 }
+
+/**
+ * Replaces all active entries on the given date with a single one, or with none when [total] is zero.
+ * The replaced entries are soft-deleted.
+ */
+fun List<HabitCompletion>.replaceDay(
+    habit: Habit,
+    date: LocalDate,
+    total: Fixed,
+    note: String? = null,
+    at: Instant = Clock.System.now(),
+): List<HabitCompletion> {
+    require(habit.isActive) { "Cannot change the entries of an archived or deleted habit." }
+    require(total >= Fixed.ZERO) { "The total of a day must not be negative." }
+    val cleared = clearDay(habit, date, at)
+    return if (total == Fixed.ZERO) {
+        cleared
+    } else {
+        cleared.recordCompletion(habit = habit, date = date, value = total, note = note, at = at)
+    }
+}
+
+private fun List<HabitCompletion>.clearDay(
+    habit: Habit,
+    date: LocalDate,
+    at: Instant,
+): List<HabitCompletion> =
+    map { completion ->
+        if (completion.habitId == habit.id && completion.date == date && completion.deletedAt == null) {
+            completion.copy(deletedAt = at, updatedAt = at)
+        } else {
+            completion
+        }
+    }
 
 /**
  * Soft-deletes the most recent active completion for a habit on the given date.

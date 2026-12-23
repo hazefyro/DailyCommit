@@ -79,6 +79,18 @@ interface HabitRepository {
         at: Instant = Clock.System.now(),
     ): Boolean
 
+    /**
+     * Replaces all entries of [habitId] on [date] with a single one in one operation. The replaced entries are
+     * soft-deleted. A [total] of zero clears the day, which also drops the [note].
+     */
+    suspend fun replaceDay(
+        habitId: Uuid,
+        date: LocalDate,
+        total: Fixed,
+        note: String? = null,
+        at: Instant = Clock.System.now(),
+    )
+
     /** Returns everything, including archived and soft-deleted records. */
     suspend fun exportData(): HabitData
 

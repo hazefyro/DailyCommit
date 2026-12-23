@@ -11,6 +11,7 @@ import dev.fyro.dailycommit.domain.dailyTotals
 import dev.fyro.dailycommit.domain.dayState
 import dev.fyro.dailycommit.domain.firstTrackedDate
 import dev.fyro.dailycommit.domain.isGoalMet
+import dev.fyro.dailycommit.domain.withoutUnfairMiss
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
@@ -168,13 +169,10 @@ class TodayViewModel(
         }
     }
 
-    fun openCommitDialog(
+    private fun openCommitDialog(
         habit: Habit,
-        date: LocalDate = currentDate.value,
+        date: LocalDate,
     ) {
-        refreshDate()
-        val today = currentDate.value
-        if (date > today) return
         localState.update {
             it.copy(
                 commitSelection =
@@ -311,14 +309,18 @@ internal fun buildTodayHabitItem(
     timeZone: TimeZone,
 ): TodayHabitItem {
     val todayTotal = habit.dailyTotals(completions)[today] ?: Fixed.ZERO
+    val trackedSince = habit.firstTrackedDate(completions, timeZone)
     return TodayHabitItem(
         habit = habit,
         completions = completions,
         todayTotal = todayTotal,
         isCompletedToday = habit.isGoalMet(todayTotal),
         streak = habit.calculateStreak(completions, today),
-        weekDays = weekDatesFor(today).map { date -> habit.dayState(date, completions, today) },
-        trackedSince = habit.firstTrackedDate(completions, timeZone),
+        weekDays =
+            weekDatesFor(today).map { date ->
+                habit.dayState(date, completions, today).withoutUnfairMiss(trackedSince)
+            },
+        trackedSince = trackedSince,
         completedThisWeek = habit.completedDaysInWeek(today, completions),
         completedThisMonth = habit.completedDaysInMonth(today.year, today.month, completions),
     )

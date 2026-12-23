@@ -5,6 +5,7 @@ import androidx.room3.withWriteTransaction
 import dev.fyro.dailycommit.backup.HabitData
 import dev.fyro.dailycommit.backup.changesFrom
 import dev.fyro.dailycommit.domain.recordCompletion
+import dev.fyro.dailycommit.domain.replaceDay
 import dev.fyro.dailycommit.domain.toggleBooleanCompletion
 import dev.fyro.dailycommit.domain.undoLatestCompletion
 import dev.fyro.dailycommit.model.Fixed
@@ -97,6 +98,18 @@ internal class RoomHabitRepository(
             .updateDay(habitId, date) { habit ->
                 undoLatestCompletion(habit = habit, date = date, at = at)
             }.isNotEmpty()
+
+    override suspend fun replaceDay(
+        habitId: Uuid,
+        date: LocalDate,
+        total: Fixed,
+        note: String?,
+        at: Instant,
+    ) {
+        database.updateDay(habitId, date) { habit ->
+            replaceDay(habit = habit, date = date, total = total, note = note, at = at)
+        }
+    }
 
     override suspend fun exportData(): HabitData = database.withReadTransaction { dao.findAll() }
 

@@ -77,7 +77,7 @@ fun TodayScreen(
     onCreateHabit: (Habit) -> Unit,
     onQuickAction: (Habit) -> Unit,
     onOpenDetails: (Habit) -> Unit,
-    onOpenCommitDialog: (Habit, LocalDate) -> Unit,
+    onOpenDay: (Habit, LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     onDismissError: () -> Unit = {},
     /** Shows a message with undo while it is not null. */
@@ -165,7 +165,7 @@ fun TodayScreen(
                         isWide = isWide,
                         onQuickAction = onQuickAction,
                         onOpenDetails = onOpenDetails,
-                        onOpenCommitDialog = onOpenCommitDialog,
+                        onOpenDay = onOpenDay,
                         restoredHabitId = restoredHabitId,
                         onShowRestored = { restoredHabitId = null },
                         modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -479,7 +479,7 @@ private fun TodayHabitsList(
     isWide: Boolean,
     onQuickAction: (Habit) -> Unit,
     onOpenDetails: (Habit) -> Unit,
-    onOpenCommitDialog: (Habit, LocalDate) -> Unit,
+    onOpenDay: (Habit, LocalDate) -> Unit,
     restoredHabitId: Uuid?,
     onShowRestored: () -> Unit,
     modifier: Modifier = Modifier,
@@ -570,7 +570,7 @@ private fun TodayHabitsList(
                         item = item,
                         onQuickAction = { onQuickAction(item.habit) },
                         onOpenDetails = { onOpenDetails(item.habit) },
-                        onOpenDay = { date -> onOpenCommitDialog(item.habit, date) },
+                        onOpenDay = { date -> onOpenDay(item.habit, date) },
                     )
                 }
             }

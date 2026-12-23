@@ -67,6 +67,13 @@ fun Habit.firstTrackedDate(
     return minOf(createdOn, firstEntry)
 }
 
+/**
+ * Turns a missed day into a rest day when it could not have been missed: today can still be done, and nothing
+ * was expected before [trackedSince].
+ */
+fun HabitDayState.withoutUnfairMiss(trackedSince: LocalDate): HabitDayState =
+    if (status == DayStatus.MISSED && (isToday || date < trackedSince)) copy(status = DayStatus.REST) else this
+
 private fun Habit.buildDayState(
     date: LocalDate,
     total: Fixed,

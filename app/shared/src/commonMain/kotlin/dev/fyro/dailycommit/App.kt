@@ -28,6 +28,8 @@ import dev.fyro.dailycommit.components.CommitEntryDialog
 import dev.fyro.dailycommit.details.HabitDetailsScreen
 import dev.fyro.dailycommit.details.HabitDetailsViewModel
 import dev.fyro.dailycommit.domain.dailySummary
+import dev.fyro.dailycommit.entry.DayEntrySheet
+import dev.fyro.dailycommit.entry.DayEntryViewModel
 import dev.fyro.dailycommit.form.HabitEditorViewModel
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
@@ -93,6 +95,10 @@ fun App(
         rememberViewModel(hasViewModelStore, activeRepository) { scope ->
             HabitEditorViewModel(repository = activeRepository, scope = scope)
         }
+    val dayEntryViewModel =
+        rememberViewModel(hasViewModelStore, activeRepository) { scope ->
+            DayEntryViewModel(repository = activeRepository, scope = scope)
+        }
     val settingsViewModel =
         rememberViewModel(hasViewModelStore, activeRepository) { scope ->
             SettingsViewModel(repository = activeRepository, store = activeSettingsStore, scope = scope)
@@ -104,6 +110,7 @@ fun App(
     val todayState by todayViewModel.uiState.collectUiState(hasViewModelStore)
     val detailsState by detailsViewModel.uiState.collectUiState(hasViewModelStore)
     val editorState by editorViewModel.uiState.collectUiState(hasViewModelStore)
+    val dayEntryState by dayEntryViewModel.uiState.collectUiState(hasViewModelStore)
     val settingsState by settingsViewModel.uiState.collectUiState(hasViewModelStore)
     val backupState by backupViewModel.uiState.collectUiState(hasViewModelStore)
 
@@ -182,7 +189,7 @@ fun App(
                             editorViewModel.dismissArchived()
                             detailsViewModel.open(habit.id)
                         },
-                        onOpenCommitDialog = todayViewModel::openCommitDialog,
+                        onOpenDay = { habit, date -> dayEntryViewModel.open(habit.id, date) },
                         onDismissError = todayViewModel::dismissError,
                         archivedHabitId = editorState.archivedHabitId,
                         onUndoArchive = editorViewModel::undoArchive,
@@ -199,13 +206,21 @@ fun App(
                     onBack = detailsViewModel::close,
                     onShowPreviousMonth = detailsViewModel::showPreviousMonth,
                     onShowNextMonth = detailsViewModel::showNextMonth,
-                    onOpenDay = { date -> todayViewModel.openCommitDialog(openDetails.habit, date) },
+                    onOpenDay = { date -> dayEntryViewModel.open(openDetails.habit.id, date) },
                     isEditing = editorState.editedHabitId == openDetails.habit.id,
                     onEdit = { editorViewModel.edit(openDetails.habit.id) },
                     onCancelEdit = editorViewModel::cancel,
                     onSaveChanges = editorViewModel::save,
                     onArchive = editorViewModel::archive,
                     onDelete = editorViewModel::delete,
+                )
+            }
+
+            dayEntryState?.let { entry ->
+                DayEntrySheet(
+                    entry = entry,
+                    onDismiss = dayEntryViewModel::dismiss,
+                    onSave = dayEntryViewModel::save,
                 )
             }
 
@@ -278,7 +293,7 @@ private fun AppTodayPreview() {
             onCreateHabit = {},
             onQuickAction = {},
             onOpenDetails = {},
-            onOpenCommitDialog = { _, _ -> },
+            onOpenDay = { _, _ -> },
         )
     }
 }
