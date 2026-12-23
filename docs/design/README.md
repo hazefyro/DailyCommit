@@ -66,10 +66,13 @@ Use logical dimensions for spacing and sizes. In Compose, use `dp` for geometry 
 | Week and Compact cards | 16 padding, 17 radius, 10 gap | 24 padding, 20 radius, 12 gap |
 | Buttons | 44 high, 48 for the main form action | Same |
 | Day entry | Bottom sheet | Popover beside the calendar |
+| Habit form | Bottom sheet with a separate step for the icon and color | Same, centered |
 
 Use a 1-unit border to separate cards from the canvas. For contribution grids, start with 12-unit cells, 3-unit gaps and a 3-unit radius. Keep all seven weekday rows aligned when changing the number of visible weeks.
 
 Selecting a card opens habit details. Keep the quick action separate from the card tap target. Put **Edit** in the details header. Selecting a past day or today opens that day's entry. **Cancel** discards the draft, **Save changes** updates the selected day, and returning to Today preserves the selected layout.
+
+In the habit form, show an error right below its field and keep the focused field above the keyboard. The icon and color change only after **Done**.
 
 ### Icons and copy
 
