@@ -158,6 +158,24 @@ object DailyCommitIcons {
         )
     }
 
+    val Upload: ImageVector by lazy {
+        lucideIcon(
+            "upload",
+            "M12 3v12",
+            "m17 8-5-5-5 5",
+            "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",
+        )
+    }
+
+    val Download: ImageVector by lazy {
+        lucideIcon(
+            "download",
+            "M12 15V3",
+            "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",
+            "m7 10 5 5 5-5",
+        )
+    }
+
     val Info: ImageVector by lazy {
         lucideIcon(
             "info",

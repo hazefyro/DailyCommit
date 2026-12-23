@@ -1,5 +1,6 @@
 package dev.fyro.dailycommit.repository
 
+import dev.fyro.dailycommit.backup.HabitData
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitColor
@@ -231,6 +232,83 @@ abstract class HabitRepositoryContract {
             assertEquals(11, results.count { it })
             assertEquals(1, repository.observeCompletions().first().size)
         }
+
+    @Test
+    fun exportedDataIsIdenticalAfterImportIntoEmptyRepository() =
+        runTest {
+            val source = repositoryWith(meditate, water, Habit(name = "Old", createdAt = t3))
+            source.recordCompletion(water.id, yesterday, value = Fixed.parse("2.5"), note = "Morning", at = t2)
+            source.toggleBooleanCompletion(meditate.id, today, at = t1)
+            source.toggleBooleanCompletion(meditate.id, today, at = t2)
+            source.archiveHabit(water.id, at = t3)
+            source.deleteHabit(
+                source
+                    .observeHabits()
+                    .first()
+                    .last()
+                    .id,
+                at = t3,
+            )
+            val exported = source.exportData()
+            assertEquals(3, exported.habits.size)
+            assertEquals(2, exported.completions.size)
+
+            val target = createEmptyRepository()
+            target.importData(exported)
+            assertSameRecords(exported, target.exportData())
+
+            target.importData(exported)
+            assertSameRecords(exported, target.exportData())
+        }
+
+    @Test
+    fun importKeepsTheLaterVersionOfEveryRecord() =
+        runTest {
+            val repository = repositoryWith(meditate, water.edit(name = "Water here", at = t3))
+            val entry = repository.recordCompletion(water.id, today, at = t1)
+            val deletedEntry = entry.copy(updatedAt = t2, deletedAt = t2)
+            val added = Habit(name = "Read", createdAt = t2)
+
+            repository.importData(
+                HabitData(
+                    habits = listOf(meditate.archive(t2), water.edit(name = "Water there", at = t2), added),
+                    completions = listOf(deletedEntry),
+                ),
+            )
+
+            assertSameRecords(
+                HabitData(
+                    habits = listOf(meditate.archive(t2), water.edit(name = "Water here", at = t3), added),
+                    completions = listOf(deletedEntry),
+                ),
+                repository.exportData(),
+            )
+        }
+
+    @Test
+    fun importKeepsEntriesWhoseHabitIsMissing() =
+        runTest {
+            val repository = repositoryWith(meditate)
+            val orphan = HabitCompletion(habitId = water.id, date = today, createdAt = t1)
+
+            repository.importData(HabitData(completions = listOf(orphan)))
+            assertEquals(listOf(orphan), repository.observeCompletions().first())
+
+            repository.importData(HabitData(habits = listOf(water)))
+            assertEquals(setOf(water.id to today), repository.completedDays())
+            assertEquals(water, repository.getHabit(water.id))
+        }
+
+    private fun assertSameRecords(
+        expected: HabitData,
+        actual: HabitData,
+    ) {
+        assertEquals(expected.habits.sortedBy(Habit::id), actual.habits.sortedBy(Habit::id))
+        assertEquals(
+            expected.completions.sortedBy(HabitCompletion::id),
+            actual.completions.sortedBy(HabitCompletion::id),
+        )
+    }
 
     private suspend fun HabitRepository.completedDays(): Set<Pair<Uuid, LocalDate>> =
         observeCompletions()
