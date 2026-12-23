@@ -47,6 +47,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -134,7 +137,9 @@ fun TodayScreen(
                 TodayHeader(
                     today = uiState.today,
                     summary = uiState.summary,
-                    showAddAction = !uiState.isLoading && !uiState.isEmpty,
+                    layoutMode = uiState.layoutMode,
+                    onSelectLayoutMode = onSelectLayoutMode,
+                    showHabitActions = !uiState.isLoading && !uiState.isEmpty,
                     isDarkTheme = isDarkTheme,
                     onToggleTheme = onToggleTheme,
                     onOpenCreateDialog = onOpenCreateDialog,
@@ -149,14 +154,13 @@ fun TodayScreen(
                         TodayEmptyState(onCreateFirstHabit = onOpenCreateDialog)
                     }
                 } else if (!uiState.isLoading) {
-                    TodayLayoutSwitcher(
-                        selectedMode = uiState.layoutMode,
-                        onSelectMode = onSelectLayoutMode,
-                        modifier =
-                            Modifier
-                                .padding(bottom = 16.dp)
-                                .then(if (isWide) Modifier.widthIn(max = 360.dp) else Modifier.fillMaxWidth()),
-                    )
+                    if (isWide) {
+                        TodayLayoutSwitcher(
+                            selectedMode = uiState.layoutMode,
+                            onSelectMode = onSelectLayoutMode,
+                            modifier = Modifier.padding(bottom = 16.dp).widthIn(max = 360.dp),
+                        )
+                    }
 
                     TodayHabitsList(
                         uiState = uiState,
@@ -201,7 +205,9 @@ fun TodayScreen(
 private fun TodayHeader(
     today: LocalDate,
     summary: DailySummary,
-    showAddAction: Boolean,
+    layoutMode: TodayLayoutMode,
+    onSelectLayoutMode: (TodayLayoutMode) -> Unit,
+    showHabitActions: Boolean,
     isDarkTheme: Boolean,
     onToggleTheme: () -> Unit,
     onOpenCreateDialog: () -> Unit,
@@ -245,26 +251,48 @@ private fun TodayHeader(
                 )
             }
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (isWide && summary.totalCount > 0) {
-                    DailySummaryBar(
-                        summary = summary,
-                        modifier = Modifier.width(160.dp).padding(end = 6.dp),
+            Box {
+                val layoutMenuState = remember { LayoutMenuState() }
+                val showLayoutMenu = !isWide && showHabitActions
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (isWide && summary.totalCount > 0) {
+                        DailySummaryBar(
+                            summary = summary,
+                            modifier = Modifier.width(160.dp).padding(end = 6.dp),
+                        )
+                    }
+
+                    if (showLayoutMenu) {
+                        HeaderIconButton(
+                            icon = layoutMode.icon,
+                            label = "Layout: ${layoutMode.label}",
+                            onClick = layoutMenuState::open,
+                        )
+                    }
+
+                    HeaderIconButton(
+                        icon = if (isDarkTheme) DailyCommitIcons.Sun else DailyCommitIcons.Moon,
+                        label = if (isDarkTheme) "Switch to light theme" else "Switch to dark theme",
+                        onClick = onToggleTheme,
                     )
+
+                    if (showHabitActions) {
+                        AddHabitAction(
+                            wide = isWide,
+                            onClick = onOpenCreateDialog,
+                        )
+                    }
                 }
 
-                ThemeToggleButton(
-                    isDarkTheme = isDarkTheme,
-                    onToggleTheme = onToggleTheme,
-                )
-
-                if (showAddAction) {
-                    AddHabitAction(
-                        wide = isWide,
-                        onClick = onOpenCreateDialog,
+                if (showLayoutMenu) {
+                    TodayLayoutMenu(
+                        selectedMode = layoutMode,
+                        onSelectMode = onSelectLayoutMode,
+                        state = layoutMenuState,
                     )
                 }
             }
@@ -327,26 +355,28 @@ private fun DailySummaryBar(
 }
 
 @Composable
-private fun ThemeToggleButton(
-    isDarkTheme: Boolean,
-    onToggleTheme: () -> Unit,
+private fun HeaderIconButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    shape: Shape = CircleShape,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
 ) {
-    val icon = if (isDarkTheme) DailyCommitIcons.Sun else DailyCommitIcons.Moon
-    val label = if (isDarkTheme) "Switch to light theme" else "Switch to dark theme"
-
     IconButton(
-        onClick = onToggleTheme,
+        onClick = onClick,
+        shape = shape,
         colors =
             IconButtonDefaults.iconButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurface,
+                containerColor = containerColor,
+                contentColor = contentColor,
             ),
-        modifier = Modifier.size(DailyCommitTokens.Layout.controlHeight).clip(CircleShape),
+        modifier = Modifier.size(DailyCommitTokens.Layout.controlHeight),
     ) {
         Icon(
             imageVector = icon,
             contentDescription = label,
-            modifier = Modifier.size(DailyCommitTokens.IconSize.action),
+            modifier = Modifier.size(DailyCommitTokens.IconSize.headerAction),
         )
     }
 }
@@ -380,21 +410,14 @@ private fun AddHabitAction(
             )
         }
     } else {
-        IconButton(
+        HeaderIconButton(
+            icon = DailyCommitIcons.Plus,
+            label = "New habit",
             onClick = onClick,
-            colors =
-                IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-            modifier = Modifier.size(DailyCommitTokens.Layout.controlHeight).clip(CircleShape),
-        ) {
-            Icon(
-                imageVector = DailyCommitIcons.Plus,
-                contentDescription = "New habit",
-                modifier = Modifier.size(DailyCommitTokens.IconSize.action),
-            )
-        }
+            shape = RoundedCornerShape(DailyCommitTokens.Radius.headerAction),
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+        )
     }
 }
 
@@ -451,7 +474,7 @@ private fun TodayLayoutSwitcher(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = layoutModeLabel(mode),
+                    text = mode.label,
                     style = DailyCommitTheme.typography.action,
                     color = textColor,
                     maxLines = 1,
@@ -603,11 +626,4 @@ internal fun habitListIndex(
         TodayLayoutMode.WEEK -> if (position == 0) 0 else position + 1
 
         TodayLayoutMode.COMPACT -> position
-    }
-
-private fun layoutModeLabel(mode: TodayLayoutMode): String =
-    when (mode) {
-        TodayLayoutMode.CARDS -> "Cards"
-        TodayLayoutMode.WEEK -> "Week"
-        TodayLayoutMode.COMPACT -> "Compact"
     }

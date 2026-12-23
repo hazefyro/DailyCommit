@@ -30,6 +30,8 @@ object DailyCommitTokens {
 
     object Radius {
         val control = 12.dp
+        val headerAction = 14.dp
+        val menu = 18.dp
         val card = 17.dp
         val cardWide = 20.dp
         val sheet = 26.dp
@@ -37,6 +39,7 @@ object DailyCommitTokens {
 
     object IconSize {
         val action = 18.dp
+        val headerAction = 22.dp
         val habit = 22.dp
     }
 
