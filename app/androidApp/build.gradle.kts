@@ -5,6 +5,52 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
+val appVersionCode =
+    providers
+        .gradleProperty("app.versionCode")
+        .map(String::toInt)
+        .get()
+val appVersionName =
+    providers
+        .gradleProperty("app.versionName")
+        .get()
+        .trim()
+
+require(appVersionCode > 0) {
+    "app.versionCode must be a positive integer, got $appVersionCode"
+}
+require(appVersionName.isNotEmpty()) {
+    "app.versionName must not be empty"
+}
+
+val signingEnvVars =
+    mapOf(
+        "ANDROID_KEYSTORE_PATH" to providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull?.trim(),
+        "ANDROID_KEYSTORE_PASSWORD" to providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").orNull,
+        "ANDROID_KEY_ALIAS" to providers.environmentVariable("ANDROID_KEY_ALIAS").orNull?.trim(),
+        "ANDROID_KEY_PASSWORD" to providers.environmentVariable("ANDROID_KEY_PASSWORD").orNull,
+    )
+val presentSigningVars = signingEnvVars.filterValues { !it.isNullOrEmpty() }
+val missingSigningVars = signingEnvVars.filterValues { it.isNullOrEmpty() }.keys
+
+if (presentSigningVars.isNotEmpty() && missingSigningVars.isNotEmpty()) {
+    error(
+        "Incomplete Android release signing configuration. Missing environment variable(s): " +
+            missingSigningVars.joinToString(", "),
+    )
+}
+
+val releaseKeystoreFile =
+    if (missingSigningVars.isEmpty()) {
+        rootDir.resolve(signingEnvVars.getValue("ANDROID_KEYSTORE_PATH")!!).also { keystore ->
+            require(keystore.isFile) {
+                "ANDROID_KEYSTORE_PATH does not point to an existing file: ${keystore.path}"
+            }
+        }
+    } else {
+        null
+    }
+
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_11
@@ -46,8 +92,18 @@ android {
             libs.versions.android.targetSdk
                 .get()
                 .toInt()
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
+    }
+    signingConfigs {
+        if (releaseKeystoreFile != null) {
+            create("release") {
+                storeFile = releaseKeystoreFile
+                storePassword = signingEnvVars.getValue("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = signingEnvVars.getValue("ANDROID_KEY_ALIAS")
+                keyPassword = signingEnvVars.getValue("ANDROID_KEY_PASSWORD")
+            }
+        }
     }
     packaging {
         resources {
@@ -61,6 +117,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            signingConfigs.findByName("release")?.let { signingConfig = it }
         }
     }
     compileOptions {

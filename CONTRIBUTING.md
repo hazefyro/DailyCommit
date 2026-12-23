@@ -46,6 +46,10 @@ Planned work is tracked in [GitHub Issues](https://github.com/hazefyro/DailyComm
 
 Room writes the schema of each database version to `data/schemas`. Commit these files and never edit them by hand. After a version has been released, any change to an entity needs a higher `version` in `DailyCommitDatabase` and a migration, so that people keep their data.
 
+## Releasing
+
+See [docs/releasing.md](./docs/releasing.md) for signing setup, version bumping, and cutting Android releases from Git tags.
+
 ## Reporting Bugs and Requesting Features
 
 Please use the provided GitHub [Issue Templates](.github/ISSUE_TEMPLATE) so reports include affected platforms, reproduction steps, and context.
