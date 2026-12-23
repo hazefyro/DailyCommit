@@ -71,8 +71,7 @@ private const val WIDE_CARD_COLUMNS = 2
 @Composable
 fun TodayScreen(
     uiState: TodayUiState,
-    isDarkTheme: Boolean,
-    onToggleTheme: () -> Unit,
+    onOpenSettings: () -> Unit,
     onSelectLayoutMode: (TodayLayoutMode) -> Unit,
     onOpenCreateDialog: () -> Unit,
     onDismissCreateDialog: () -> Unit,
@@ -140,8 +139,7 @@ fun TodayScreen(
                     layoutMode = uiState.layoutMode,
                     onSelectLayoutMode = onSelectLayoutMode,
                     showHabitActions = !uiState.isLoading && !uiState.isEmpty,
-                    isDarkTheme = isDarkTheme,
-                    onToggleTheme = onToggleTheme,
+                    onOpenSettings = onOpenSettings,
                     onOpenCreateDialog = onOpenCreateDialog,
                     modifier = Modifier.padding(top = if (isWide) 28.dp else 16.dp, bottom = 16.dp),
                 )
@@ -208,8 +206,7 @@ private fun TodayHeader(
     layoutMode: TodayLayoutMode,
     onSelectLayoutMode: (TodayLayoutMode) -> Unit,
     showHabitActions: Boolean,
-    isDarkTheme: Boolean,
-    onToggleTheme: () -> Unit,
+    onOpenSettings: () -> Unit,
     onOpenCreateDialog: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -275,9 +272,9 @@ private fun TodayHeader(
                     }
 
                     HeaderIconButton(
-                        icon = if (isDarkTheme) DailyCommitIcons.Sun else DailyCommitIcons.Moon,
-                        label = if (isDarkTheme) "Switch to light theme" else "Switch to dark theme",
-                        onClick = onToggleTheme,
+                        icon = DailyCommitIcons.Settings,
+                        label = "Settings",
+                        onClick = onOpenSettings,
                     )
 
                     if (showHabitActions) {

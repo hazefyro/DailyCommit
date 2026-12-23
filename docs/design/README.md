@@ -74,9 +74,15 @@ Use a 1-unit border to separate cards from the canvas. Keep the three quick acti
 
 ### Today header
 
-On phones the header holds three 44-unit buttons with 10-unit gaps and 22-unit icons. The layout and theme buttons are round. **New habit** has a 14-unit radius and the primary color.
+On phones the header holds three 44-unit buttons with 10-unit gaps and 22-unit icons. The layout and settings buttons are round. **New habit** has a 14-unit radius and the primary color.
 
-The icon of the layout button shows the current layout. It opens a menu 8 units below, aligned with the right edge of the header, that marks the current layout with a raised background and a check. Choosing a layout closes the menu. Tapping outside or going back closes it without a change. Hide the button while loading and when there are no habits.
+The icon of the layout button shows the current layout. It opens a menu 8 units below, aligned with the right edge of the header, that marks the current layout with a raised background and a check. Choosing a layout closes the menu. Tapping outside or going back closes it without a change. Hide the button while loading and when there are no habits. The settings button is always there, also on wide windows.
+
+### Settings
+
+Settings stay up to 640 wide on every window. The back button names the page that opens next. Group rows that belong together on one card, 52 units high, with a 20-unit icon and a chevron when the row opens a page.
+
+**Theme** offers **System**, **True Black** and **White**, and applies right away. The app remembers the theme and the Today layout. **Archived habits** lists the most recently archived habit first, with the date it was archived. **Restore** works right away and **Delete** asks first.
 
 ### Contribution grid
 
@@ -112,7 +118,7 @@ Habit details stay up to 640 wide on every window. Their stats and calendar foll
 
 Today and days before the habit started are never shown as missed.
 
-In the habit form, show an error right below its field and keep the focused field above the keyboard. The icon and color change only after **Done**. For an existing habit the form hides the type and adds **Archive habit** and **Delete habit**. Archiving offers **Undo** on Today. Deleting asks first, because the history disappears too.
+In the habit form, show an error right below its field and keep the focused field above the keyboard. The icon and color change only after **Done**. For an existing habit the form hides the type and adds **Archive habit** and **Delete habit**. Archiving offers **Undo** on Today. Deleting asks first, because the history disappears too. Every delete uses the same dialog, which names the habit and has the Coral accent on its main button.
 
 ### Icons and copy
 
@@ -136,4 +142,4 @@ See the [empty dashboard](./empty-state.png), [habit editor](./edit-habit.png), 
 
 ## Asset sources
 
-The font files come from [Vercel's Geist repository](https://github.com/vercel/geist-font/tree/d07fbc10040381664adb11ca590ba9402ee1914c/fonts) under the [SIL Open Font License](./fonts/OFL.txt). The mockups use [Lucide](https://lucide.dev/icons/) under the [Lucide and Feather licenses](./LUCIDE-LICENSE.txt).
+The font files come from [Vercel's Geist repository](https://github.com/vercel/geist-font/tree/d07fbc10040381664adb11ca590ba9402ee1914c/fonts) under the [SIL Open Font License](./fonts/OFL.txt). The mockups use [Lucide](https://lucide.dev/icons/) under the [Lucide and Feather licenses](./LUCIDE-LICENSE.txt). Settings show these texts from copies in `app/shared/src/commonMain/composeResources/files/licenses/`. Update the copies together with the originals.

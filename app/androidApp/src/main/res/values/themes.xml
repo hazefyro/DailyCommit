@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.DailyCommit" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+
+    <!-- Splash screens for a theme chosen in settings. -->
+    <style name="Theme.DailyCommit.TrueBlack">
+        <item name="android:windowBackground">@color/true_black</item>
+    </style>
+
+    <style name="Theme.DailyCommit.White">
+        <item name="android:windowBackground">@color/white</item>
+    </style>
+</resources>

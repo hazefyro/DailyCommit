@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -28,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -36,8 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -45,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.fyro.dailycommit.DailyCommitTheme
 import dev.fyro.dailycommit.DailyCommitTokens
+import dev.fyro.dailycommit.components.BackButton
 import dev.fyro.dailycommit.components.DailyCommitIcons
 import dev.fyro.dailycommit.components.HabitIconBadge
 import dev.fyro.dailycommit.components.toAccentColor
@@ -96,7 +93,7 @@ fun HabitDetailsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    BackToTodayButton(onClick = onBack)
+                    BackButton(destination = "Today", onClick = onBack)
                     EditButton(onClick = onEdit)
                 }
 
@@ -130,7 +127,12 @@ fun HabitDetailsScreen(
             onDismiss = onCancelEdit,
             onSubmit = onSaveChanges,
             initialDraft = remember(habit.id) { HabitDraft.of(habit) },
-            existingHabitActions = ExistingHabitActions(onArchive = onArchive, onDelete = onDelete),
+            existingHabitActions =
+                ExistingHabitActions(
+                    habitName = habit.name,
+                    onArchive = onArchive,
+                    onDelete = onDelete,
+                ),
         )
     }
 }
@@ -155,37 +157,6 @@ private fun EditButton(onClick: () -> Unit) {
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(text = "Edit", style = DailyCommitTheme.typography.actionWide)
-    }
-}
-
-@Composable
-private fun BackToTodayButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    TextButton(
-        onClick = onClick,
-        shape = RoundedCornerShape(DailyCommitTokens.Radius.control),
-        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-        // Lines the arrow up with the content below while the touch target stays wider.
-        modifier =
-            modifier
-                .offset(x = (-12).dp)
-                .heightIn(min = DailyCommitTokens.Layout.controlHeight)
-                .semantics { contentDescription = "Back to Today" },
-    ) {
-        Icon(
-            imageVector = DailyCommitIcons.ArrowLeft,
-            contentDescription = null,
-            modifier = Modifier.size(DailyCommitTokens.IconSize.action),
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = "Today",
-            style = DailyCommitTheme.typography.actionWide,
-            modifier = Modifier.clearAndSetSemantics {},
-        )
     }
 }
 

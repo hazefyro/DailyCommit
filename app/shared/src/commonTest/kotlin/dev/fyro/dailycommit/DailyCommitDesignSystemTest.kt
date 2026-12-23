@@ -54,14 +54,15 @@ class DailyCommitDesignSystemTest {
                 DailyCommitIcons.ArrowLeft,
                 DailyCommitIcons.Archive,
                 DailyCommitIcons.Trash,
-                DailyCommitIcons.Sun,
-                DailyCommitIcons.Moon,
                 DailyCommitIcons.Flame,
                 DailyCommitIcons.Trophy,
                 DailyCommitIcons.CalendarCheck,
                 DailyCommitIcons.GalleryVertical,
                 DailyCommitIcons.Calendar,
                 DailyCommitIcons.Rows3,
+                DailyCommitIcons.Settings,
+                DailyCommitIcons.Info,
+                DailyCommitIcons.FileText,
                 DailyCommitIcons.Edit,
             )
 
