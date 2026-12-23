@@ -25,17 +25,22 @@ read_property() {
     if [[ "$line" =~ ^[[:space:]]*(#.*|!.*)?$ ]]; then
       continue
     fi
-    if [[ "$line" == *=* ]]; then
-      raw_key="${line%%=*}"
-      raw_val="${line#*=}"
-      raw_key="${raw_key#"${raw_key%%[![:space:]]*}"}"
-      raw_key="${raw_key%"${raw_key##*[![:space:]]}"}"
-      if [[ "$raw_key" == "$key" ]]; then
-        raw_val="${raw_val#"${raw_val%%[![:space:]]*}"}"
-        raw_val="${raw_val%"${raw_val##*[![:space:]]}"}"
-        value="$raw_val"
-        count=$((count + 1))
-      fi
+    if [[ "$line" =~ ^[[:space:]]*([^[:space:]=:]+)[[:space:]]*[=:][[:space:]]*(.*)$ ]]; then
+      raw_key="${BASH_REMATCH[1]}"
+      raw_val="${BASH_REMATCH[2]}"
+    elif [[ "$line" =~ ^[[:space:]]*([^[:space:]=:]+)[[:space:]]+(.*)$ ]]; then
+      raw_key="${BASH_REMATCH[1]}"
+      raw_val="${BASH_REMATCH[2]}"
+    elif [[ "$line" =~ ^[[:space:]]*([^[:space:]=:]+)[[:space:]]*$ ]]; then
+      raw_key="${BASH_REMATCH[1]}"
+      raw_val=""
+    else
+      continue
+    fi
+    if [[ "$raw_key" == "$key" ]]; then
+      raw_val="${raw_val%"${raw_val##*[![:space:]]}"}"
+      value="$raw_val"
+      count=$((count + 1))
     fi
   done < "$props_file"
 

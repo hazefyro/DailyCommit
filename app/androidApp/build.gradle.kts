@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.io.File
 
 plugins {
     alias(libs.plugins.androidApplication)
@@ -32,23 +33,39 @@ val signingEnvVars =
     )
 val presentSigningVars = signingEnvVars.filterValues { !it.isNullOrEmpty() }
 val missingSigningVars = signingEnvVars.filterValues { it.isNullOrEmpty() }.keys
-
-if (presentSigningVars.isNotEmpty() && missingSigningVars.isNotEmpty()) {
-    error(
-        "Incomplete Android release signing configuration. Missing environment variable(s): " +
-            missingSigningVars.joinToString(", "),
-    )
-}
-
+val hasCompleteSigningConfig = missingSigningVars.isEmpty()
 val releaseKeystoreFile =
-    if (missingSigningVars.isEmpty()) {
-        rootDir.resolve(signingEnvVars.getValue("ANDROID_KEYSTORE_PATH")!!).also { keystore ->
-            require(keystore.isFile) {
-                "ANDROID_KEYSTORE_PATH does not point to an existing file: ${keystore.path}"
-            }
-        }
+    if (hasCompleteSigningConfig) {
+        rootDir.resolve(signingEnvVars.getValue("ANDROID_KEYSTORE_PATH")!!)
     } else {
         null
+    }
+
+val validateReleaseSigningConfig =
+    tasks.register("validateReleaseSigningConfig") {
+        val hasPartialConfig = presentSigningVars.isNotEmpty() && missingSigningVars.isNotEmpty()
+        val missingNames = missingSigningVars.joinToString(", ")
+        val keystorePath = releaseKeystoreFile?.path
+
+        doLast {
+            if (hasPartialConfig) {
+                throw GradleException(
+                    "Incomplete Android release signing configuration. Missing environment variable(s): $missingNames",
+                )
+            }
+            if (keystorePath != null && !File(keystorePath).isFile) {
+                throw GradleException(
+                    "ANDROID_KEYSTORE_PATH does not point to an existing file: $keystorePath",
+                )
+            }
+        }
+    }
+
+tasks
+    .matching {
+        it.name in setOf("assembleRelease", "packageRelease", "bundleRelease", "validateSigningRelease")
+    }.configureEach {
+        dependsOn(validateReleaseSigningConfig)
     }
 
 kotlin {
