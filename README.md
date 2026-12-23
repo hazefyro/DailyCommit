@@ -7,9 +7,15 @@ Track your habits like GitHub commits. DailyCommit is a habit tracker for Androi
 and web: set daily goals, log progress and see your streaks on a GitHub-style contribution grid,
 so every day you show up adds another green square.
 
+## Download
+
+Get the Android app from the [latest release](https://github.com/hazefyro/DailyCommit/releases/latest):
+download the `.apk` file and open it on a phone with Android 7.0 or newer. To update, install a newer
+version over it. Your data stays on the phone.
+
 > [!NOTE]
-> DailyCommit is in early development. The Android app keeps your data on the device. The other
-> apps still lose it when they close, and there is no sync yet.
+> Uninstalling the app deletes your data. Export it in Settings first. The iOS, desktop and web apps
+> have no release yet and lose their data when they close. There is no sync yet.
 
 ![DailyCommit design preview showing the Desktop app in White and the Android app in True Black](./docs/design/desktop-android.png)
 
