@@ -9,6 +9,7 @@ import dev.fyro.dailycommit.model.HabitColor
 import dev.fyro.dailycommit.model.HabitFrequency
 import dev.fyro.dailycommit.model.HabitIcon
 import dev.fyro.dailycommit.model.HabitType
+import kotlin.time.Instant
 
 enum class FrequencyChoice {
     DAILY,
@@ -82,6 +83,25 @@ data class HabitDraft(
             frequency = frequency,
             icon = icon,
             color = color,
+        )
+    }
+
+    /** Changes [habit] to match a valid draft. The type of a habit never changes. */
+    fun applyTo(
+        habit: Habit,
+        at: Instant,
+    ): Habit {
+        require(isValid) { "HabitDraft must be valid." }
+        require(type == habit.type) { "The type of a habit cannot change." }
+        return habit.edit(
+            name = name,
+            description = description,
+            targetValue = if (hasTarget) requireNotNull(parsedTarget) else habit.targetValue,
+            unit = unit,
+            frequency = frequency,
+            icon = icon,
+            color = color,
+            at = at,
         )
     }
 

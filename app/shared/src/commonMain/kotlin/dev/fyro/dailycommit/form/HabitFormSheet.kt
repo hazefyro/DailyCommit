@@ -68,6 +68,7 @@ import kotlinx.coroutines.launch
  * Form for a new or an existing habit.
  *
  * @param onSubmit receives the draft only when it is valid.
+ * @param existingHabitActions null for a new habit. The type can be chosen only for a new habit.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,6 +78,7 @@ fun HabitFormSheet(
     onDismiss: () -> Unit,
     onSubmit: (HabitDraft) -> Unit,
     initialDraft: HabitDraft = HabitDraft(),
+    existingHabitActions: ExistingHabitActions? = null,
 ) {
     // Kept outside the sheet, so that both survive a rotation.
     val formState = rememberHabitFormState(initialDraft)
@@ -121,6 +123,7 @@ fun HabitFormSheet(
                     scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
                 },
                 onSubmit = { onSubmit(formState.draft) },
+                existingHabitActions = existingHabitActions,
             )
         }
     }
@@ -134,6 +137,7 @@ internal fun HabitFormStep(
     onPickAppearance: () -> Unit,
     onClose: () -> Unit,
     onSubmit: () -> Unit,
+    existingHabitActions: ExistingHabitActions? = null,
 ) {
     val draft = state.draft
     var showErrors by rememberSaveable { mutableStateOf(false) }
@@ -172,13 +176,15 @@ internal fun HabitFormStep(
             )
         }
 
-        FormSection(label = "Type") {
-            SegmentedChoice(
-                options = HabitType.entries,
-                selected = draft.type,
-                label = ::habitTypeLabel,
-                onSelect = { state.draft = draft.withType(it) },
-            )
+        if (existingHabitActions == null) {
+            FormSection(label = "Type") {
+                SegmentedChoice(
+                    options = HabitType.entries,
+                    selected = draft.type,
+                    label = ::habitTypeLabel,
+                    onSelect = { state.draft = draft.withType(it) },
+                )
+            }
         }
 
         if (draft.hasTarget) {
@@ -190,6 +196,10 @@ internal fun HabitFormStep(
         }
 
         FrequencyFields(draft = draft, onDraftChange = { state.draft = it })
+
+        if (existingHabitActions != null) {
+            ExistingHabitSection(actions = existingHabitActions)
+        }
 
         SheetPrimaryButton(
             label = submitLabel,
