@@ -36,6 +36,17 @@ fun Habit.completedDaysInMonth(
 ): Int = completedDates(completions).count { it.year == year && it.month == month }
 
 /**
+ * Number of days in the Monday to Sunday week of [date] on which the habit's daily target was met.
+ */
+fun Habit.completedDaysInWeek(
+    date: LocalDate,
+    completions: List<HabitCompletion>,
+): Int {
+    val week = date.startOfWeek()
+    return completedDates(completions).count { it.startOfWeek() == week }
+}
+
+/**
  * Counts consecutive days for daily habits and consecutive weeks for weekly ones.
  * The running day or week does not break the streak before it ends.
  *

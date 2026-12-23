@@ -45,13 +45,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.fyro.dailycommit.DailyCommitTheme
 import dev.fyro.dailycommit.DailyCommitTokens
-import dev.fyro.dailycommit.components.CommitEntryDialog
 import dev.fyro.dailycommit.components.CreateHabitDialog
 import dev.fyro.dailycommit.components.DailyCommitIcons
 import dev.fyro.dailycommit.components.HabitCard
 import dev.fyro.dailycommit.components.toAccentColor
 import dev.fyro.dailycommit.domain.DailySummary
-import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitColor
 import kotlinx.datetime.LocalDate
@@ -69,10 +67,8 @@ fun TodayScreen(
     onDismissCreateDialog: () -> Unit,
     onCreateHabit: (Habit) -> Unit,
     onQuickAction: (Habit) -> Unit,
+    onOpenDetails: (Habit) -> Unit,
     onOpenCommitDialog: (Habit, LocalDate) -> Unit,
-    onDismissCommitDialog: () -> Unit,
-    onCommitEntry: (Habit, LocalDate, Fixed, String?) -> Unit,
-    onUndoLatestEntry: (Habit, LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     onDismissError: () -> Unit = {},
 ) {
@@ -134,6 +130,7 @@ fun TodayScreen(
                         itemGap = itemGap,
                         isWide = isWide,
                         onQuickAction = onQuickAction,
+                        onOpenDetails = onOpenDetails,
                         onOpenCommitDialog = onOpenCommitDialog,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                     )
@@ -151,23 +148,6 @@ fun TodayScreen(
         CreateHabitDialog(
             onDismiss = onDismissCreateDialog,
             onCreate = onCreateHabit,
-        )
-    }
-
-    val commitTarget = uiState.commitDialogTarget
-    if (commitTarget != null) {
-        CommitEntryDialog(
-            habit = commitTarget.habit,
-            date = commitTarget.date,
-            currentTotal = commitTarget.currentTotal,
-            errorMessage = commitTarget.errorMessage,
-            onDismiss = onDismissCommitDialog,
-            onConfirm = { value, note ->
-                onCommitEntry(commitTarget.habit, commitTarget.date, value, note)
-            },
-            onUndoLatest = {
-                onUndoLatestEntry(commitTarget.habit, commitTarget.date)
-            },
         )
     }
 }
@@ -442,6 +422,7 @@ private fun TodayHabitsList(
     itemGap: androidx.compose.ui.unit.Dp,
     isWide: Boolean,
     onQuickAction: (Habit) -> Unit,
+    onOpenDetails: (Habit) -> Unit,
     onOpenCommitDialog: (Habit, LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -468,7 +449,7 @@ private fun TodayHabitsList(
                                     completions = item.completions,
                                     today = uiState.today,
                                     onCommitToday = { onQuickAction(item.habit) },
-                                    onOpenCommitDialog = { onOpenCommitDialog(item.habit, uiState.today) },
+                                    onOpenDetails = { onOpenDetails(item.habit) },
                                     weeks = WIDE_HEATMAP_WEEKS,
                                     commitButtonLabel =
                                         formatQuickActionLabel(
@@ -494,7 +475,7 @@ private fun TodayHabitsList(
                             completions = item.completions,
                             today = uiState.today,
                             onCommitToday = { onQuickAction(item.habit) },
-                            onOpenCommitDialog = { onOpenCommitDialog(item.habit, uiState.today) },
+                            onOpenDetails = { onOpenDetails(item.habit) },
                             weeks = PHONE_HEATMAP_WEEKS,
                             commitButtonLabel =
                                 formatQuickActionLabel(
@@ -521,8 +502,8 @@ private fun TodayHabitsList(
                 ) { item ->
                     WeekHabitCard(
                         item = item,
-                        today = uiState.today,
                         onQuickAction = { onQuickAction(item.habit) },
+                        onOpenDetails = { onOpenDetails(item.habit) },
                         onOpenDay = { date -> onOpenCommitDialog(item.habit, date) },
                     )
                 }
@@ -536,7 +517,7 @@ private fun TodayHabitsList(
                     CompactHabitRow(
                         item = item,
                         onQuickAction = { onQuickAction(item.habit) },
-                        onOpenCommitDialog = { onOpenCommitDialog(item.habit, uiState.today) },
+                        onOpenDetails = { onOpenDetails(item.habit) },
                     )
                 }
             }
