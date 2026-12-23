@@ -59,6 +59,9 @@ class DailyCommitDesignSystemTest {
                 DailyCommitIcons.Flame,
                 DailyCommitIcons.Trophy,
                 DailyCommitIcons.CalendarCheck,
+                DailyCommitIcons.GalleryVertical,
+                DailyCommitIcons.Calendar,
+                DailyCommitIcons.Rows3,
                 DailyCommitIcons.Edit,
             )
 
@@ -90,6 +93,10 @@ class DailyCommitDesignSystemTest {
         assertEquals(42.sp, scale.pageTitleWide.fontSize)
         assertEquals(48.sp, scale.pageTitleWide.lineHeight)
         assertEquals((-1.9).sp, scale.pageTitleWide.letterSpacing)
+
+        assertEquals(FontWeight.Medium, scale.option.fontWeight)
+        assertEquals(15.sp, scale.option.fontSize)
+        assertEquals(21.sp, scale.option.lineHeight)
 
         assertEquals(FontFamily.Monospace, scale.date.fontFamily)
         assertEquals(13.sp, scale.date.fontSize)

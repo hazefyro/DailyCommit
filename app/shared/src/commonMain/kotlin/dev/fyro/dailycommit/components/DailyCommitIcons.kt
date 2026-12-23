@@ -132,6 +132,34 @@ object DailyCommitIcons {
         )
     }
 
+    val GalleryVertical: ImageVector by lazy {
+        lucideIcon(
+            "gallery-vertical",
+            "M3 2h18",
+            "M5 6h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z",
+            "M3 22h18",
+        )
+    }
+
+    val Calendar: ImageVector by lazy {
+        lucideIcon(
+            "calendar",
+            "M8 2v4",
+            "M16 2v4",
+            "M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z",
+            "M3 10h18",
+        )
+    }
+
+    val Rows3: ImageVector by lazy {
+        lucideIcon(
+            "rows-3",
+            "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
+            "M21 9H3",
+            "M21 15H3",
+        )
+    }
+
     val Edit: ImageVector
         get() = HabitIcon.PENCIL.toImageVector()
 

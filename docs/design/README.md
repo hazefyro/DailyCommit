@@ -64,12 +64,19 @@ Use logical dimensions for spacing and sizes. In Compose, use `dp` for geometry 
 | --- | --- | --- |
 | Page | Start with 16 inset | Center content up to 1064 wide |
 | Contribution cards | 16 padding, 20 radius, 16 gap | 24 padding, 20 radius, 20 gap |
+| Layout choice | Header button with a menu | Cards / Week / Compact bar |
 | Week and Compact cards | 16 padding, 17 radius, 10 gap | 24 padding, 20 radius, 12 gap |
 | Buttons | 44 high, 48 for the main form action | Same |
 | Day entry | Bottom sheet | Popover beside the calendar |
 | Habit form | Bottom sheet with a separate step for the icon and color | Same, centered |
 
 Use a 1-unit border to separate cards from the canvas. Keep the three quick action labels aligned with a minimum button width of 82.
+
+### Today header
+
+On phones the header holds three 44-unit buttons with 10-unit gaps and 22-unit icons. The layout and theme buttons are round. **New habit** has a 14-unit radius and the primary color.
+
+The icon of the layout button shows the current layout. It opens a menu 8 units below, aligned with the right edge of the header, that marks the current layout with a raised background and a check. Choosing a layout closes the menu. Tapping outside or going back closes it without a change. Hide the button while loading and when there are no habits.
 
 ### Contribution grid
 
