@@ -1,6 +1,6 @@
 # Contributing to DailyCommit
 
-Thank you for your interest in contributing to DailyCommit.
+Thank you for your interest in contributing to DailyCommit. Please review our [Code of Conduct](./CODE_OF_CONDUCT.md) before participating.
 
 ## Prerequisites
 
@@ -27,7 +27,7 @@ For interface changes, follow the [DailyCommit UI guide](./docs/design/README.md
 
 ## Development Workflow
 
-Planned work is tracked in [GitHub Issues](https://github.com/hazefyro/DailyCommit/issues). Coding agents must also follow [AGENTS.md](./AGENTS.md).
+Planned work and the roadmap are tracked in [GitHub Issues](https://github.com/hazefyro/DailyCommit/issues).
 
 1. Fork the repository and create a new branch from `main`.
 2. Make focused, self-contained changes (one feature or fix per pull request).

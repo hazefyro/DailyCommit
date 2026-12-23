@@ -11,6 +11,8 @@ so every day you show up adds another green square.
 > DailyCommit is in early development. The Android app keeps your data on the device. The other
 > apps still lose it when they close, and there is no sync yet.
 
+![DailyCommit design preview showing the Desktop app in White and the Android app in True Black](./docs/design/desktop-android.png)
+
 ## Features
 
 - **Three kinds of habits:** yes/no ("Meditate"), count ("Drink 8 glasses of water")
@@ -65,7 +67,9 @@ The plain Gradle commands are below.
 
 Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these commands and options:
 
-- Android app: `./gradlew :app:androidApp:assembleDebug`
+- Android app:
+  - Build debug APK: `./gradlew :app:androidApp:assembleDebug`
+  - Install on a connected device or emulator: `./gradlew :app:androidApp:installDebug`
 - Desktop app:
   - Hot reload: `./gradlew :app:desktopApp:hotRun --auto`
   - Standard run: `./gradlew :app:desktopApp:run`
@@ -73,19 +77,28 @@ Use the run configurations provided by the run widget in your IDE's toolbar. You
 - Web app:
   - Wasm target (faster, modern browsers): `./gradlew :app:webApp:wasmJsBrowserDevelopmentRun`
   - JS target (slower, supports older browsers): `./gradlew :app:webApp:jsBrowserDevelopmentRun`
-- iOS app: open the [/app/iosApp](./app/iosApp) directory in Xcode and run it from there.
+- iOS app: open the [`app/iosApp`](./app/iosApp) directory in Xcode and run it from there.
 
 ### Running tests
 
 Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
 
-- Android tests: `./gradlew :app:shared:testAndroidHostTest`
-- Desktop tests: `./gradlew :app:shared:jvmTest`
+- Core, data and shared JVM tests: `./gradlew :core:jvmTest :data:jvmTest :app:shared:jvmTest`
+- Android host tests: `./gradlew :core:testAndroidHostTest :app:shared:testAndroidHostTest`
 - Server tests: `./gradlew :server:test`
 - Web tests:
   - Wasm target: `./gradlew :app:shared:wasmJsTest`
   - JS target: `./gradlew :app:shared:jsTest`
-- iOS tests: `./gradlew :app:shared:iosSimulatorArm64Test`
+- iOS Simulator tests (macOS): `./gradlew :data:iosSimulatorArm64Test :app:shared:iosSimulatorArm64Test`
+
+## Roadmap & Contributing
+
+Planned work and open milestones are tracked in [GitHub Issues](https://github.com/hazefyro/DailyCommit/issues)
+(current milestone: [Android offline v0.1](https://github.com/hazefyro/DailyCommit/issues/11)).
+
+Contributions are welcome. Read [CONTRIBUTING.md](./CONTRIBUTING.md) for setup, coding standards,
+and pull request guidelines, and review our [Code of Conduct](./CODE_OF_CONDUCT.md). To report a
+security vulnerability, see [SECURITY.md](./SECURITY.md).
 
 ## License
 
