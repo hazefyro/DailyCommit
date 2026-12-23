@@ -24,8 +24,14 @@ internal fun weekDatesFor(today: LocalDate): List<LocalDate> {
     return List(DAYS_IN_WEEK) { offset -> monday.plus(offset, DateTimeUnit.DAY) }
 }
 
-internal fun formatTodayDate(date: LocalDate): String =
-    "${fullWeekdayLabel(date.dayOfWeek)}, ${fullMonthLabel(date.month)} ${date.day}"
+/** Adds the year when [date] is not in the year of [today]. */
+internal fun formatTodayDate(
+    date: LocalDate,
+    today: LocalDate = date,
+): String {
+    val day = "${fullWeekdayLabel(date.dayOfWeek)}, ${fullMonthLabel(date.month)} ${date.day}"
+    return if (date.year == today.year) day else "$day, ${date.year}"
+}
 
 internal fun shortWeekdayLabel(dayOfWeek: DayOfWeek): String =
     when (dayOfWeek) {

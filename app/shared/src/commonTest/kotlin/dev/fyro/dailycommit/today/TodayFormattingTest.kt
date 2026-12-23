@@ -71,6 +71,12 @@ class TodayFormattingTest {
         assertEquals(LocalDate(2026, 12, 3), item(habit, 3).trackedSince)
     }
 
+    @Test
+    fun dayOfAnotherYearShowsTheYear() {
+        assertEquals("Sunday, December 20", formatTodayDate(LocalDate(2026, 12, 20), today))
+        assertEquals("Saturday, December 20, 2025", formatTodayDate(LocalDate(2025, 12, 20), today))
+    }
+
     private fun TodayHabitItem.cardTexts() = habitCardStats(this).map { "${it.value} ${it.label}" }
 
     private fun item(

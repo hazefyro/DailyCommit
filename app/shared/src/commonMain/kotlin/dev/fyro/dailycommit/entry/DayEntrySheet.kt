@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,6 +39,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
@@ -73,6 +75,7 @@ import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitType
 import dev.fyro.dailycommit.today.formatTodayDate
+import kotlinx.datetime.LocalDate
 
 private val STEP_BUTTON_SIZE = 48.dp
 private val STEP_BUTTON_RADIUS = 14.dp
@@ -83,21 +86,33 @@ private val DONE_SWITCH_HEIGHT = 50.dp
 @Composable
 fun DayEntrySheet(
     entry: DayEntryUiState,
+    today: LocalDate,
     onDismiss: () -> Unit,
     onSave: (total: Fixed, note: String) -> Unit,
 ) {
-    // Kept outside the sheet, so that both survive a rotation.
-    val amount = rememberTextFieldState(entry.total.toString())
-    val note = rememberTextFieldState(entry.note)
+    // Two quick taps can open another day in the same sheet, which must not keep the draft of the first one.
+    key(entry.habit.id, entry.date) {
+        // Kept outside the sheet, so that both survive a rotation.
+        val amount = rememberTextFieldState(entry.total.toString())
+        val note = rememberTextFieldState(entry.note)
 
-    FormSheet(onDismiss = onDismiss) { close ->
-        DayEntryForm(entry = entry, amount = amount, note = note, onClose = close, onSave = onSave)
+        FormSheet(onDismiss = onDismiss) { close ->
+            DayEntryForm(
+                entry = entry,
+                title = formatTodayDate(entry.date, today),
+                amount = amount,
+                note = note,
+                onClose = close,
+                onSave = onSave,
+            )
+        }
     }
 }
 
 @Composable
 private fun DayEntryForm(
     entry: DayEntryUiState,
+    title: String,
     amount: TextFieldState,
     note: TextFieldState,
     onClose: () -> Unit,
@@ -111,7 +126,7 @@ private fun DayEntryForm(
     val amountFocus = remember { FocusRequester() }
 
     SheetStep(
-        title = formatTodayDate(entry.date),
+        title = title,
         closeLabel = "Close",
         onClose = onClose,
         titleStyle = DailyCommitTheme.typography.dialogTitle,
@@ -278,9 +293,9 @@ private fun AmountRow(
     focus: FocusRequester,
 ) {
     val text = amount.text.toString()
-    // A long number must stay readable to its last digit.
-    val textStyle =
-        with(DailyCommitTheme.typography) { if (text.length > LONG_AMOUNT_LENGTH) stat else this.amount }
+    // A long number must stay readable to its last digit, also with larger text.
+    val isLong = text.length * LocalDensity.current.fontScale > LONG_AMOUNT_LENGTH
+    val textStyle = if (isLong) DailyCommitTheme.typography.stat else DailyCommitTheme.typography.amount
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),

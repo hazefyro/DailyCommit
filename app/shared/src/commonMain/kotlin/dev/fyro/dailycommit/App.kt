@@ -219,6 +219,7 @@ fun App(
             dayEntryState?.let { entry ->
                 DayEntrySheet(
                     entry = entry,
+                    today = todayState.today,
                     onDismiss = dayEntryViewModel::dismiss,
                     onSave = dayEntryViewModel::save,
                 )
