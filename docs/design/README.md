@@ -70,7 +70,17 @@ Use logical dimensions for spacing and sizes. In Compose, use `dp` for geometry 
 
 Use a 1-unit border to separate cards from the canvas. For contribution grids, start with 12-unit cells, 3-unit gaps and a 3-unit radius. Keep all seven weekday rows aligned when changing the number of visible weeks.
 
-Selecting a card opens habit details. Keep the quick action separate from the card tap target. Put **Edit** in the details header. Selecting a past day or today opens that day's entry. **Cancel** discards the draft, **Save changes** updates the selected day, and returning to Today preserves the selected layout.
+Selecting a card opens habit details. Keep the quick action separate from the card tap target. Put **Edit** in the details header. Selecting a past day or today opens that day's entry. **Cancel** discards the draft, **Save changes** updates the selected day, and returning to Today preserves the selected layout and scroll position.
+
+Habit details stay up to 640 wide on every window. Their stats and calendar follow the habit's frequency:
+
+| Frequency | Stats | Days without an entry |
+| --- | --- | --- |
+| Daily | Today, streak and best in days | **Missed**, on a raised tile |
+| Weekly | Today, days done this week, streak and best in weeks | A plain number |
+| No goal | Today, times this month | A plain number |
+
+Today and days before the habit started are never shown as missed.
 
 In the habit form, show an error right below its field and keep the focused field above the keyboard. The icon and color change only after **Done**.
 

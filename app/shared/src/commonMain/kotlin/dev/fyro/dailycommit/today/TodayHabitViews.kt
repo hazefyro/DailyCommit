@@ -92,8 +92,8 @@ internal fun WeekHeaderRow(
 @Composable
 internal fun WeekHabitCard(
     item: TodayHabitItem,
-    today: LocalDate,
     onQuickAction: () -> Unit,
+    onOpenDetails: () -> Unit,
     onOpenDay: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -120,7 +120,7 @@ internal fun WeekHabitCard(
                 modifier =
                     Modifier
                         .clip(RoundedCornerShape(DailyCommitTokens.Radius.control))
-                        .clickable(role = Role.Button, onClick = { onOpenDay(today) }),
+                        .clickable(role = Role.Button, onClick = onOpenDetails),
             )
 
             Row(
@@ -145,7 +145,7 @@ internal fun WeekHabitCard(
 internal fun CompactHabitRow(
     item: TodayHabitItem,
     onQuickAction: () -> Unit,
-    onOpenCommitDialog: () -> Unit,
+    onOpenDetails: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val darkTheme = DailyCommitTheme.isDark
@@ -155,7 +155,7 @@ internal fun CompactHabitRow(
     val cardPadding = if (isWide) DailyCommitTokens.Layout.cardPaddingWide else DailyCommitTokens.Layout.cardPadding
 
     OutlinedCard(
-        onClick = onOpenCommitDialog,
+        onClick = onOpenDetails,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(cardRadius),
         border = BorderStroke(DailyCommitTokens.Layout.borderWidth, MaterialTheme.colorScheme.outlineVariant),
@@ -250,15 +250,8 @@ private fun WeekDayCell(
     val outerShape = RoundedCornerShape(10.dp)
     val innerShape = RoundedCornerShape(8.dp)
     val isInteractive = day.status != DayStatus.FUTURE
-    val statusText =
-        when (day.status) {
-            DayStatus.COMPLETE -> "completed"
-            DayStatus.PARTIAL -> "partial, ${day.total}"
-            DayStatus.MISSED -> "missed"
-            DayStatus.REST -> "no entry"
-            DayStatus.FUTURE -> "upcoming"
-        }
-    val cellDescription = "$habitName, ${shortWeekdayLabel(day.date.dayOfWeek)} ${day.date.day}, $statusText"
+    val cellDescription =
+        "$habitName, ${shortWeekdayLabel(day.date.dayOfWeek)} ${day.date.day}, ${dayStatusLabel(day)}"
 
     val todayRing =
         if (day.isToday) {
