@@ -36,18 +36,21 @@ Pods/
 # Web / Node (Compose Wasm / JS)
 node_modules/
 
-# IDE (Android Studio / IntelliJ / Rider)
+# IDE (Android Studio / IntelliJ / Rider / VS Code)
 .idea/
+.vscode/
 *.iml
 *.ipr
 *.iws
 
-# OS (macOS)
+# OS (macOS / Windows / Linux)
 .DS_Store
 .AppleDouble
 .LSOverride
 Icon
 ._*
+Thumbs.db
+Desktop.ini
 
 # Secrets / Environment
 .env

@@ -6,7 +6,7 @@ updates:
       interval: "weekly"
       day: "monday"
       time: "09:00"
-      timezone: "Europe/Warsaw"
+      timezone: "UTC"
     open-pull-requests-limit: 5
     labels:
       - "dependencies"
@@ -46,7 +46,7 @@ updates:
       interval: "weekly"
       day: "monday"
       time: "09:00"
-      timezone: "Europe/Warsaw"
+      timezone: "UTC"
     open-pull-requests-limit: 5
     labels:
       - "dependencies"
