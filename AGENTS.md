@@ -13,6 +13,7 @@ before changing the interface.
 - Keep changes focused and scoped to the request or issue (one feature or fix per pull request).
 - If you run into ambiguity or a product decision, ask before widening the scope.
 - Run `just lint` and `just test`, plus the checks for every platform you touched.
-- For interface changes, include screenshots in True Black and White.
+- For interface changes, check the affected layouts in True Black and White, and say in the pull
+  request what you checked. Screenshots are optional.
 - Link the relevant issue in the pull request description (e.g. `Closes #<number>`), and do not
   merge unless asked.

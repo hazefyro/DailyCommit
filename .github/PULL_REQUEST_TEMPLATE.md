@@ -10,4 +10,4 @@
 
 - [ ] Ran `just lint` (`./gradlew ktlintCheck detekt`)
 - [ ] Ran `just test` and tests for every affected platform
-- [ ] For UI changes: attached screenshots in True Black and White themes
+- [ ] For UI changes: checked the affected layouts in True Black and White themes
