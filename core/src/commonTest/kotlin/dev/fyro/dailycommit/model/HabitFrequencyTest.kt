@@ -62,8 +62,9 @@ class HabitFrequencyTest {
 
     @Test
     fun editChangesFrequencyOnlyWhenAsked() {
+        val createdAt = Instant.parse("2026-12-21T09:00:00Z")
         val editedAt = Instant.parse("2026-12-21T10:00:00Z")
-        val habit = Habit(name = "Gym", frequency = HabitFrequency.Weekly(3))
+        val habit = Habit(name = "Gym", frequency = HabitFrequency.Weekly(3), createdAt = createdAt)
 
         assertEquals(HabitFrequency.Weekly(3), habit.edit(name = "Workout", at = editedAt).frequency)
 

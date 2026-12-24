@@ -50,7 +50,11 @@ internal class RoomHabitRepository(
     override suspend fun getHabit(id: Uuid): Habit? =
         dao.findHabit(id.toString())?.toHabit()?.takeUnless(Habit::isDeleted)
 
-    override suspend fun saveHabit(habit: Habit) = dao.upsertHabit(habit.toEntity())
+    override suspend fun saveHabit(habit: Habit) =
+        database.withWriteTransaction {
+            val stored = dao.findHabit(habit.id.toString())?.toHabit()
+            dao.upsertHabit(habit.replacing(stored).toEntity())
+        }
 
     override suspend fun archiveHabit(
         id: Uuid,
