@@ -48,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -555,29 +556,25 @@ private fun TodayHabitsList(
             items = uiState.habits,
             key = { _, item -> item.habit.id.toString() },
         ) { index, item ->
-            val isDragging = dragState.draggingItemId == item.habit.id
-            val itemModifier =
-                (if (isDragging) Modifier else Modifier.animateItem())
-                    .dragLiftVisual(
-                        isDragging = isDragging,
-                        offsetX = 0f,
-                        offsetY = if (isDragging) dragState.draggingItemOffset else 0f,
-                        cornerRadius = cardRadius,
-                    ).longPressDragVertical(
-                        habitId = item.habit.id,
-                        enabled = canDrag,
-                        dragState = dragState,
-                    ).habitReorderKeys(
-                        index = index,
-                        totalCount = uiState.habits.size,
-                        onMoveHabit = reorderCallbacks.onMoveHabit,
-                    )
+            val habitId = item.habit.id
+            val totalCount = uiState.habits.size
+            val onMoveHabit = reorderCallbacks.onMoveHabit
+            val isDragging = dragState.draggingItemId == habitId
+            val dragLift =
+                rememberDragLift(isDragging, cardRadius) {
+                    Offset(0f, if (isDragging) dragState.draggingItemOffset else 0f)
+                }
+            // Remembered, because modifiers with new lambdas would compose every habit again after each change.
+            val reorderGestures =
+                remember(habitId, canDrag, dragState, index, totalCount, onMoveHabit) {
+                    Modifier
+                        .longPressDragVertical(habitId, enabled = canDrag, dragState = dragState)
+                        .habitReorderKeys(index, totalCount, onMoveHabit)
+                }
             val reorderActions =
-                Modifier.habitReorderActions(
-                    index = index,
-                    totalCount = uiState.habits.size,
-                    onMoveHabit = reorderCallbacks.onMoveHabit,
-                )
+                remember(index, totalCount, onMoveHabit) {
+                    Modifier.habitReorderActions(index, totalCount, onMoveHabit)
+                }
 
             TodayHabitListItem(
                 layoutMode = uiState.layoutMode,
@@ -588,7 +585,7 @@ private fun TodayHabitsList(
                 onOpenDetails = { if (!dragState.isDragging) onOpenDetails(item.habit) },
                 onOpenDay = { date -> if (!dragState.isDragging) onOpenDay(item.habit, date) },
                 reorderActions = reorderActions,
-                modifier = itemModifier,
+                modifier = (if (isDragging) Modifier else Modifier.animateItem()).then(dragLift).then(reorderGestures),
             )
         }
     }
@@ -683,27 +680,25 @@ private fun WideHabitCardsGrid(
             items = uiState.habits,
             key = { _, item -> item.habit.id.toString() },
         ) { index, item ->
-            val isDragging = dragState.draggingItemId == item.habit.id
-            val itemModifier =
-                (if (isDragging) Modifier else Modifier.animateItem())
-                    .dragLiftVisual(
-                        isDragging = isDragging,
-                        offsetX = if (isDragging) dragState.draggingItemOffsetX else 0f,
-                        offsetY = if (isDragging) dragState.draggingItemOffsetY else 0f,
-                        cornerRadius = DailyCommitTokens.Radius.cardWide,
-                    ).longPressDragGrid(
-                        habitId = item.habit.id,
-                        enabled = canDrag,
-                        dragState = dragState,
-                    ).habitReorderKeys(
-                        index = index,
-                        totalCount = uiState.habits.size,
-                        onMoveHabit = reorderCallbacks.onMoveHabit,
-                    ).habitReorderActions(
-                        index = index,
-                        totalCount = uiState.habits.size,
-                        onMoveHabit = reorderCallbacks.onMoveHabit,
-                    )
+            val habitId = item.habit.id
+            val totalCount = uiState.habits.size
+            val onMoveHabit = reorderCallbacks.onMoveHabit
+            val isDragging = dragState.draggingItemId == habitId
+            val dragLift =
+                rememberDragLift(isDragging, DailyCommitTokens.Radius.cardWide) {
+                    if (isDragging) {
+                        Offset(dragState.draggingItemOffsetX, dragState.draggingItemOffsetY)
+                    } else {
+                        Offset.Zero
+                    }
+                }
+            val reorderGestures =
+                remember(habitId, canDrag, dragState, index, totalCount, onMoveHabit) {
+                    Modifier
+                        .longPressDragGrid(habitId, enabled = canDrag, dragState = dragState)
+                        .habitReorderKeys(index, totalCount, onMoveHabit)
+                        .habitReorderActions(index, totalCount, onMoveHabit)
+                }
 
             HabitCard(
                 item = item,
@@ -717,7 +712,7 @@ private fun WideHabitCardsGrid(
                         wide = true,
                     ),
                 isDragging = isDragging,
-                modifier = itemModifier,
+                modifier = (if (isDragging) Modifier else Modifier.animateItem()).then(dragLift).then(reorderGestures),
             )
         }
     }

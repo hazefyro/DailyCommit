@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -22,13 +23,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.fyro.dailycommit.components.AnimatedScreens
-import dev.fyro.dailycommit.components.CommitEntryDialog
 import dev.fyro.dailycommit.components.rememberLast
 import dev.fyro.dailycommit.details.HabitDetailsScreen
 import dev.fyro.dailycommit.details.HabitDetailsViewModel
 import dev.fyro.dailycommit.domain.dailySummary
 import dev.fyro.dailycommit.domain.dailyTotalsByHabit
-import dev.fyro.dailycommit.entry.DayEntrySheet
 import dev.fyro.dailycommit.entry.DayEntryViewModel
 import dev.fyro.dailycommit.form.HabitEditorViewModel
 import dev.fyro.dailycommit.model.Fixed
@@ -145,12 +144,15 @@ fun App(
         rememberViewModel(hasViewModelStore, activeRepository) { scope ->
             BackupViewModel(repository = activeRepository, scope = scope)
         }
-    val todayState by todayViewModel.uiState.collectUiState(hasViewModelStore)
-    val detailsState by detailsViewModel.uiState.collectUiState(hasViewModelStore)
-    val editorState by editorViewModel.uiState.collectUiState(hasViewModelStore)
-    val dayEntryState by dayEntryViewModel.uiState.collectUiState(hasViewModelStore)
+    // Read only where they are used, so that a change does not compose the whole app again.
+    val todayState = todayViewModel.uiState.collectUiState(hasViewModelStore)
+    val detailsState = detailsViewModel.uiState.collectUiState(hasViewModelStore)
+    val editorState = editorViewModel.uiState.collectUiState(hasViewModelStore)
+    val dayEntryState = dayEntryViewModel.uiState.collectUiState(hasViewModelStore)
     val settingsState by settingsViewModel.uiState.collectUiState(hasViewModelStore)
-    val backupState by backupViewModel.uiState.collectUiState(hasViewModelStore)
+    val backupState = backupViewModel.uiState.collectUiState(hasViewModelStore)
+    val today by remember(todayState) { derivedStateOf { todayState.value.today } }
+    val detailsHabitId by remember(detailsState) { derivedStateOf { detailsState.value?.habit?.id } }
 
     // Registered here and not in settings, because the system may restart the app while a file is being picked.
     val filePicker =
@@ -183,8 +185,8 @@ fun App(
             detailsViewModel.refreshDate()
         }
         LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refreshDate() }
-        LaunchedEffect(todayState.today) {
-            delay(millisUntilNextMidnight(todayState.today))
+        LaunchedEffect(today) {
+            delay(millisUntilNextMidnight(today))
             refreshDate()
         }
     }
@@ -197,7 +199,7 @@ fun App(
             darkTheme = settingsState.theme.isDark(),
             wide = maxWidth >= WIDE_LAYOUT_BREAKPOINT,
         ) {
-            val screens = openScreens(detailsState?.habit?.id, isSettingsOpen = settingsState.page != null)
+            val screens = openScreens(detailsHabitId, isSettingsOpen = settingsState.page != null)
             val screen = screens.last()
             AnimatedScreens(
                 screen = screen,
@@ -209,7 +211,7 @@ fun App(
                     AppScreen.Today -> {
                         screenStates.SaveableStateProvider(TODAY_SCREEN_KEY) {
                             TodayScreen(
-                                uiState = todayState,
+                                uiState = todayState.value,
                                 onOpenSettings = {
                                     editorViewModel.dismissArchived()
                                     backupViewModel.dismissMessage()
@@ -234,7 +236,7 @@ fun App(
                                         onMoveHabit = todayViewModel::moveHabit,
                                     ),
                                 onDismissError = todayViewModel::dismissError,
-                                archivedHabitId = editorState.archivedHabitId,
+                                archivedHabitId = editorState.value.archivedHabitId,
                                 onUndoArchive = editorViewModel::undoArchive,
                                 onDismissArchived = editorViewModel::dismissArchived,
                                 reminderAccess = activeReminderAccess,
@@ -243,14 +245,14 @@ fun App(
                     }
 
                     is AppScreen.Details -> {
-                        rememberLast(detailsState?.takeIf { it.habit.id == shown.habitId })?.let { details ->
+                        rememberLast(detailsState.value?.takeIf { it.habit.id == shown.habitId })?.let { details ->
                             HabitDetailsScreen(
                                 uiState = details,
                                 onBack = detailsViewModel::close,
                                 onShowPreviousMonth = detailsViewModel::showPreviousMonth,
                                 onShowNextMonth = detailsViewModel::showNextMonth,
                                 onOpenDay = { date -> dayEntryViewModel.open(shown.habitId, date) },
-                                isEditing = editorState.editedHabitId == shown.habitId,
+                                isEditing = editorState.value.editedHabitId == shown.habitId,
                                 onEdit = { editorViewModel.edit(shown.habitId) },
                                 onCancelEdit = editorViewModel::cancel,
                                 onSaveChanges = editorViewModel::save,
@@ -273,35 +275,15 @@ fun App(
                                 onRestoreHabit = settingsViewModel::restore,
                                 onDeleteHabit = settingsViewModel::delete,
                                 dataActions = filePicker?.let { dataActionsOf(it, backupViewModel) },
-                                backupState = backupState,
+                                backupState = backupState.value,
                             )
                         }
                     }
                 }
             }
 
-            dayEntryState?.let { entry ->
-                DayEntrySheet(
-                    entry = entry,
-                    today = todayState.today,
-                    onDismiss = dayEntryViewModel::dismiss,
-                    onSave = dayEntryViewModel::save,
-                )
-            }
-
-            todayState.commitDialogTarget?.let { target ->
-                CommitEntryDialog(
-                    habit = target.habit,
-                    date = target.date,
-                    currentTotal = target.currentTotal,
-                    errorMessage = target.errorMessage,
-                    onDismiss = todayViewModel::dismissCommitDialog,
-                    onConfirm = { value, note ->
-                        todayViewModel.commitEntry(target.habit, target.date, value, note)
-                    },
-                    onUndoLatest = { todayViewModel.undoLatestEntry(target.habit, target.date) },
-                )
-            }
+            OpenDayEntry(dayEntryState, today, dayEntryViewModel)
+            OpenCommitDialog(todayState, todayViewModel)
         }
     }
 }
