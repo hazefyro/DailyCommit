@@ -8,6 +8,8 @@ import dev.fyro.dailycommit.model.HabitType
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.asTimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -17,8 +19,8 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 class HabitRemindersTest {
-    // UTC+1 in winter, UTC+2 in summer
-    private val warsaw = TimeZone.of("Europe/Warsaw")
+    // Browsers know no time zones by name without an extra library.
+    private val timeZone = UtcOffset(hours = 1).asTimeZone()
 
     // Wednesday
     private val today = LocalDate(2026, 12, 23)
@@ -33,13 +35,13 @@ class HabitRemindersTest {
             reminderTime = LocalTime(20, 0),
         )
 
-    private fun Habit.next(now: Instant): Instant? = listOf(this).nextReminders(now, warsaw)[id]
+    private fun Habit.next(now: Instant): Instant? = listOf(this).nextReminders(now, timeZone)[id]
 
     private fun Habit.isDue(
         now: Instant,
         plannedAt: Instant? = reminderToday,
         completions: List<HabitCompletion> = emptyList(),
-        timeZone: TimeZone = warsaw,
+        timeZone: TimeZone = this@HabitRemindersTest.timeZone,
     ): Boolean {
         val planned = if (plannedAt == null) emptyMap() else mapOf(id to plannedAt)
         return listOf(this).dueReminders(planned, completions, now, timeZone) == listOf(this)
@@ -67,17 +69,7 @@ class HabitRemindersTest {
                 Habit(name = "Deleted", reminderTime = LocalTime(8, 0)).delete(),
             )
 
-        assertEquals(mapOf(meditate.id to reminderToday), habits.nextReminders(reminderToday - 1.hours, warsaw))
-    }
-
-    @Test
-    fun keepsTheLocalTimeWhenClocksChange() {
-        val now = Instant.parse("2026-03-28T19:00:00Z")
-        assertEquals(Instant.parse("2026-03-29T18:00:00Z"), meditate.next(now))
-
-        // 02:30 does not exist on this day
-        val night = meditate.copy(reminderTime = LocalTime(2, 30))
-        assertEquals(Instant.parse("2026-03-29T01:30:00Z"), night.next(now))
+        assertEquals(mapOf(meditate.id to reminderToday), habits.nextReminders(reminderToday - 1.hours, timeZone))
     }
 
     @Test
@@ -90,7 +82,7 @@ class HabitRemindersTest {
     @Test
     fun remindsLateOnTheSameDayOnly() {
         assertTrue(meditate.isDue(reminderToday + 3.hours))
-        // Midnight in Warsaw
+        // Midnight
         assertFalse(meditate.isDue(reminderToday + 4.hours))
         assertFalse(meditate.isDue(reminderTomorrow + 1.minutes))
     }
@@ -107,7 +99,7 @@ class HabitRemindersTest {
 
         assertFalse(meditate.copy(reminderTime = LocalTime(21, 0)).isDue(now))
         assertFalse(meditate.copy(reminderTime = null).isDue(now))
-        assertFalse(meditate.isDue(now, timeZone = TimeZone.of("America/New_York")))
+        assertFalse(meditate.isDue(now, timeZone = UtcOffset(hours = -5).asTimeZone()))
     }
 
     @Test
