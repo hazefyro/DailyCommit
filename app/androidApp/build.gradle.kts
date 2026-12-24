@@ -127,10 +127,10 @@ android {
     }
     splits {
         abi {
-            // Only for releases, because one APK for everything is easier to work with.
-            isEnable = providers.gradleProperty("app.apkPerAbi").orNull.toBoolean()
+            // Releases also get a smaller APK for the processor type of almost every phone.
+            isEnable = providers.gradleProperty("app.splitApk").orNull.toBoolean()
             reset()
-            include("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+            include("arm64-v8a")
             isUniversalApk = true
         }
     }

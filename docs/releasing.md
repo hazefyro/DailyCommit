@@ -4,9 +4,9 @@ Pushing a version tag matching `v*` (such as `v0.1.0`) triggers [`.github/workfl
 
 1. Verifies that the tag matches `app.versionName` in [`gradle.properties`](../gradle.properties) (for example, `v0.1.0` matches `0.1.0`) and that `app.versionCode` is a positive integer.
 2. Runs the JVM and Android host tests (`:core`, `:data`, and `:app:shared`).
-3. Builds and signs the Android release APKs using credentials from GitHub Actions secrets: one for each processor type (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`) and one that runs on all of them.
-4. Runs [`prepare-release-apks.sh`](../.github/scripts/prepare-release-apks.sh), which verifies every signature with `apksigner`, checks that each APK has native code only for its processor type, and generates `.sha256` checksum files.
-5. Publishes a GitHub Release with `DailyCommit-<tag>.apk`, which runs everywhere, a smaller `DailyCommit-<tag>-<processor type>.apk` for each type, and their checksums. The note at the top of the release comes from [`release-notes.md`](../.github/release-notes.md).
+3. Builds and signs the Android release APKs using credentials from GitHub Actions secrets: one for `arm64-v8a`, the processor type of almost every phone, and one that runs on all types (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`).
+4. Runs [`prepare-release-apks.sh`](../.github/scripts/prepare-release-apks.sh), which verifies every signature with `apksigner`, checks that each APK has native code for exactly the right processor types, and lists the SHA-256 checksums in the summary of the workflow.
+5. Publishes a GitHub Release with `DailyCommit-<tag>.apk` for almost every phone and the bigger `DailyCommit-<tag>-universal.apk` for everything else. GitHub shows the SHA-256 checksum next to each file. The note at the top of the release comes from [`release-notes.md`](../.github/release-notes.md).
 
 ## One-time signing setup (repository owner)
 
@@ -109,22 +109,22 @@ If you copied the Base64 string to your clipboard on macOS, clear your clipboard
 
 3. **Check the workflow and release:**
    - Watch the **Release Android APK** workflow in the repository's **Actions** tab.
-   - Once it succeeds, open **Releases** and confirm that `DailyCommit-v0.1.0.apk`, the four APKs for one processor type and a `.sha256` file for each are attached.
-   - Optionally verify a downloaded APK against its checksum:
+   - Once it succeeds, open **Releases** and confirm that `DailyCommit-v0.1.0.apk` and `DailyCommit-v0.1.0-universal.apk` are attached.
+   - Optionally compare the checksum of a downloaded APK with the one that GitHub shows next to the file:
 
      ```bash
      # macOS
-     shasum -a 256 -c DailyCommit-v0.1.0.apk.sha256
+     shasum -a 256 DailyCommit-v0.1.0.apk
 
      # Linux
-     sha256sum -c DailyCommit-v0.1.0.apk.sha256
+     sha256sum DailyCommit-v0.1.0.apk
      ```
 
 ## Local release builds
 
 R8 removes unused code and shortens names in every release build, so check changes that depend on reflection or new libraries there and not only in a debug build. The rules are in [`proguard-rules.pro`](../app/androidApp/proguard-rules.pro).
 
-Without `-Papp.apkPerAbi=true` the build makes only the APK that runs on every processor type.
+Without `-Papp.splitApk=true` the build makes only the APK that runs on every processor type.
 
 ### Unsigned release APK (no secrets required)
 
