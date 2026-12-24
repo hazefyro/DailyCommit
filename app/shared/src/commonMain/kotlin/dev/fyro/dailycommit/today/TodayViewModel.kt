@@ -319,7 +319,6 @@ internal fun buildTodayHabitItem(
             weekDatesFor(today).map { date ->
                 habit.dayState(date, completions, today).withoutUnfairMiss(trackedSince)
             },
-        trackedSince = trackedSince,
         completedThisWeek = habit.completedDaysInWeek(today, completions),
         completedThisMonth = habit.completedDaysInMonth(today.year, today.month, completions),
     )

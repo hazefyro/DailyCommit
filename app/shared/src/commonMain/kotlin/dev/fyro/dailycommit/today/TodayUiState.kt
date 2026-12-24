@@ -33,8 +33,6 @@ data class TodayHabitItem(
     val isCompletedToday: Boolean,
     val streak: HabitStreak?,
     val weekDays: List<HabitDayState>,
-    /** Days before this one could not have been missed. */
-    val trackedSince: LocalDate,
     val completedThisWeek: Int,
     val completedThisMonth: Int,
 ) {
