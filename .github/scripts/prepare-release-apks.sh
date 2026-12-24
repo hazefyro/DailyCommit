@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks the signed release APKs and copies them with their checksums to a folder.
+# Checks the signed release APKs and copies them to a folder under the names they are published with.
 # Usage: prepare-release-apks.sh <tag> <output folder>
 set -euo pipefail
 
@@ -18,12 +18,11 @@ if [ -z "$apksigner" ] || [ ! -x "$apksigner" ]; then
   exit 1
 fi
 
-all_abis="arm64-v8a armeabi-v7a x86 x86_64"
 summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
 mkdir -p "$dist_dir"
 printf '## Android Release %s\n\n| APK | SHA-256 |\n| --- | --- |\n' "$tag" >> "$summary"
 
-for name in universal $all_abis; do
+for name in arm64-v8a universal; do
   apk_source="$apk_dir/androidApp-$name-release.apk"
   if [ ! -f "$apk_source" ]; then
     echo "Error: expected signed release APK at $apk_source" >&2
@@ -32,11 +31,11 @@ for name in universal $all_abis; do
   "$apksigner" verify --verbose "$apk_source"
 
   if [ "$name" = universal ]; then
-    expected_abis="$all_abis"
-    apk_name="DailyCommit-$tag.apk"
+    expected_abis="arm64-v8a armeabi-v7a x86 x86_64"
+    apk_name="DailyCommit-$tag-universal.apk"
   else
     expected_abis="$name"
-    apk_name="DailyCommit-$tag-$name.apk"
+    apk_name="DailyCommit-$tag.apk"
   fi
   abis="$(unzip -Z1 "$apk_source" 'lib/*' | cut -d/ -f2 | sort -u | xargs)"
   if [ "$abis" != "$expected_abis" ]; then
@@ -45,6 +44,5 @@ for name in universal $all_abis; do
   fi
 
   cp "$apk_source" "$dist_dir/$apk_name"
-  (cd "$dist_dir" && sha256sum "$apk_name" > "$apk_name.sha256" && sha256sum -c "$apk_name.sha256")
-  printf '| `%s` | `%s` |\n' "$apk_name" "$(cut -d' ' -f1 "$dist_dir/$apk_name.sha256")" >> "$summary"
+  printf '| `%s` | `%s` |\n' "$apk_name" "$(sha256sum "$dist_dir/$apk_name" | cut -d' ' -f1)" >> "$summary"
 done

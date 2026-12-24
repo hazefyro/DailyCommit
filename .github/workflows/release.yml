@@ -116,13 +116,13 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew :app:androidApp:assembleRelease -Papp.apkPerAbi=true --stacktrace
+        run: ./gradlew :app:androidApp:assembleRelease -Papp.splitApk=true --stacktrace
 
       - name: Remove temporary keystore
         if: always()
         run: rm -f "${RUNNER_TEMP}/android-release.keystore"
 
-      - name: Verify APKs and generate SHA-256 checksums
+      - name: Verify APKs and list SHA-256 checksums
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: bash .github/scripts/prepare-release-apks.sh "$RELEASE_TAG" "${RUNNER_TEMP}/release-assets"
