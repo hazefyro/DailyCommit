@@ -2,6 +2,7 @@ package dev.fyro.dailycommit.form
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -44,6 +51,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.fyro.dailycommit.DailyCommitTheme
@@ -58,20 +66,25 @@ import dev.fyro.dailycommit.model.HabitIconCategory
 private const val ICON_COLUMNS = 6
 private const val ICON_COLUMNS_WIDE = 8
 private const val COLOR_COLUMNS = 8
+private const val VISIBLE_ICON_ROWS = 4
 private val ICON_CELL_HEIGHT = 48.dp
+private val ICON_GRID_GAP = 8.dp
+private val ICON_GRID_HEIGHT = ICON_CELL_HEIGHT * VISIBLE_ICON_ROWS + ICON_GRID_GAP * (VISIBLE_ICON_ROWS - 1)
 
 /** Second step of the form. The draft changes only when the user confirms with Done. */
 @Composable
 internal fun HabitAppearanceStep(
     draft: HabitDraft,
     onCancel: () -> Unit,
-    onDone: (HabitIcon, HabitColor) -> Unit,
+    onDone: (icon: HabitIcon, color: HabitColor, iconChosen: Boolean) -> Unit,
 ) {
     var icon by rememberSaveable { mutableStateOf(draft.icon) }
     var color by rememberSaveable { mutableStateOf(draft.color) }
+    var iconPicked by rememberSaveable { mutableStateOf(false) }
     var category by rememberSaveable { mutableStateOf<HabitIconCategory?>(null) }
     var isSearching by rememberSaveable { mutableStateOf(false) }
     val query = rememberTextFieldState()
+    val gridState = rememberLazyGridState()
 
     val darkTheme = DailyCommitTheme.isDark
     val searchQuery = if (isSearching) query.text.toString() else null
@@ -82,6 +95,10 @@ internal fun HabitAppearanceStep(
                 else -> category?.let(HabitIcon::byCategory) ?: HabitIcon.popular()
             }
         }
+
+    LaunchedEffect(category, searchQuery) {
+        gridState.scrollToItem(0)
+    }
 
     SheetStep(title = "Icon and color", closeLabel = "Back without changes", onClose = onCancel) {
         AppearanceSummary(
@@ -115,18 +132,28 @@ internal fun HabitAppearanceStep(
         }
 
         if (icons.isEmpty()) {
-            Text(
-                text = "No icons found. Try another word, such as water or music.",
-                style = DailyCommitTheme.typography.body,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
+            Box(
+                modifier = Modifier.fillMaxWidth().height(ICON_GRID_HEIGHT),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "No icons found. Try another word, such as run, gym or water.",
+                    style = DailyCommitTheme.typography.body,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
         } else {
             IconGrid(
                 icons = icons,
                 selected = icon,
                 accentColor = color.toAccentColor(darkTheme),
-                onSelect = { icon = it },
+                gridState = gridState,
+                onSelect = {
+                    icon = it
+                    iconPicked = true
+                },
             )
         }
 
@@ -134,7 +161,7 @@ internal fun HabitAppearanceStep(
             ColorGrid(selected = color, onSelect = { color = it })
         }
 
-        SheetPrimaryButton(label = "Done", onClick = { onDone(icon, color) })
+        SheetPrimaryButton(label = "Done", onClick = { onDone(icon, color, iconPicked) })
     }
 }
 
@@ -146,11 +173,15 @@ private fun CategoryTabs(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            modifier = Modifier.weight(1f).selectableGroup(),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .horizontalScroll(rememberScrollState())
+                    .selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             (listOf(null) + HabitIconCategory.entries).forEach { category ->
@@ -158,12 +189,12 @@ private fun CategoryTabs(
                 Box(
                     modifier =
                         Modifier
-                            .weight(1f)
                             .heightIn(min = DailyCommitTokens.Layout.controlHeight)
                             .clip(FORM_CONTROL_SHAPE)
                             .background(
                                 if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                            ).selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(category) }),
+                            ).selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(category) })
+                            .padding(horizontal = 14.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -176,6 +207,7 @@ private fun CategoryTabs(
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             },
                         maxLines = 1,
+                        softWrap = false,
                     )
                 }
             }
@@ -236,29 +268,39 @@ private fun IconGrid(
     icons: List<HabitIcon>,
     selected: HabitIcon,
     accentColor: Color,
+    gridState: LazyGridState,
     onSelect: (HabitIcon) -> Unit,
 ) {
     val columns = if (DailyCommitTheme.isWide) ICON_COLUMNS_WIDE else ICON_COLUMNS
 
-    ChoiceGrid(items = icons, columns = columns) { icon, modifier ->
-        val isSelected = icon == selected
-        Box(
-            modifier =
-                modifier
-                    .height(ICON_CELL_HEIGHT)
-                    .clip(FORM_CONTROL_SHAPE)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .then(if (isSelected) Modifier.border(2.dp, accentColor, FORM_CONTROL_SHAPE) else Modifier)
-                    .semantics { contentDescription = icon.displayName }
-                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(icon) }),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon.toImageVector(),
-                contentDescription = null,
-                tint = if (isSelected) accentColor else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(DailyCommitTokens.IconSize.habit),
-            )
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(columns),
+        state = gridState,
+        modifier = Modifier.fillMaxWidth().height(ICON_GRID_HEIGHT).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(ICON_GRID_GAP),
+        verticalArrangement = Arrangement.spacedBy(ICON_GRID_GAP),
+    ) {
+        items(items = icons, key = { it.name }) { icon ->
+            val isSelected = icon == selected
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(ICON_CELL_HEIGHT)
+                        .clip(FORM_CONTROL_SHAPE)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .then(if (isSelected) Modifier.border(2.dp, accentColor, FORM_CONTROL_SHAPE) else Modifier)
+                        .semantics { contentDescription = icon.displayName }
+                        .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(icon) }),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon.toImageVector(),
+                    contentDescription = null,
+                    tint = if (isSelected) accentColor else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(DailyCommitTokens.IconSize.habit),
+                )
+            }
         }
     }
 }

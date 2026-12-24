@@ -35,12 +35,16 @@ private val WEEKDAY_LABELS = listOf(0 to "M", 2 to "W", 4 to "F", 6 to "S")
 private val WEEKDAY_LABEL_WIDTH = 26.dp
 private val LABEL_GAP = 6.dp
 
-internal const val GOAL_WEEK_ALPHA = 0.28f
+internal const val GOAL_WEEK_ALPHA_DARK = 0.28f
+internal const val GOAL_WEEK_ALPHA_LIGHT = 0.18f
+
+internal fun goalWeekAlpha(darkTheme: Boolean): Float = if (darkTheme) GOAL_WEEK_ALPHA_DARK else GOAL_WEEK_ALPHA_LIGHT
 
 private data class GridColors(
     val accent: Color,
     val empty: Color,
     val label: Color,
+    val darkTheme: Boolean,
 )
 
 /** Whole pixel cells, spread so that the first and last week touch the edges. */
@@ -80,6 +84,7 @@ internal fun ContributionGrid(
             accent = accentColor,
             empty = MaterialTheme.colorScheme.surfaceVariant,
             label = MaterialTheme.colorScheme.onSurfaceVariant,
+            darkTheme = DailyCommitTheme.isDark,
         )
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
@@ -188,7 +193,7 @@ private fun DrawScope.drawWeek(
     val cell = Size(geometry.cell, geometry.cell)
     if (week.isGoalMet) {
         drawRoundRect(
-            color = colors.accent.copy(alpha = GOAL_WEEK_ALPHA),
+            color = colors.accent.copy(alpha = goalWeekAlpha(colors.darkTheme)),
             topLeft = Offset(x, geometry.top),
             size = Size(geometry.cell, geometry.height - geometry.top),
             cornerRadius = CornerRadius(radius),
@@ -198,11 +203,16 @@ private fun DrawScope.drawWeek(
         val origin = Offset(x, geometry.y(index))
         when {
             day.date == grid.today -> {
-                drawToday(day, origin, geometry.cell, radius, colors.accent)
+                drawToday(day, origin, geometry.cell, radius, colors.accent, colors.darkTheme)
             }
 
             day.mark == HeatmapMark.ENTRY -> {
-                drawRoundRect(progressColor(day.progress, colors.accent), origin, cell, CornerRadius(radius))
+                drawRoundRect(
+                    progressColor(day.progress, colors.accent, colors.darkTheme),
+                    origin,
+                    cell,
+                    CornerRadius(radius),
+                )
             }
 
             // The tinted column is already the background of a week that met its goal
@@ -220,6 +230,7 @@ private fun DrawScope.drawToday(
     cell: Float,
     radius: Float,
     accent: Color,
+    darkTheme: Boolean,
 ) {
     val ring = 1.5.dp.toPx()
     drawOutline(accent, origin, cell, radius + 0.7.dp.toPx(), width = ring)
@@ -227,7 +238,7 @@ private fun DrawScope.drawToday(
         val inset = ring + 1.25.dp.toPx()
         val size = cell - inset * 2
         drawRoundRect(
-            color = progressColor(day.progress, accent),
+            color = progressColor(day.progress, accent, darkTheme),
             topLeft = origin + Offset(inset, inset),
             size = Size(size, size),
             cornerRadius = CornerRadius(radius / 2),
@@ -254,10 +265,11 @@ private fun DrawScope.drawOutline(
 internal fun progressColor(
     progress: Double,
     accentColor: Color,
+    darkTheme: Boolean = true,
 ): Color =
     when {
-        progress < 0.25 -> accentColor.copy(alpha = 0.72f)
-        progress < 0.50 -> accentColor.copy(alpha = 0.81f)
-        progress < 0.75 -> accentColor.copy(alpha = 0.90f)
+        progress < 0.25 -> accentColor.copy(alpha = if (darkTheme) 0.72f else 0.80f)
+        progress < 0.50 -> accentColor.copy(alpha = if (darkTheme) 0.81f else 0.87f)
+        progress < 0.75 -> accentColor.copy(alpha = if (darkTheme) 0.90f else 0.93f)
         else -> accentColor
     }

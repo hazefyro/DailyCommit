@@ -57,7 +57,7 @@ fun HabitFormSheet(
     existingHabitActions: ExistingHabitActions? = null,
 ) {
     // Kept outside the sheet, so that both survive a rotation.
-    val formState = rememberHabitFormState(initialDraft)
+    val formState = rememberHabitFormState(initialDraft, hasChosenIcon = existingHabitActions != null)
     var isPickingAppearance by rememberSaveable { mutableStateOf(false) }
 
     FormSheet(onDismiss = onDismiss, dismissOnBackPress = !isPickingAppearance) { close ->
@@ -69,8 +69,8 @@ fun HabitFormSheet(
             HabitAppearanceStep(
                 draft = formState.draft,
                 onCancel = { isPickingAppearance = false },
-                onDone = { icon, color ->
-                    formState.draft = formState.draft.copy(icon = icon, color = color)
+                onDone = { icon, color, iconChosen ->
+                    formState.chooseAppearance(icon = icon, color = color, iconChosen = iconChosen)
                     isPickingAppearance = false
                 },
             )

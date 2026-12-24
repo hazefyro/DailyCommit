@@ -7,41 +7,94 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import dev.fyro.dailycommit.model.HabitColor
+import dev.fyro.dailycommit.model.HabitIcon
 
 /** Editable state of the form. Text lives in the field states, everything else in the draft. */
 @Stable
 internal class HabitFormState(
     initialDraft: HabitDraft,
+    hasChosenIcon: Boolean = false,
 ) {
     val name = TextFieldState(initialDraft.name)
     val description = TextFieldState(initialDraft.description)
     val target = TextFieldState(initialDraft.targetText)
     val unit = TextFieldState(initialDraft.unit)
     private var choices by mutableStateOf(initialDraft)
+    var hasChosenIcon by mutableStateOf(hasChosenIcon)
+        private set
 
     var draft: HabitDraft
-        get() =
-            choices.copy(
-                name = name.text.toString(),
+        get() {
+            val currentName = name.text.toString()
+            return choices.copy(
+                name = currentName,
                 description = description.text.toString(),
                 targetText = target.text.toString(),
                 unit = unit.text.toString(),
+                icon = resolvedIcon(currentName),
             )
+        }
         set(value) {
-            choices = value
+            val currentIcon = resolvedIcon(name.text.toString())
+            if (value.icon != currentIcon) {
+                hasChosenIcon = true
+                choices = value
+            } else {
+                choices = value.copy(icon = choices.icon)
+            }
             name.update(value.name)
             description.update(value.description)
             target.update(value.targetText)
             unit.update(value.unit)
         }
 
+    /**
+     * Applies icon and color from the appearance picker.
+     *
+     * Only marks the icon as explicitly chosen when the user picked one, so changing only the color
+     * keeps live name-based icon suggestions active.
+     */
+    fun chooseAppearance(
+        icon: HabitIcon,
+        color: HabitColor,
+        iconChosen: Boolean,
+    ) {
+        if (iconChosen) {
+            hasChosenIcon = true
+            choices = choices.copy(icon = icon, color = color)
+        } else {
+            choices = choices.copy(color = color)
+        }
+    }
+
+    private fun resolvedIcon(currentName: String): HabitIcon =
+        if (hasChosenIcon) {
+            choices.icon
+        } else {
+            HabitIcon.suggestForName(currentName) ?: choices.icon
+        }
+
     companion object {
         val Saver: Saver<HabitFormState, Any> =
-            Saver(
-                save = { state -> with(HabitDraft.Saver) { save(state.draft) } },
-                restore = { saved -> HabitDraft.Saver.restore(saved)?.let(::HabitFormState) },
+            listSaver(
+                save = { state ->
+                    val rawDraft =
+                        state.choices.copy(
+                            name = state.name.text.toString(),
+                            description = state.description.text.toString(),
+                            targetText = state.target.text.toString(),
+                            unit = state.unit.text.toString(),
+                        )
+                    HabitDraft.toSavedList(rawDraft) + state.hasChosenIcon.toString()
+                },
+                restore = { values ->
+                    val draft = HabitDraft.fromSavedList(values.dropLast(1))
+                    HabitFormState(draft, hasChosenIcon = values.last().toBoolean())
+                },
             )
     }
 }
@@ -52,5 +105,10 @@ private fun TextFieldState.update(value: String) {
 }
 
 @Composable
-internal fun rememberHabitFormState(initialDraft: HabitDraft): HabitFormState =
-    rememberSaveable(saver = HabitFormState.Saver) { HabitFormState(initialDraft) }
+internal fun rememberHabitFormState(
+    initialDraft: HabitDraft,
+    hasChosenIcon: Boolean = false,
+): HabitFormState =
+    rememberSaveable(saver = HabitFormState.Saver) {
+        HabitFormState(initialDraft, hasChosenIcon = hasChosenIcon)
+    }

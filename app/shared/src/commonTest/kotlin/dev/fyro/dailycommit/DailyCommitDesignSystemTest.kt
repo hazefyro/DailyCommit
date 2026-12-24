@@ -22,10 +22,16 @@ class DailyCommitDesignSystemTest {
     @Test
     fun allHabitIconsProduceValidLucideVectors() {
         val seenNames = mutableSetOf<String>()
+        val seenDisplayNames = mutableSetOf<String>()
         for (icon in HabitIcon.entries) {
             val vector = icon.toImageVector()
             assertEquals(icon.lucideName, vector.name)
             assertTrue(seenNames.add(vector.name), "Duplicate icon name ${vector.name}")
+            assertTrue(icon.displayName.isNotBlank(), "Blank displayName for ${icon.name}")
+            assertTrue(
+                seenDisplayNames.add(icon.displayName.trim().lowercase()),
+                "Duplicate displayName ${icon.displayName}",
+            )
             assertEquals(LUCIDE_VIEWBOX_SIZE.dp, vector.defaultWidth)
             assertEquals(LUCIDE_VIEWBOX_SIZE.dp, vector.defaultHeight)
             assertEquals(LUCIDE_VIEWBOX_SIZE, vector.viewportWidth)
