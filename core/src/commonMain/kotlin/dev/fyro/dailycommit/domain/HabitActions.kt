@@ -4,6 +4,7 @@ import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.model.HabitType
+import dev.fyro.dailycommit.model.asUpdateAfter
 import kotlinx.datetime.LocalDate
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -53,7 +54,7 @@ fun List<HabitCompletion>.addOneTowardGoal(
 
 /**
  * Toggles completion state for a BOOLEAN habit on the given date.
- * If active entries exist for that date, soft-deletes them; otherwise records a new completion.
+ * If active entries exist for that date, soft-deletes them; otherwise marks the day as done.
  */
 fun List<HabitCompletion>.toggleBooleanCompletion(
     habit: Habit,
@@ -61,19 +62,15 @@ fun List<HabitCompletion>.toggleBooleanCompletion(
     at: Instant = Clock.System.now(),
 ): List<HabitCompletion> {
     require(habit.type == HabitType.BOOLEAN) { "toggleBooleanCompletion only supports BOOLEAN habits." }
-    require(habit.isActive) { "Cannot toggle an archived or deleted habit." }
-
-    val hasActiveForDate = any { it.habitId == habit.id && it.date == date && it.deletedAt == null }
-    return if (hasActiveForDate) {
-        clearDay(habit, date, at)
-    } else {
-        recordCompletion(habit = habit, date = date, value = Fixed.ONE, at = at)
-    }
+    return replaceDay(habit = habit, date = date, total = if (hasEntry(habit, date)) Fixed.ZERO else Fixed.ONE, at = at)
 }
 
 /**
  * Replaces all active entries on the given date with a single one, or with none when [total] is zero.
  * The replaced entries are soft-deleted.
+ *
+ * The result is kept under [dayCompletionId], also when the day was cleared: only then can another device see
+ * that the day was cleared later than its own correction.
  */
 fun List<HabitCompletion>.replaceDay(
     habit: Habit,
@@ -84,26 +81,23 @@ fun List<HabitCompletion>.replaceDay(
 ): List<HabitCompletion> {
     require(habit.isActive) { "Cannot change the entries of an archived or deleted habit." }
     require(total >= Fixed.ZERO) { "The total of a day must not be negative." }
-    val cleared = clearDay(habit, date, at)
-    return if (total == Fixed.ZERO) {
-        cleared
-    } else {
-        cleared.recordCompletion(habit = habit, date = date, value = total, note = note, at = at)
-    }
-}
+    val isCleared = total == Fixed.ZERO
+    if (isCleared && !hasEntry(habit, date)) return this
 
-private fun List<HabitCompletion>.clearDay(
-    habit: Habit,
-    date: LocalDate,
-    at: Instant,
-): List<HabitCompletion> =
-    map { completion ->
-        if (completion.habitId == habit.id && completion.date == date && completion.deletedAt == null) {
-            completion.copy(deletedAt = at, updatedAt = at)
-        } else {
-            completion
-        }
-    }
+    val id = dayCompletionId(habit.id, date)
+    val (previous, others) = partition { it.id == id }
+    return others.map { if (it.isEntryOf(habit, date)) it.softDelete(at) else it } +
+        HabitCompletion(
+            id = id,
+            habitId = habit.id,
+            value = if (isCleared || habit.type == HabitType.BOOLEAN) Fixed.ONE else total,
+            date = date,
+            note = note?.trim()?.ifBlank { null }.takeUnless { isCleared },
+            createdAt = at,
+            updatedAt = previous.firstOrNull()?.let { at.asUpdateAfter(it.updatedAt) } ?: at,
+            deletedAt = at.takeIf { isCleared },
+        )
+}
 
 /**
  * Soft-deletes the most recent active completion for a habit on the given date.
@@ -116,16 +110,29 @@ fun List<HabitCompletion>.undoLatestCompletion(
     require(habit.isActive) { "Cannot undo a completion for an archived or deleted habit." }
     val targetIndex =
         withIndex()
-            .filter { it.value.habitId == habit.id && it.value.date == date && it.value.deletedAt == null }
+            .filter { it.value.isEntryOf(habit, date) }
             .maxWithOrNull(compareBy<IndexedValue<HabitCompletion>> { it.value.createdAt }.thenBy { it.index })
             ?.index
             ?: return this
 
     return mapIndexed { index, completion ->
         if (index == targetIndex) {
-            completion.copy(deletedAt = at, updatedAt = at)
+            completion.softDelete(at)
         } else {
             completion
         }
     }
 }
+
+private fun List<HabitCompletion>.hasEntry(
+    habit: Habit,
+    date: LocalDate,
+): Boolean = any { it.isEntryOf(habit, date) }
+
+private fun HabitCompletion.isEntryOf(
+    habit: Habit,
+    date: LocalDate,
+): Boolean = habitId == habit.id && this.date == date && deletedAt == null
+
+private fun HabitCompletion.softDelete(at: Instant): HabitCompletion =
+    copy(deletedAt = at, updatedAt = at.asUpdateAfter(updatedAt))

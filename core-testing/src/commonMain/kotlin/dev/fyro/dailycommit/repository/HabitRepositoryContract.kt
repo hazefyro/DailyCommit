@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -22,6 +23,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -40,6 +42,7 @@ abstract class HabitRepositoryContract {
     private val water =
         Habit(name = "Water", type = HabitType.COUNT, targetValue = Fixed.of(8), unit = "glasses", createdAt = t2)
 
+    /** Every call must return a repository with its own data. */
     protected abstract fun createEmptyRepository(): HabitRepository
 
     private suspend fun repositoryWith(vararg habits: Habit): HabitRepository =
@@ -369,6 +372,69 @@ abstract class HabitRepositoryContract {
             assertEquals(setOf(water.id to today), repository.completedDays())
             assertEquals(water, repository.getHabit(water.id))
         }
+
+    @Test
+    fun savingKeepsADeletedHabitDeleted() =
+        runTest {
+            val repository = repositoryWith(meditate)
+            repository.deleteHabit(meditate.id, at = t2)
+            val deleted = repository.exportData()
+
+            repository.saveHabit(meditate.edit(name = "Meditate daily", at = t3))
+
+            assertEquals(deleted, repository.exportData())
+        }
+
+    /** The devices use few moments and days, so clocks run backwards and updates often have the same time. */
+    @Test
+    fun devicesAgreeAfterRandomOfflineChanges() =
+        runTest {
+            repeat(20) { seed ->
+                val random = Random(seed)
+                val phone = repositoryWith(meditate, water)
+                val computer = createEmptyRepository().apply { importData(phone.exportData()) }
+
+                repeat(4) {
+                    for (device in listOf(phone, computer)) repeat(6) { device.changeAnything(random) }
+                    val phoneData = phone.exportData()
+                    val computerData = computer.exportData()
+                    phone.importData(computerData)
+                    computer.importData(phoneData)
+
+                    val merged = phone.exportData()
+                    assertSameRecords(merged, computer.exportData())
+
+                    for (data in listOf(phoneData, computerData, merged)) phone.importData(data)
+                    assertSameRecords(merged, phone.exportData())
+                }
+            }
+        }
+
+    private suspend fun HabitRepository.changeAnything(random: Random) {
+        val at = t1 + random.nextInt(5).minutes
+        val day = if (random.nextBoolean()) today else yesterday
+        val habit = getHabit(if (random.nextBoolean()) meditate.id else water.id) ?: return
+        when (random.nextInt(24)) {
+            0 -> deleteHabit(habit.id, at)
+            1 -> archiveHabit(habit.id, at)
+            in 2..4 -> saveHabit(habit.edit(name = "Name ${random.nextInt(3)}", at = at))
+            else -> if (habit.isArchived) unarchiveHabit(habit.id, at) else changeDay(habit, day, at, random)
+        }
+    }
+
+    private suspend fun HabitRepository.changeDay(
+        habit: Habit,
+        day: LocalDate,
+        at: Instant,
+        random: Random,
+    ) {
+        when (random.nextInt(4)) {
+            0 -> recordCompletion(habit.id, day, at = at)
+            1 -> undoLatestCompletion(habit.id, day, at)
+            2 -> replaceDay(habit.id, day, total = Fixed.of(random.nextInt(4)), at = at)
+            else -> if (habit.type == HabitType.BOOLEAN) toggleBooleanCompletion(habit.id, day, at)
+        }
+    }
 
     private fun assertSameRecords(
         expected: HabitData,

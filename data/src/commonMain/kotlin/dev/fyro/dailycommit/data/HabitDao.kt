@@ -5,7 +5,10 @@ import androidx.room3.Query
 import androidx.room3.Upsert
 import kotlinx.coroutines.flow.Flow
 
-/** Ids are UUIDv7, so ordering by creation time and then id gives the order in which rows were added. */
+/**
+ * Ordering by creation time and then id gives the order in which rows were added, because the ids are UUIDv7.
+ * Only the id of a corrected day is calculated, but later entries of that day also have a later creation time.
+ */
 @Dao
 internal interface HabitDao {
     @Query("SELECT * FROM habits WHERE deletedAt IS NULL ORDER BY createdAt, id")

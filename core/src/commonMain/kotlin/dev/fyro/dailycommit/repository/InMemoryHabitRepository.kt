@@ -63,7 +63,7 @@ class InMemoryHabitRepository(
             val existingIndex = current.habits.indexOfFirst { it.id == habit.id }
             val updatedHabits =
                 if (existingIndex >= 0) {
-                    current.habits.toMutableList().apply { set(existingIndex, habit) }
+                    current.habits.toMutableList().apply { set(existingIndex, habit.replacing(get(existingIndex))) }
                 } else {
                     current.habits + habit
                 }

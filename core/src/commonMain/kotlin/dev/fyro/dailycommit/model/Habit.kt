@@ -49,17 +49,17 @@ data class Habit(
 
     fun archive(at: Instant = Clock.System.now()): Habit {
         if (isDeleted || isArchived) return this
-        return copy(archivedAt = at, updatedAt = at)
+        return copy(archivedAt = at, updatedAt = at.asUpdateAfter(updatedAt))
     }
 
     fun unarchive(at: Instant = Clock.System.now()): Habit {
         if (isDeleted || !isArchived) return this
-        return copy(archivedAt = null, updatedAt = at)
+        return copy(archivedAt = null, updatedAt = at.asUpdateAfter(updatedAt))
     }
 
     fun delete(at: Instant = Clock.System.now()): Habit {
         if (isDeleted) return this
-        return copy(deletedAt = at, updatedAt = at)
+        return copy(deletedAt = at, updatedAt = at.asUpdateAfter(updatedAt))
     }
 
     fun edit(
@@ -85,9 +85,20 @@ data class Habit(
             icon = icon,
             color = color,
             sortOrder = sortOrder,
-            updatedAt = at,
+            updatedAt = at.asUpdateAfter(updatedAt),
         )
     }
+
+    /**
+     * The version to store when this one is saved over [stored]. A deleted habit stays deleted, and the result is
+     * always later than [stored], which may have changed since this version was read.
+     */
+    fun replacing(stored: Habit?): Habit =
+        when {
+            stored == null -> this
+            stored.isDeleted || stored == this -> stored
+            else -> copy(updatedAt = updatedAt.asUpdateAfter(stored.updatedAt))
+        }
 }
 
 fun List<Habit>.activeHabits(): List<Habit> =
