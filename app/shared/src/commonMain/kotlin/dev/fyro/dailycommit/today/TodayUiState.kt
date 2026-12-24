@@ -3,13 +3,13 @@ package dev.fyro.dailycommit.today
 import androidx.compose.runtime.Immutable
 import dev.fyro.dailycommit.components.DAYS_IN_WEEK
 import dev.fyro.dailycommit.domain.DailySummary
+import dev.fyro.dailycommit.domain.DailyTotals
 import dev.fyro.dailycommit.domain.HabitDayState
 import dev.fyro.dailycommit.domain.HabitStreak
 import dev.fyro.dailycommit.domain.StreakUnit
 import dev.fyro.dailycommit.domain.isCountGoalMet
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
-import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.model.HabitType
 import kotlinx.datetime.LocalDate
 
@@ -30,7 +30,7 @@ data class CommitDialogTarget(
 @Immutable
 data class TodayHabitItem(
     val habit: Habit,
-    val completions: List<HabitCompletion>,
+    val totals: DailyTotals,
     val todayTotal: Fixed,
     val isCompletedToday: Boolean,
     val streak: HabitStreak?,

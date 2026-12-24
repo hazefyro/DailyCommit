@@ -4,9 +4,9 @@ Pushing a version tag matching `v*` (such as `v0.1.0`) triggers [`.github/workfl
 
 1. Verifies that the tag matches `app.versionName` in [`gradle.properties`](../gradle.properties) (for example, `v0.1.0` matches `0.1.0`) and that `app.versionCode` is a positive integer.
 2. Runs the JVM and Android host tests (`:core`, `:data`, and `:app:shared`).
-3. Builds and signs the Android release APK using credentials from GitHub Actions secrets.
-4. Verifies the APK signature with `apksigner` and generates a `.sha256` checksum file.
-5. Publishes a GitHub Release with `DailyCommit-<tag>.apk` and `DailyCommit-<tag>.apk.sha256`.
+3. Builds and signs the Android release APKs using credentials from GitHub Actions secrets: one for each processor type (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`) and one that runs on all of them.
+4. Runs [`prepare-release-apks.sh`](../.github/scripts/prepare-release-apks.sh), which verifies every signature with `apksigner`, checks that each APK has native code only for its processor type, and generates `.sha256` checksum files.
+5. Publishes a GitHub Release with `DailyCommit-<tag>.apk`, which runs everywhere, a smaller `DailyCommit-<tag>-<processor type>.apk` for each type, and their checksums. The note at the top of the release comes from [`release-notes.md`](../.github/release-notes.md).
 
 ## One-time signing setup (repository owner)
 
@@ -109,7 +109,7 @@ If you copied the Base64 string to your clipboard on macOS, clear your clipboard
 
 3. **Check the workflow and release:**
    - Watch the **Release Android APK** workflow in the repository's **Actions** tab.
-   - Once it succeeds, open **Releases** and confirm both `DailyCommit-v0.1.0.apk` and `DailyCommit-v0.1.0.apk.sha256` are attached.
+   - Once it succeeds, open **Releases** and confirm that `DailyCommit-v0.1.0.apk`, the four APKs for one processor type and a `.sha256` file for each are attached.
    - Optionally verify a downloaded APK against its checksum:
 
      ```bash
@@ -121,6 +121,10 @@ If you copied the Base64 string to your clipboard on macOS, clear your clipboard
      ```
 
 ## Local release builds
+
+R8 removes unused code and shortens names in every release build, so check changes that depend on reflection or new libraries there and not only in a debug build. The rules are in [`proguard-rules.pro`](../app/androidApp/proguard-rules.pro).
+
+Without `-Papp.apkPerAbi=true` the build makes only the APK that runs on every processor type.
 
 ### Unsigned release APK (no secrets required)
 

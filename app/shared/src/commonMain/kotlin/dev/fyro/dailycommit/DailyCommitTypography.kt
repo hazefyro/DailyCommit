@@ -112,13 +112,7 @@ fun dailyCommitTypography(
 }
 
 @Composable
-expect fun rememberGeistFontFamily(): FontFamily
-
-@Composable
-expect fun rememberGeistMonoFontFamily(): FontFamily
-
-@Composable
-internal fun rememberVariableGeistFontFamily(): FontFamily {
+internal fun rememberGeistFontFamily(): FontFamily {
     val regular = Font(Res.font.geist_variable, weight = FontWeight.Normal)
     val medium = Font(Res.font.geist_variable, weight = FontWeight.Medium)
     val semiBold = Font(Res.font.geist_variable, weight = FontWeight.SemiBold)
@@ -129,7 +123,7 @@ internal fun rememberVariableGeistFontFamily(): FontFamily {
 }
 
 @Composable
-internal fun rememberVariableGeistMonoFontFamily(): FontFamily {
+internal fun rememberGeistMonoFontFamily(): FontFamily {
     val regular = Font(Res.font.geist_mono_variable, weight = FontWeight.Normal)
     val medium = Font(Res.font.geist_mono_variable, weight = FontWeight.Medium)
     val semiBold = Font(Res.font.geist_mono_variable, weight = FontWeight.SemiBold)

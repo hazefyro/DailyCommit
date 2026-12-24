@@ -2,24 +2,26 @@ package dev.fyro.dailycommit.details
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.fyro.dailycommit.domain.DailyTotals
 import dev.fyro.dailycommit.domain.calculateStreak
 import dev.fyro.dailycommit.domain.completedDaysInMonth
 import dev.fyro.dailycommit.domain.completedDaysInWeek
-import dev.fyro.dailycommit.domain.dailyTotals
 import dev.fyro.dailycommit.domain.firstTrackedDate
 import dev.fyro.dailycommit.domain.isGoalMet
 import dev.fyro.dailycommit.domain.monthOverview
 import dev.fyro.dailycommit.domain.withoutUnfairMiss
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
-import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.repository.HabitRepository
+import dev.fyro.dailycommit.today.LocalDay
 import dev.fyro.dailycommit.today.currentSystemDate
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -30,6 +32,7 @@ import kotlinx.datetime.YearMonth
 import kotlinx.datetime.minusMonth
 import kotlinx.datetime.plusMonth
 import kotlinx.datetime.yearMonth
+import kotlin.coroutines.CoroutineContext
 import kotlin.uuid.Uuid
 
 private data class DetailsSelection(
@@ -38,17 +41,13 @@ private data class DetailsSelection(
     val month: YearMonth? = null,
 )
 
-/** Kept together, because a new time zone changes the calendar even when the date stays the same. */
-private data class LocalDay(
-    val date: LocalDate,
-    val timeZone: TimeZone,
-)
-
+/** @param calculationContext Where the history is calculated, so that it never holds up a frame. */
 class HabitDetailsViewModel(
     private val repository: HabitRepository,
     private val todayProvider: () -> LocalDate = ::currentSystemDate,
     private val timeZoneProvider: () -> TimeZone = { TimeZoneContext.System.currentTimeZone() },
     scope: CoroutineScope? = null,
+    calculationContext: CoroutineContext = Dispatchers.Default,
 ) : ViewModel() {
     private val actionScope: CoroutineScope = scope ?: viewModelScope
     private val currentDay = MutableStateFlow(readCurrentDay())
@@ -58,23 +57,23 @@ class HabitDetailsViewModel(
     val uiState: StateFlow<HabitDetailsUiState?> =
         combine(
             repository.observeHabits(),
-            repository.observeCompletions(),
+            repository.observeDailyTotals(),
             selection,
             currentDay,
-        ) { habits, completions, selected, day ->
+        ) { habits, totalsByHabit, selected, day ->
             val habit = habits.firstOrNull { it.id == selected?.habitId && it.isActive }
             if (selected == null || habit == null) {
                 null
             } else {
                 buildHabitDetailsUiState(
                     habit = habit,
-                    completions = completions.filter { it.habitId == habit.id },
+                    totals = totalsByHabit[habit.id].orEmpty(),
                     selectedMonth = selected.month,
                     today = day.date,
                     timeZone = day.timeZone,
                 )
             }
-        }.stateIn(
+        }.flowOn(calculationContext).stateIn(
             scope = actionScope,
             started = SharingStarted.Eagerly,
             initialValue = null,
@@ -121,26 +120,26 @@ class HabitDetailsViewModel(
 
 private fun buildHabitDetailsUiState(
     habit: Habit,
-    completions: List<HabitCompletion>,
+    totals: DailyTotals,
     selectedMonth: YearMonth?,
     today: LocalDate,
     timeZone: TimeZone,
 ): HabitDetailsUiState {
     val currentMonth = today.yearMonth
     val month = minOf(selectedMonth ?: currentMonth, currentMonth)
-    val todayTotal = habit.dailyTotals(completions)[today] ?: Fixed.ZERO
-    val trackedSince = habit.firstTrackedDate(completions, timeZone)
+    val todayTotal = totals[today] ?: Fixed.ZERO
+    val trackedSince = habit.firstTrackedDate(totals, timeZone)
     return HabitDetailsUiState(
         habit = habit,
         todayTotal = todayTotal,
         isCompletedToday = habit.isGoalMet(todayTotal),
-        streak = habit.calculateStreak(completions, today),
-        completedThisWeek = habit.completedDaysInWeek(today, completions),
-        completedThisMonth = habit.completedDaysInMonth(currentMonth.year, currentMonth.month, completions),
+        streak = habit.calculateStreak(totals, today),
+        completedThisWeek = habit.completedDaysInWeek(today, totals),
+        completedThisMonth = habit.completedDaysInMonth(currentMonth.year, currentMonth.month, totals),
         month = month,
         days =
             habit
-                .monthOverview(month.year, month.month, completions, today)
+                .monthOverview(month.year, month.month, totals, today)
                 .map { day -> day.withoutUnfairMiss(trackedSince) },
         canShowNextMonth = month < currentMonth,
     )

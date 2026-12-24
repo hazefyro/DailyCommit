@@ -19,7 +19,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -480,29 +480,31 @@ internal fun rememberGridDragReorderState(
     return state
 }
 
-internal fun Modifier.dragLiftVisual(
+/** Lifts the dragged habit and moves it by [offset], which is read only while drawing. */
+@Composable
+internal fun rememberDragLift(
     isDragging: Boolean,
-    offsetX: Float,
-    offsetY: Float,
     cornerRadius: Dp,
-): Modifier =
-    composed {
-        val scale by animateFloatAsState(targetValue = if (isDragging) DRAG_SCALE else 1f)
-        val elevation by animateDpAsState(targetValue = if (isDragging) DRAG_ELEVATION else 0.dp)
-        val elevationPx = with(LocalDensity.current) { elevation.toPx() }
-        val cardShape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
-        this
+    offset: () -> Offset,
+): Modifier {
+    val scale = animateFloatAsState(targetValue = if (isDragging) DRAG_SCALE else 1f)
+    val elevation = animateDpAsState(targetValue = if (isDragging) DRAG_ELEVATION else 0.dp)
+    return remember(isDragging, cornerRadius, offset, scale, elevation) {
+        val cardShape = RoundedCornerShape(cornerRadius)
+        Modifier
             .zIndex(if (isDragging) 1f else 0f)
             .graphicsLayer {
-                translationX = offsetX
-                translationY = offsetY
-                scaleX = scale
-                scaleY = scale
-                shadowElevation = elevationPx
+                val (x, y) = offset()
+                translationX = x
+                translationY = y
+                scaleX = scale.value
+                scaleY = scale.value
+                shadowElevation = elevation.value.toPx()
                 shape = cardShape
                 clip = false
             }
     }
+}
 
 internal fun Modifier.longPressDragVertical(
     habitId: Uuid,

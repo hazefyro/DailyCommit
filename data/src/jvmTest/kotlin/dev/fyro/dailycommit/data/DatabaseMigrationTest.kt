@@ -4,6 +4,7 @@ import androidx.room3.Room
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
+import dev.fyro.dailycommit.backup.HabitData
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitColor
@@ -11,6 +12,7 @@ import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.model.HabitFrequency
 import dev.fyro.dailycommit.model.HabitIcon
 import dev.fyro.dailycommit.model.HabitType
+import dev.fyro.dailycommit.repository.HabitRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
@@ -41,56 +43,82 @@ class DatabaseMigrationTest {
     @AfterTest
     fun deleteFiles() = directory.deleteRecursively()
 
+    private val createdAt = Instant.fromEpochSeconds(1_780_000_000)
+    private val habit =
+        Habit(
+            id = Uuid.parse("0193d0e4-7c2a-7b3c-8f12-3a4b5c6d7e8f"),
+            name = "Run",
+            type = HabitType.MEASURABLE,
+            targetValue = Fixed.parse("5.25"),
+            unit = "km",
+            frequency = HabitFrequency.Weekly(3),
+            description = "Before work",
+            icon = HabitIcon.FOOTPRINTS,
+            color = HabitColor.TANGERINE,
+            sortOrder = 2,
+            createdAt = createdAt,
+        )
+    private val entry =
+        HabitCompletion(
+            id = Uuid.parse("0193d0e5-1111-7222-8333-444455556666"),
+            habitId = habit.id,
+            value = Fixed.parse("3.5"),
+            date = LocalDate(2026, 12, 20),
+            note = "Rain",
+            createdAt = createdAt,
+            updatedAt = createdAt,
+        )
+    private val insertEntry =
+        "INSERT INTO completions VALUES ('${entry.id}', '${habit.id}', 350, '2026-12-20', 'Rain', " +
+            "1780000000000000000, 1780000000000000000, NULL)"
+
     @Test
     fun keepsHabitsAndEntriesFromVersionOne() {
-        val createdAt = Instant.fromEpochSeconds(1_780_000_000)
-        val habit =
-            Habit(
-                id = Uuid.parse("0193d0e4-7c2a-7b3c-8f12-3a4b5c6d7e8f"),
-                name = "Run",
-                type = HabitType.MEASURABLE,
-                targetValue = Fixed.parse("5.25"),
-                unit = "km",
-                frequency = HabitFrequency.Weekly(3),
-                description = "Before work",
-                icon = HabitIcon.FOOTPRINTS,
-                color = HabitColor.TANGERINE,
-                sortOrder = 2,
-                createdAt = createdAt,
-            )
-        val entry =
-            HabitCompletion(
-                id = Uuid.parse("0193d0e5-1111-7222-8333-444455556666"),
-                habitId = habit.id,
-                value = Fixed.parse("3.5"),
-                date = LocalDate(2026, 12, 20),
-                note = "Rain",
-                createdAt = createdAt,
-                updatedAt = createdAt,
-            )
         createDatabase(version = 1) {
             execSQL(
                 "INSERT INTO habits VALUES ('${habit.id}', 'Run', 'MEASURABLE', 525, 'km', 'weekly', 3, " +
                     "'Before work', 'FOOTPRINTS', 'TANGERINE', 2, " +
                     "1780000000000000000, 1780000000000000000, NULL, NULL)",
             )
-            execSQL(
-                "INSERT INTO completions VALUES ('${entry.id}', '${habit.id}', 350, '2026-12-20', 'Rain', " +
-                    "1780000000000000000, 1780000000000000000, NULL)",
-            )
+            execSQL(insertEntry)
         }
 
+        withMigratedDatabase { repository ->
+            assertStored(habit, repository)
+
+            val withReminder = habit.edit(reminderTime = LocalTime(20, 0), at = createdAt)
+            repository.saveHabit(withReminder)
+            assertEquals(LocalTime(20, 0), repository.getHabit(habit.id)?.reminderTime)
+        }
+    }
+
+    @Test
+    fun keepsHabitsAndEntriesFromVersionTwo() {
+        createDatabase(version = 2) {
+            execSQL(
+                "INSERT INTO habits VALUES ('${habit.id}', 'Run', 'MEASURABLE', 525, 'km', 'weekly', 3, " +
+                    "'Before work', 'FOOTPRINTS', 'TANGERINE', '20:00', 2, " +
+                    "1780000000000000000, 1780000000000000000, NULL, NULL)",
+            )
+            execSQL(insertEntry)
+        }
+
+        withMigratedDatabase { repository -> assertStored(habit.copy(reminderTime = LocalTime(20, 0)), repository) }
+    }
+
+    private suspend fun assertStored(
+        expected: Habit,
+        repository: HabitRepository,
+    ) {
+        assertEquals(HabitData(listOf(expected), listOf(entry)), repository.exportData())
+        assertEquals(listOf(expected), repository.observeHabits().first())
+        assertEquals(mapOf(habit.id to mapOf(entry.date to entry.value)), repository.observeDailyTotals().first())
+    }
+
+    private fun withMigratedDatabase(block: suspend (HabitRepository) -> Unit) {
         val database = Room.databaseBuilder<DailyCommitDatabase>(name = file).buildDailyCommitDatabase()
         try {
-            runBlocking {
-                val repository = RoomHabitRepository(database)
-                assertEquals(listOf(habit), repository.observeHabits().first())
-                assertEquals(listOf(entry), repository.observeCompletions().first())
-
-                val withReminder = habit.edit(reminderTime = LocalTime(20, 0), at = createdAt)
-                repository.saveHabit(withReminder)
-                assertEquals(LocalTime(20, 0), repository.getHabit(habit.id)?.reminderTime)
-            }
+            runBlocking { block(RoomHabitRepository(database)) }
         } finally {
             database.close()
         }

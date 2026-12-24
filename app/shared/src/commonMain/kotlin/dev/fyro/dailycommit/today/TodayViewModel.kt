@@ -3,28 +3,32 @@ package dev.fyro.dailycommit.today
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.fyro.dailycommit.domain.DailySummary
+import dev.fyro.dailycommit.domain.DailyTotals
 import dev.fyro.dailycommit.domain.calculateStreak
 import dev.fyro.dailycommit.domain.completedDaysInMonth
 import dev.fyro.dailycommit.domain.completedDaysInWeek
 import dev.fyro.dailycommit.domain.dailySummary
-import dev.fyro.dailycommit.domain.dailyTotals
 import dev.fyro.dailycommit.domain.dayState
 import dev.fyro.dailycommit.domain.firstTrackedDate
 import dev.fyro.dailycommit.domain.isGoalMet
 import dev.fyro.dailycommit.domain.withoutUnfairMiss
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
-import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.model.HabitType
 import dev.fyro.dailycommit.model.activeHabits
 import dev.fyro.dailycommit.repository.HabitRepository
 import dev.fyro.dailycommit.settings.SettingsStore
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -33,6 +37,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
+import kotlin.coroutines.CoroutineContext
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
@@ -64,6 +69,16 @@ private data class LocalTodayState(
     val errorMessage: String? = null,
 )
 
+/** Everything on the screen that depends on the history of the habits. */
+private class TodayContent(
+    val day: LocalDay,
+    /** Active habits in their saved order. */
+    val items: List<TodayHabitItem>,
+    val summary: DailySummary,
+    val nextSortOrder: Int,
+)
+
+/** @param calculationContext Where the history is calculated, so that it never holds up a frame. */
 @Suppress("TooManyFunctions")
 class TodayViewModel(
     private val repository: HabitRepository,
@@ -72,46 +87,37 @@ class TodayViewModel(
     private val timeZoneProvider: () -> TimeZone = { TimeZoneContext.System.currentTimeZone() },
     private val settingsStore: SettingsStore = SettingsStore(),
     scope: CoroutineScope? = null,
+    calculationContext: CoroutineContext = Dispatchers.Default,
 ) : ViewModel() {
     private val actionScope: CoroutineScope = scope ?: viewModelScope
-    private val currentDate = MutableStateFlow(todayProvider())
+    private val currentDay = MutableStateFlow(readCurrentDay())
     private val localState = MutableStateFlow(LocalTodayState())
     private var nextNewSortOrder = 0
     private val savedActiveIds = MutableStateFlow<List<Uuid>>(emptyList())
 
+    private val content: Flow<TodayContent> =
+        combine(repository.observeHabits(), repository.observeDailyTotals(), currentDay, ::Triple)
+            .runningFold<_, TodayContent?>(null) { previous, [habits, totalsByHabit, day] ->
+                buildTodayContent(habits, totalsByHabit, day, previous)
+            }.filterNotNull()
+            .flowOn(calculationContext)
+
     val uiState: StateFlow<TodayUiState> =
-        combine(
-            repository.observeHabits(),
-            repository.observeCompletions(),
-            localState,
-            currentDate,
-            settingsStore.settings,
-        ) { habits, completions, local, today, settings ->
-            nextNewSortOrder =
-                habits.maxOfOrNull { habit ->
-                    if (habit.sortOrder < Int.MAX_VALUE) habit.sortOrder + 1 else habit.sortOrder
-                } ?: 0
-            savedActiveIds.value = habits.activeHabits().map(Habit::id)
-            buildTodayUiState(
-                habits = habits,
-                completions = completions,
-                local = local,
-                today = today,
-                timeZone = timeZoneProvider(),
-                layoutMode = settings.todayLayout,
-            )
+        combine(content, localState, settingsStore.settings) { content, local, settings ->
+            nextNewSortOrder = content.nextSortOrder
+            savedActiveIds.value = content.items.map { it.habit.id }
+            buildTodayUiState(content = content, local = local, layoutMode = settings.todayLayout)
         }.stateIn(
             scope = actionScope,
             started = SharingStarted.Eagerly,
-            initialValue = loadingTodayUiState(currentDate.value, settingsStore.settings.value.todayLayout),
+            initialValue = loadingTodayUiState(currentDay.value.date, settingsStore.settings.value.todayLayout),
         )
 
     fun refreshDate() {
-        val latest = todayProvider()
-        if (currentDate.value != latest) {
-            currentDate.value = latest
-        }
+        currentDay.value = readCurrentDay()
     }
+
+    private fun readCurrentDay() = LocalDay(date = todayProvider(), timeZone = timeZoneProvider())
 
     fun selectLayoutMode(mode: TodayLayoutMode) = settingsStore.setTodayLayout(mode)
 
@@ -156,7 +162,7 @@ class TodayViewModel(
 
     fun onQuickAction(habit: Habit) {
         refreshDate()
-        val today = currentDate.value
+        val today = currentDay.value.date
         when (habit.type) {
             HabitType.BOOLEAN -> {
                 actionScope.launch {
@@ -353,47 +359,60 @@ private fun applyCommitError(
         state.copy(errorMessage = message)
     }
 
-private fun buildTodayUiState(
+/** Keeps the items of [previous] whose habit and entries did not change, so that only the others are calculated. */
+private fun buildTodayContent(
     habits: List<Habit>,
-    completions: List<HabitCompletion>,
+    totalsByHabit: Map<Uuid, DailyTotals>,
+    day: LocalDay,
+    previous: TodayContent?,
+): TodayContent {
+    val activeHabits = habits.activeHabits()
+    val previousItems =
+        previous
+            ?.takeIf { it.day == day }
+            ?.items
+            .orEmpty()
+            .associateBy { it.habit.id }
+    return TodayContent(
+        day = day,
+        items =
+            activeHabits.map { habit ->
+                val totals = totalsByHabit[habit.id].orEmpty()
+                previousItems[habit.id]?.takeIf { it.habit == habit && it.totals == totals }
+                    ?: buildTodayHabitItem(habit, totals, day.date, day.timeZone)
+            },
+        summary = activeHabits.dailySummary(totalsByHabit, day.date),
+        nextSortOrder =
+            habits.maxOfOrNull { habit ->
+                if (habit.sortOrder < Int.MAX_VALUE) habit.sortOrder + 1 else habit.sortOrder
+            } ?: 0,
+    )
+}
+
+private fun buildTodayUiState(
+    content: TodayContent,
     local: LocalTodayState,
-    today: LocalDate,
-    timeZone: TimeZone,
     layoutMode: TodayLayoutMode,
 ): TodayUiState {
-    val activeHabits = habits.activeHabits()
-    val displayedHabits =
-        local.orderDraft?.ids?.let { draftIds ->
-            val activeById = activeHabits.associateBy(Habit::id)
-            val ordered = draftIds.mapNotNull { activeById[it] }
-            val orderedIds = ordered.mapTo(mutableSetOf(), Habit::id)
-            ordered + activeHabits.filterNot { it.id in orderedIds }
-        } ?: activeHabits
-    val weekDates = weekDatesFor(today)
-    val completionsByHabit = completions.groupBy { it.habitId }
-
-    val items =
-        displayedHabits.map { habit ->
-            buildTodayHabitItem(habit, completionsByHabit[habit.id].orEmpty(), today, timeZone)
-        }
+    val today = content.day.date
+    val items = local.orderDraft?.ids?.let(content.items::orderedBy) ?: content.items
 
     val commitDialogTarget =
         local.commitSelection?.let { selection ->
             val item = items.firstOrNull { it.habit.id == selection.habitId } ?: return@let null
-            val currentTotal = item.habit.dailyTotals(item.completions)[selection.date] ?: Fixed.ZERO
             CommitDialogTarget(
                 habit = item.habit,
                 date = selection.date,
-                currentTotal = currentTotal,
+                currentTotal = item.totals[selection.date] ?: Fixed.ZERO,
                 errorMessage = selection.errorMessage,
             )
         }
 
     return TodayUiState(
         today = today,
-        weekDates = weekDates,
+        weekDates = weekDatesFor(today),
         habits = items,
-        summary = activeHabits.dailySummary(completions, today),
+        summary = content.summary,
         layoutMode = layoutMode,
         isCreateDialogOpen = local.createDialogGeneration != null,
         commitDialogTarget = commitDialogTarget,
@@ -401,26 +420,34 @@ private fun buildTodayUiState(
     )
 }
 
+/** Habits missing from [ids], such as one added in the meantime, come last. */
+private fun List<TodayHabitItem>.orderedBy(ids: List<Uuid>): List<TodayHabitItem> {
+    val itemsById = associateBy { it.habit.id }
+    val ordered = ids.mapNotNull { itemsById[it] }
+    val orderedIds = ids.toSet()
+    return ordered + filterNot { it.habit.id in orderedIds }
+}
+
 internal fun buildTodayHabitItem(
     habit: Habit,
-    completions: List<HabitCompletion>,
+    totals: DailyTotals,
     today: LocalDate,
     timeZone: TimeZone,
 ): TodayHabitItem {
-    val todayTotal = habit.dailyTotals(completions)[today] ?: Fixed.ZERO
-    val trackedSince = habit.firstTrackedDate(completions, timeZone)
+    val todayTotal = totals[today] ?: Fixed.ZERO
+    val trackedSince = habit.firstTrackedDate(totals, timeZone)
     return TodayHabitItem(
         habit = habit,
-        completions = completions,
+        totals = totals,
         todayTotal = todayTotal,
         isCompletedToday = habit.isGoalMet(todayTotal),
-        streak = habit.calculateStreak(completions, today),
+        streak = habit.calculateStreak(totals, today),
         weekDays =
             weekDatesFor(today).map { date ->
-                habit.dayState(date, completions, today).withoutUnfairMiss(trackedSince)
+                habit.dayState(date, totals, today).withoutUnfairMiss(trackedSince)
             },
-        completedThisWeek = habit.completedDaysInWeek(today, completions),
-        completedThisMonth = habit.completedDaysInMonth(today.year, today.month, completions),
+        completedThisWeek = habit.completedDaysInWeek(today, totals),
+        completedThisMonth = habit.completedDaysInMonth(today.year, today.month, totals),
     )
 }
 

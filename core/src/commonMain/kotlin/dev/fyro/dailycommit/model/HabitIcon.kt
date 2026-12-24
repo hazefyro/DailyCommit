@@ -683,9 +683,11 @@ enum class HabitIcon(
         }
     }
 
+    private val displayWords: List<String> by lazy { tokenize(displayName.lowercase()) }
+
     private val suggestionWords: Set<String> by lazy {
         buildList {
-            addAll(tokenize(displayName.lowercase()))
+            addAll(displayWords)
             addAll(tokenize(lucideName.lowercase()))
             keywords.filter { ' ' !in it }.forEach { addAll(tokenize(it.lowercase())) }
         }.filterNot { it in STOP_WORDS }.toSet()
@@ -742,7 +744,20 @@ enum class HabitIcon(
 
         private fun normalizePhrase(text: String): String = tokenize(text.lowercase()).joinToString(" ")
 
-        private fun tokenize(text: String): List<String> = text.split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }
+        /** The words of [text]: runs of lowercase letters and digits. */
+        private fun tokenize(text: String): List<String> =
+            buildList {
+                var start = -1
+                for (index in 0..text.length) {
+                    val isWordCharacter = index < text.length && (text[index] in 'a'..'z' || text[index] in '0'..'9')
+                    if (isWordCharacter) {
+                        if (start < 0) start = index
+                    } else if (start >= 0) {
+                        add(text.substring(start, index))
+                        start = -1
+                    }
+                }
+            }
     }
 
     private fun searchScore(
@@ -794,7 +809,6 @@ enum class HabitIcon(
 
         if (score == 0) return 0
         if (isPopular) score += POPULAR_TIEBREAKER
-        val displayWords = tokenize(displayName.lowercase())
         if (tokens.any { it in displayWords }) score += DISPLAY_NAME_TIEBREAKER
         return score
     }

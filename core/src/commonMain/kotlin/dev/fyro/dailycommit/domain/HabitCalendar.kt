@@ -2,7 +2,6 @@ package dev.fyro.dailycommit.domain
 
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
-import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.model.HabitFrequency
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -31,17 +30,16 @@ data class HabitDayState(
 
 fun Habit.dayState(
     date: LocalDate,
-    completions: List<HabitCompletion>,
+    totals: DailyTotals,
     today: LocalDate,
-): HabitDayState = buildDayState(date = date, total = dailyTotals(completions)[date] ?: Fixed.ZERO, today = today)
+): HabitDayState = buildDayState(date = date, total = totals[date] ?: Fixed.ZERO, today = today)
 
 fun Habit.monthOverview(
     year: Int,
     month: Month,
-    completions: List<HabitCompletion>,
+    totals: DailyTotals,
     today: LocalDate,
 ): List<HabitDayState> {
-    val totals = dailyTotals(completions)
     val firstDay = LocalDate(year, month, 1)
     val nextMonthFirstDay = firstDay.plus(1, DateTimeUnit.MONTH)
 
@@ -59,11 +57,11 @@ fun Habit.monthOverview(
  * Earlier days cannot have been missed.
  */
 fun Habit.firstTrackedDate(
-    completions: List<HabitCompletion>,
+    totals: DailyTotals,
     timeZone: TimeZone,
 ): LocalDate {
     val createdOn = createdAt.toLocalDateTime(timeZone).date
-    val firstEntry = dailyTotals(completions).keys.minOrNull() ?: return createdOn
+    val firstEntry = totals.keys.minOrNull() ?: return createdOn
     return minOf(createdOn, firstEntry)
 }
 
@@ -79,12 +77,6 @@ private fun Habit.buildDayState(
     total: Fixed,
     today: LocalDate,
 ): HabitDayState {
-    val progress =
-        when {
-            total <= Fixed.ZERO -> 0.0
-            isGoalMet(total) -> 1.0
-            else -> (total.raw.toDouble() / targetValue.raw.toDouble()).coerceIn(0.0, 1.0)
-        }
     val status =
         when {
             date > today -> DayStatus.FUTURE
@@ -96,7 +88,7 @@ private fun Habit.buildDayState(
     return HabitDayState(
         date = date,
         total = total,
-        progress = progress,
+        progress = progressOf(total),
         status = status,
         isToday = date == today,
     )

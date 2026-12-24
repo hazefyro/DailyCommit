@@ -4,6 +4,7 @@ import androidx.room3.withReadTransaction
 import androidx.room3.withWriteTransaction
 import dev.fyro.dailycommit.backup.HabitData
 import dev.fyro.dailycommit.backup.changesFrom
+import dev.fyro.dailycommit.domain.DailyTotals
 import dev.fyro.dailycommit.domain.addOneTowardGoal
 import dev.fyro.dailycommit.domain.recordCompletion
 import dev.fyro.dailycommit.domain.reorderHabits
@@ -14,10 +15,11 @@ import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.repository.HabitRepository
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
@@ -35,19 +37,38 @@ internal class RoomHabitRepository(
 ) : HabitRepository {
     private val dao = database.habitDao()
 
-    override fun observeHabits(): Flow<List<Habit>> =
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    private val habits: Flow<List<Habit>> =
         dao
             .observeHabits()
             .distinctUntilChanged()
             .map { habits -> habits.map(HabitEntity::toHabit) }
-            .flowOn(Dispatchers.Default)
+            .sharedWhileObserved(scope)
 
-    override fun observeCompletions(): Flow<List<HabitCompletion>> =
+    private val dailyTotals: Flow<Map<Uuid, DailyTotals>> =
         dao
-            .observeCompletions()
+            .observeDailyTotals()
             .distinctUntilChanged()
-            .map { completions -> completions.map(CompletionEntity::toCompletion) }
-            .flowOn(Dispatchers.Default)
+            .map(List<DailyTotalRow>::toDailyTotals)
+            .sharedWhileObserved(scope)
+
+    override fun observeHabits(): Flow<List<Habit>> = habits
+
+    override fun observeDailyTotals(): Flow<Map<Uuid, DailyTotals>> = dailyTotals
+
+    override suspend fun getHabits(): List<Habit> = dao.findHabits().map(HabitEntity::toHabit)
+
+    override suspend fun getDailyTotals(): Map<Uuid, DailyTotals> = dao.findDailyTotals().toDailyTotals()
+
+    override suspend fun getCompletions(
+        habitId: Uuid,
+        date: LocalDate,
+    ): List<HabitCompletion> =
+        dao
+            .findCompletions(habitId.toString(), date.toString())
+            .filter { it.deletedAt == null }
+            .map(CompletionEntity::toCompletion)
 
     override suspend fun getHabit(id: Uuid): Habit? =
         dao.findHabit(id.toString())?.toHabit()?.takeUnless(Habit::isDeleted)
@@ -147,6 +168,17 @@ internal class RoomHabitRepository(
             val changes = dao.findAll().changesFrom(data)
             dao.upsertHabits(changes.habits.map(Habit::toEntity))
             dao.upsertCompletions(changes.completions.map(HabitCompletion::toEntity))
+        }
+}
+
+/** Habits share most of their days, so each date is parsed only once. */
+private fun List<DailyTotalRow>.toDailyTotals(): Map<Uuid, DailyTotals> {
+    val dates = HashMap<String, LocalDate>()
+    return groupBy { it.habitId }
+        .entries
+        .associate { [habitId, rows] ->
+            Uuid.parse(habitId) to
+                rows.associate { row -> dates.getOrPut(row.date) { LocalDate.parse(row.date) } to Fixed(row.totalRaw) }
         }
 }
 

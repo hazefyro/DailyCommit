@@ -10,8 +10,9 @@ so every day you show up adds another green square.
 ## Download
 
 Get the Android app from the [latest release](https://github.com/hazefyro/DailyCommit/releases/latest):
-download the `.apk` file and open it on a phone with Android 7.0 or newer. To update, install a newer
-version over it. Your data stays on the phone.
+download the file that ends with `arm64-v8a.apk` and open it on a phone with Android 8.0 or newer. It runs
+on almost every phone. If it does not install, take the `.apk` without a processor name, which is bigger but
+runs on all of them. To update, install a newer version over it. Your data stays on the phone.
 
 > [!NOTE]
 > Uninstalling the app deletes your data. Export it in Settings first. The iOS, desktop and web apps
@@ -55,6 +56,7 @@ This Kotlin Multiplatform project shares code across the four apps and a server.
 | [`data`](./data/src/commonMain/kotlin) | Local database, used by the Android app. |
 | [`app/shared`](./app/shared/src/commonMain/kotlin) | Compose Multiplatform UI shared by all apps (habit card, contribution grid, dialogs). |
 | [`app/androidApp`](./app/androidApp), [`app/desktopApp`](./app/desktopApp), [`app/webApp`](./app/webApp) | Entry points for each platform. |
+| [`app/benchmark`](./app/benchmark) | Speed measurements and the Baseline Profile of the Android app. |
 | [`app/iosApp`](./app/iosApp) | Xcode project for iOS. |
 | [`server`](./server/src/main/kotlin) | Ktor backend. |
 

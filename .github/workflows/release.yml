@@ -55,7 +55,7 @@ jobs:
             --stacktrace
 
   release:
-    name: Build, Sign & Publish APK
+    name: Build, Sign & Publish APKs
     needs: test
     runs-on: ubuntu-latest
     permissions:
@@ -110,76 +110,34 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Build signed release APK
+      - name: Build signed release APKs
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/android-release.keystore
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew :app:androidApp:assembleRelease --stacktrace
+        run: ./gradlew :app:androidApp:assembleRelease -Papp.apkPerAbi=true --stacktrace
 
       - name: Remove temporary keystore
         if: always()
         run: rm -f "${RUNNER_TEMP}/android-release.keystore"
 
-      - name: Verify APK signature and generate SHA-256 checksum
+      - name: Verify APKs and generate SHA-256 checksums
         env:
           RELEASE_TAG: ${{ github.ref_name }}
-        run: |
-          apk_source="app/androidApp/build/outputs/apk/release/androidApp-release.apk"
-          if [ ! -f "$apk_source" ]; then
-            echo "Error: expected signed release APK at $apk_source" >&2
-            exit 1
-          fi
-
-          android_sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
-          if [ -z "$android_sdk" ] || [ ! -d "$android_sdk/build-tools" ]; then
-            echo "Error: Android SDK build-tools directory not found" >&2
-            exit 1
-          fi
-
-          apksigner="$(find "$android_sdk/build-tools" -maxdepth 2 -name apksigner -type f | sort -V | tail -n 1)"
-          if [ -z "$apksigner" ] || [ ! -x "$apksigner" ]; then
-            echo "Error: apksigner not found under $android_sdk/build-tools" >&2
-            exit 1
-          fi
-          "$apksigner" verify --verbose "$apk_source"
-
-          dist_dir="${RUNNER_TEMP}/release-assets"
-          mkdir -p "$dist_dir"
-          apk_name="DailyCommit-${RELEASE_TAG}.apk"
-          sha_name="${apk_name}.sha256"
-
-          cp "$apk_source" "${dist_dir}/${apk_name}"
-          (
-            cd "$dist_dir"
-            sha256sum "$apk_name" > "$sha_name"
-            sha256sum -c "$sha_name"
-          )
-
-          checksum="$(awk '{print $1}' "${dist_dir}/${sha_name}")"
-          {
-            echo "## Android Release ${RELEASE_TAG}"
-            echo ""
-            echo "- **APK:** \`${apk_name}\`"
-            echo "- **SHA-256:** \`${checksum}\`"
-          } >> "$GITHUB_STEP_SUMMARY"
+        run: bash .github/scripts/prepare-release-apks.sh "$RELEASE_TAG" "${RUNNER_TEMP}/release-assets"
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          dist_dir="${RUNNER_TEMP}/release-assets"
-          apk_name="DailyCommit-${RELEASE_TAG}.apk"
-          sha_name="${apk_name}.sha256"
-
           release_args=(
             "$RELEASE_TAG"
-            "${dist_dir}/${apk_name}"
-            "${dist_dir}/${sha_name}"
+            "${RUNNER_TEMP}/release-assets"/*
             --verify-tag
             --title "DailyCommit ${RELEASE_TAG}"
+            --notes-file .github/release-notes.md
             --generate-notes
           )
           if [[ "$RELEASE_TAG" == *-* ]]; then

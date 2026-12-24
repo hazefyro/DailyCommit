@@ -10,11 +10,17 @@ import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitType
 import dev.fyro.dailycommit.model.activeHabits
 import dev.fyro.dailycommit.repository.HabitRepository
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import java.nio.file.Files
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.deleteRecursively
 import kotlin.test.AfterTest
@@ -68,7 +74,7 @@ class DatabaseFileTest {
 
         withDatabase { repository, dao ->
             assertEquals(listOf(water), repository.observeHabits().first())
-            assertEquals(listOf(kept), repository.observeCompletions().first())
+            assertEquals(listOf(kept), repository.getCompletions(water.id, today))
 
             // Soft-deleted rows stay in the file for sync
             assertNull(repository.getHabit(deleted.id))
@@ -102,7 +108,7 @@ class DatabaseFileTest {
 
     @Test
     fun neverUsesTheCallingThread() {
-        val driver = ThreadRecordingDriver()
+        val driver = RecordingDriver()
         val habit = Habit(name = "Meditate", createdAt = t1)
         val other = Habit(name = "Read", sortOrder = 1, createdAt = t1)
 
@@ -115,19 +121,54 @@ class DatabaseFileTest {
             repository.archiveHabit(habit.id, at = t2)
             repository.getHabit(habit.id)
             repository.observeHabits().first()
-            repository.observeCompletions().first()
+            repository.observeDailyTotals().first()
+            repository.getCompletions(habit.id, today)
 
             assertTrue(driver.threads.isNotEmpty())
             assertFalse(Thread.currentThread() in driver.threads)
         }
     }
+
+    @Test
+    fun oneChangeRunsTheTotalsQueryOnceForAllObservers() {
+        val driver = RecordingDriver()
+        val water = Habit(name = "Water", type = HabitType.COUNT, targetValue = Fixed.of(8), createdAt = t1)
+
+        withDatabase(driver) { repository, _ ->
+            repository.saveHabit(water)
+            coroutineScope {
+                val changed =
+                    List(3) {
+                        val hasStarted = CompletableDeferred<Unit>()
+                        val total =
+                            async {
+                                repository
+                                    .observeDailyTotals()
+                                    .onEach { hasStarted.complete(Unit) }
+                                    .first { it.isNotEmpty() }
+                            }
+                        hasStarted.await()
+                        total
+                    }
+                assertEquals(1, driver.totalsQueries.get())
+
+                repository.recordCompletion(water.id, today, at = t1)
+
+                assertEquals(List(3) { mapOf(water.id to mapOf(today to Fixed.ONE)) }, changed.awaitAll())
+                assertEquals(2, driver.totalsQueries.get())
+            }
+        }
+    }
 }
 
 /** Remembers every thread that opens the database or prepares, runs or reads a statement. */
-private class ThreadRecordingDriver(
+private class RecordingDriver(
     private val delegate: SQLiteDriver = BundledSQLiteDriver(),
 ) : SQLiteDriver by delegate {
     val threads: MutableSet<Thread> = ConcurrentHashMap.newKeySet()
+
+    /** How many times the daily totals were read to the end. */
+    val totalsQueries = AtomicInteger()
 
     override fun open(fileName: String): SQLiteConnection {
         threads += Thread.currentThread()
@@ -139,16 +180,17 @@ private class ThreadRecordingDriver(
     ) : SQLiteConnection by delegate {
         override fun prepare(sql: String): SQLiteStatement {
             threads += Thread.currentThread()
-            return Statement(delegate.prepare(sql))
+            return Statement(delegate.prepare(sql), isTotalsQuery = "SUM(valueRaw)" in sql)
         }
     }
 
     private inner class Statement(
         private val delegate: SQLiteStatement,
+        private val isTotalsQuery: Boolean,
     ) : SQLiteStatement by delegate {
         override fun step(): Boolean {
             threads += Thread.currentThread()
-            return delegate.step()
+            return delegate.step().also { hasRow -> if (isTotalsQuery && !hasRow) totalsQueries.incrementAndGet() }
         }
     }
 }

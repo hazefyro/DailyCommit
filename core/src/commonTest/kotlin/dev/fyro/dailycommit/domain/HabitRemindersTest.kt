@@ -44,7 +44,7 @@ class HabitRemindersTest {
         timeZone: TimeZone = this@HabitRemindersTest.timeZone,
     ): Boolean {
         val planned = if (plannedAt == null) emptyMap() else mapOf(id to plannedAt)
-        return listOf(this).dueReminders(planned, completions, now, timeZone) == listOf(this)
+        return listOf(this).dueReminders(planned, completions.dailyTotalsByHabit(), now, timeZone) == listOf(this)
     }
 
     private fun Habit.entry(
@@ -125,11 +125,11 @@ class HabitRemindersTest {
     fun weeklyHabitStaysQuietOnceTheDayOrTheWeekIsDone() {
         val gym = meditate.copy(frequency = HabitFrequency.Weekly(2))
 
-        assertTrue(gym.needsReminder(listOf(gym.entry(day = 21)), today))
-        assertFalse(gym.needsReminder(listOf(gym.entry(day = 23)), today))
-        assertFalse(gym.needsReminder(listOf(gym.entry(day = 21), gym.entry(day = 22)), today))
+        assertTrue(gym.needsReminder(gym.dailyTotals(listOf(gym.entry(day = 21))), today))
+        assertFalse(gym.needsReminder(gym.dailyTotals(listOf(gym.entry(day = 23))), today))
+        assertFalse(gym.needsReminder(gym.dailyTotals(listOf(gym.entry(day = 21), gym.entry(day = 22))), today))
         // The week before
-        assertTrue(gym.needsReminder(listOf(gym.entry(day = 19), gym.entry(day = 20)), today))
+        assertTrue(gym.needsReminder(gym.dailyTotals(listOf(gym.entry(day = 19), gym.entry(day = 20))), today))
     }
 
     @Test
@@ -137,8 +137,10 @@ class HabitRemindersTest {
         val withoutGoal = water.copy(frequency = HabitFrequency.None)
         val entry = withoutGoal.entry(day = 23)
 
-        assertTrue(withoutGoal.needsReminder(listOf(withoutGoal.entry(day = 22)), today))
-        assertFalse(withoutGoal.needsReminder(listOf(entry), today))
-        assertTrue(withoutGoal.needsReminder(listOf(entry.copy(deletedAt = reminderToday)), today))
+        assertTrue(withoutGoal.needsReminder(withoutGoal.dailyTotals(listOf(withoutGoal.entry(day = 22))), today))
+        assertFalse(withoutGoal.needsReminder(withoutGoal.dailyTotals(listOf(entry)), today))
+        assertTrue(
+            withoutGoal.needsReminder(withoutGoal.dailyTotals(listOf(entry.copy(deletedAt = reminderToday))), today),
+        )
     }
 }

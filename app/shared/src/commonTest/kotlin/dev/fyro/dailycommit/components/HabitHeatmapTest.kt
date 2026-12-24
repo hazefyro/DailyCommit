@@ -1,6 +1,7 @@
 package dev.fyro.dailycommit.components
 
 import androidx.compose.ui.unit.dp
+import dev.fyro.dailycommit.domain.dailyTotals
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
@@ -74,7 +75,7 @@ class HabitHeatmapTest {
         assertEquals(1, weeksThatFit(0.dp, cell = 11.dp, gap = 2.7.dp))
     }
 
-    private fun Habit.grid(completions: List<HabitCompletion>) = heatmap(completions, today, weekCount = 2)
+    private fun Habit.grid(completions: List<HabitCompletion>) = heatmap(dailyTotals(completions), today, weekCount = 2)
 
     private fun HabitHeatmap.marks(week: Int): String =
         weeks[week]

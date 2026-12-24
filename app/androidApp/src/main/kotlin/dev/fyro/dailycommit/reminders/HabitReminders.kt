@@ -4,12 +4,11 @@ import android.content.Context
 import dev.fyro.dailycommit.domain.dueReminders
 import dev.fyro.dailycommit.domain.needsReminder
 import dev.fyro.dailycommit.domain.nextReminders
-import dev.fyro.dailycommit.model.Habit
-import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.repository.HabitRepository
-import kotlinx.coroutines.flow.combine
+import dev.fyro.dailycommit.repository.ReminderProgress
+import dev.fyro.dailycommit.repository.getReminderProgress
+import dev.fyro.dailycommit.repository.observeReminderProgress
 import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.TimeZoneContext
@@ -36,30 +35,29 @@ class HabitReminders(
         get() = notifications.areAllowed
 
     /** Updates the reminders after every change, for as long as the app runs. */
-    suspend fun followChanges() {
-        combine(repository.observeHabits(), repository.observeCompletions(), ::Pair)
-            .conflate()
-            .collect { [habits, completions] -> update(habits, completions) }
-    }
+    suspend fun followChanges() = repository.observeReminderProgress().conflate().collect(::update)
 
     /** Shows the reminders that are due and sets the alarm for the next one. */
-    suspend fun update() = update(repository.observeHabits().first(), repository.observeCompletions().first())
+    suspend fun update() = update(repository.getReminderProgress())
 
-    private suspend fun update(
-        habits: List<Habit>,
-        completions: List<HabitCompletion>,
-    ) = mutex.withLock {
-        val now = Clock.System.now()
-        val timeZone = TimeZoneContext.System.currentTimeZone()
-        val today = now.toLocalDateTime(timeZone).date
+    private suspend fun update(progress: ReminderProgress) =
+        mutex.withLock {
+            val habits = progress.habits
+            val totalsByHabit = progress.totalsByHabit
+            val now = Clock.System.now()
+            val timeZone = TimeZoneContext.System.currentTimeZone()
+            val today = now.toLocalDateTime(timeZone).date
 
-        notifications.cancelAllExcept(habits.filter { it.needsReminder(completions, today) })
-        habits
-            .dueReminders(plan.read(), completions, now, timeZone)
-            .forEach { habit -> notifications.show(habit, formatReminderText(habit, completions, today)) }
+            notifications.cancelAllExcept(habits.filter { it.needsReminder(totalsByHabit[it.id].orEmpty(), today) })
+            habits
+                .dueReminders(plan.read(), totalsByHabit, now, timeZone)
+                .forEach { habit ->
+                    val totals = totalsByHabit[habit.id].orEmpty()
+                    notifications.show(habit, formatReminderText(habit, totals, today))
+                }
 
-        val next = habits.nextReminders(now, timeZone)
-        plan.write(next)
-        alarms.setFor(next.values.minOrNull())
-    }
+            val next = habits.nextReminders(now, timeZone)
+            plan.write(next)
+            alarms.setFor(next.values.minOrNull())
+        }
 }

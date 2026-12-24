@@ -1,5 +1,6 @@
 package dev.fyro.dailycommit.details
 
+import dev.fyro.dailycommit.ManualDispatcher
 import dev.fyro.dailycommit.domain.DayStatus
 import dev.fyro.dailycommit.domain.HabitStreak
 import dev.fyro.dailycommit.domain.StreakUnit
@@ -18,6 +19,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.asTimeZone
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -221,6 +223,24 @@ class HabitDetailsViewModelTest {
             assertEquals(DayStatus.COMPLETE, state.statusOn(3))
         }
 
+    @Test
+    fun historyIsCalculatedOnlyInTheCalculationContext() =
+        runTest(UnconfinedTestDispatcher()) {
+            val calculations = ManualDispatcher()
+            val viewModel =
+                HabitDetailsViewModel(
+                    repository = InMemoryHabitRepository(initialHabits = listOf(water)),
+                    todayProvider = { today },
+                    scope = backgroundScope,
+                    calculationContext = calculations,
+                )
+            viewModel.open(water.id)
+            assertNull(viewModel.uiState.value)
+
+            calculations.runAll()
+            assertEquals(water, viewModel.uiState.value?.habit)
+        }
+
     private fun viewModel(
         repository: InMemoryHabitRepository,
         scope: CoroutineScope,
@@ -229,6 +249,7 @@ class HabitDetailsViewModelTest {
         todayProvider = { today },
         timeZoneProvider = { timeZone },
         scope = scope,
+        calculationContext = EmptyCoroutineContext,
     )
 
     private fun entry(

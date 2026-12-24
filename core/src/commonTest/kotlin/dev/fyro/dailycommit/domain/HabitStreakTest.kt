@@ -19,7 +19,7 @@ class HabitStreakTest {
     fun emptyCompletionsGiveZeroStreak() {
         val habit = Habit(name = "Meditate", color = HabitColor.EMERALD)
 
-        val streak = habit.calculateStreak(emptyList(), today)
+        val streak = habit.calculateStreak(emptyMap(), today)
 
         assertEquals(HabitStreak(current = 0, longest = 0), streak)
     }
@@ -32,7 +32,7 @@ class HabitStreakTest {
                 HabitCompletion(habitId = habit.id, date = today.minus(daysAgo, DateTimeUnit.DAY))
             }
 
-        val streak = habit.calculateStreak(completions, today)
+        val streak = habit.calculateStreak(habit.dailyTotals(completions), today)
 
         assertEquals(HabitStreak(current = 4, longest = 4), streak)
     }
@@ -45,7 +45,7 @@ class HabitStreakTest {
                 HabitCompletion(habitId = habit.id, date = today.minus(daysAgo, DateTimeUnit.DAY))
             }
 
-        val streak = habit.calculateStreak(completions, today)
+        val streak = habit.calculateStreak(habit.dailyTotals(completions), today)
 
         assertEquals(HabitStreak(current = 3, longest = 3), streak)
     }
@@ -58,7 +58,7 @@ class HabitStreakTest {
                 HabitCompletion(habitId = habit.id, date = today.minus(daysAgo, DateTimeUnit.DAY))
             }
 
-        val streak = habit.calculateStreak(completions, today)
+        val streak = habit.calculateStreak(habit.dailyTotals(completions), today)
 
         assertEquals(HabitStreak(current = 2, longest = 5), streak)
     }
@@ -85,7 +85,7 @@ class HabitStreakTest {
                 HabitCompletion(habitId = habit.id, value = Fixed.of(100), date = today.minus(3, DateTimeUnit.DAY)),
             )
 
-        val streak = habit.calculateStreak(completions, today)
+        val streak = habit.calculateStreak(habit.dailyTotals(completions), today)
 
         assertEquals(HabitStreak(current = 1, longest = 2), streak)
     }
@@ -100,7 +100,7 @@ class HabitStreakTest {
                 HabitCompletion(habitId = habit.id, date = today.minus(1, DateTimeUnit.DAY), deletedAt = deletedAt),
             )
 
-        val streak = habit.calculateStreak(completions, today)
+        val streak = habit.calculateStreak(habit.dailyTotals(completions), today)
 
         assertEquals(HabitStreak(current = 0, longest = 0), streak)
     }
@@ -126,13 +126,16 @@ class HabitStreakTest {
             )
 
         assertEquals(
-            habit.completedDates(singleCompletions),
-            habit.completedDates(splitCompletions),
+            habit.completedDates(habit.dailyTotals(singleCompletions)),
+            habit.completedDates(habit.dailyTotals(splitCompletions)),
         )
         assertEquals(
-            habit.calculateStreak(singleCompletions, today),
-            habit.calculateStreak(splitCompletions, today),
+            habit.calculateStreak(habit.dailyTotals(singleCompletions), today),
+            habit.calculateStreak(habit.dailyTotals(splitCompletions), today),
         )
-        assertEquals(HabitStreak(current = 1, longest = 1), habit.calculateStreak(splitCompletions, today))
+        assertEquals(
+            HabitStreak(current = 1, longest = 1),
+            habit.calculateStreak(habit.dailyTotals(splitCompletions), today),
+        )
     }
 }

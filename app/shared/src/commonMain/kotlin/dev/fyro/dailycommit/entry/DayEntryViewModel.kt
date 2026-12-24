@@ -3,17 +3,16 @@ package dev.fyro.dailycommit.entry
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.fyro.dailycommit.domain.dailyTotals
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitType
+import dev.fyro.dailycommit.model.sumOfFixed
 import dev.fyro.dailycommit.repository.HabitRepository
 import dev.fyro.dailycommit.today.currentSystemDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -51,8 +50,8 @@ class DayEntryViewModel(
         if (date > todayProvider()) return
         actionScope.launch {
             val habit = repository.getHabit(habitId) ?: return@launch
-            val entries = repository.observeCompletions().first().filter { it.habitId == habitId && it.date == date }
-            val total = habit.dailyTotals(entries)[date] ?: Fixed.ZERO
+            val entries = repository.getCompletions(habitId, date)
+            val total = entries.sumOfFixed { it.value }
             _uiState.value =
                 DayEntryUiState(
                     habit = habit,

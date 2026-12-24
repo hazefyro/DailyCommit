@@ -5,17 +5,27 @@ import androidx.room3.Query
 import androidx.room3.Upsert
 import kotlinx.coroutines.flow.Flow
 
+private const val HABITS = "SELECT * FROM habits WHERE deletedAt IS NULL ORDER BY createdAt, id"
+private const val DAILY_TOTALS =
+    "SELECT habitId, date, SUM(valueRaw) AS totalRaw FROM completions WHERE deletedAt IS NULL GROUP BY habitId, date"
+
 /**
  * Ordering by creation time and then id gives the order in which rows were added, because the ids are UUIDv7.
  * Only the id of a corrected day is calculated, but later entries of that day also have a later creation time.
  */
 @Dao
 internal interface HabitDao {
-    @Query("SELECT * FROM habits WHERE deletedAt IS NULL ORDER BY createdAt, id")
+    @Query(HABITS)
     fun observeHabits(): Flow<List<HabitEntity>>
 
-    @Query("SELECT * FROM completions WHERE deletedAt IS NULL ORDER BY createdAt, id")
-    fun observeCompletions(): Flow<List<CompletionEntity>>
+    @Query(HABITS)
+    suspend fun findHabits(): List<HabitEntity>
+
+    @Query(DAILY_TOTALS)
+    fun observeDailyTotals(): Flow<List<DailyTotalRow>>
+
+    @Query(DAILY_TOTALS)
+    suspend fun findDailyTotals(): List<DailyTotalRow>
 
     /** Also returns a soft-deleted habit. */
     @Query("SELECT * FROM habits WHERE id = :id")

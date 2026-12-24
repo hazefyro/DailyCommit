@@ -1,10 +1,9 @@
 package dev.fyro.dailycommit.reminders
 
+import dev.fyro.dailycommit.domain.DailyTotals
 import dev.fyro.dailycommit.domain.completedDaysInWeek
-import dev.fyro.dailycommit.domain.dailyTotals
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
-import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.model.HabitFrequency
 import dev.fyro.dailycommit.model.HabitType
 import dev.fyro.dailycommit.today.formatTodayAmount
@@ -16,13 +15,13 @@ private const val HOURS_ON_DIAL = 12
 /** The progress to show below the name of a habit in its reminder. */
 fun formatReminderText(
     habit: Habit,
-    completions: List<HabitCompletion>,
+    totals: DailyTotals,
     today: LocalDate,
 ): String {
     val frequency = habit.frequency
     return when {
         frequency is HabitFrequency.Weekly -> {
-            "${habit.completedDaysInWeek(today, completions)} / ${frequency.times} this week"
+            "${habit.completedDaysInWeek(today, totals)} / ${frequency.times} this week"
         }
 
         habit.type == HabitType.BOOLEAN || habit.targetValue <= Fixed.ZERO -> {
@@ -30,7 +29,7 @@ fun formatReminderText(
         }
 
         else -> {
-            "${formatTodayAmount(habit, habit.dailyTotals(completions)[today] ?: Fixed.ZERO)} today"
+            "${formatTodayAmount(habit, totals[today] ?: Fixed.ZERO)} today"
         }
     }
 }

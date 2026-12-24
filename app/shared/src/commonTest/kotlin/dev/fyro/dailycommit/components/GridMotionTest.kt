@@ -1,5 +1,6 @@
 package dev.fyro.dailycommit.components
 
+import dev.fyro.dailycommit.domain.dailyTotals
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
@@ -20,7 +21,7 @@ class GridMotionTest {
     fun nothingMovesWithoutANewEntryToday() {
         val grid = water.grid(23)
 
-        val yesterday = water.heatmap(emptyList(), today = LocalDate(2026, 12, 22), weekCount = 2)
+        val yesterday = water.heatmap(emptyMap(), today = LocalDate(2026, 12, 22), weekCount = 2)
 
         for (previous in listOf(null, grid, water.grid(22, 23), yesterday)) {
             val motion = grid.motionSince(previous)
@@ -99,7 +100,7 @@ class GridMotionTest {
 
     private fun Habit.grid(vararg days: Int) =
         heatmap(
-            completions = days.map { HabitCompletion(habitId = id, date = LocalDate(2026, 12, it)) },
+            totals = dailyTotals(days.map { HabitCompletion(habitId = id, date = LocalDate(2026, 12, it)) }),
             today = today,
             weekCount = 2,
         )

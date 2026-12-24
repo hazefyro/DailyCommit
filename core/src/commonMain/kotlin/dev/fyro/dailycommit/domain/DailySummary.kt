@@ -1,7 +1,6 @@
 package dev.fyro.dailycommit.domain
 
 import dev.fyro.dailycommit.model.Habit
-import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.model.HabitFrequency
 import dev.fyro.dailycommit.model.activeHabits
 import kotlinx.datetime.LocalDate
@@ -25,14 +24,14 @@ data class DailySummary(
  * Weekly habits and habits without a goal are left out, so a rest day never lowers the result.
  */
 fun List<Habit>.dailySummary(
-    completions: List<HabitCompletion>,
+    totalsByHabit: Map<Uuid, DailyTotals>,
     date: LocalDate,
 ): DailySummary {
     val dailyHabits = activeHabits().filter { it.frequency == HabitFrequency.Daily }
     val completedIds =
         dailyHabits
             .filter { habit ->
-                val total = habit.dailyTotals(completions)[date] ?: return@filter false
+                val total = totalsByHabit[habit.id]?.get(date) ?: return@filter false
                 habit.isGoalMet(total)
             }.map { it.id }
             .toSet()

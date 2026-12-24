@@ -8,10 +8,10 @@ import dev.fyro.dailycommit.model.HabitType
 import dev.fyro.dailycommit.repository.InMemoryHabitRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -47,7 +47,7 @@ class HabitEditorViewModelTest {
                 water.copy(name = "Tea", targetValue = Fixed.of(5), unit = "cups", updatedAt = now),
                 repository.getHabit(water.id),
             )
-            assertEquals(listOf(entry), repository.observeCompletions().first())
+            assertEquals(listOf(entry), repository.getCompletions(water.id, entry.date))
             assertEquals(HabitEditorUiState(), editor.uiState.value)
         }
 
@@ -70,7 +70,12 @@ class HabitEditorViewModelTest {
     @Test
     fun archiveClosesDetailsAndCanBeUndone() =
         runTest(UnconfinedTestDispatcher()) {
-            val details = HabitDetailsViewModel(repository = repository, scope = backgroundScope)
+            val details =
+                HabitDetailsViewModel(
+                    repository = repository,
+                    scope = backgroundScope,
+                    calculationContext = EmptyCoroutineContext,
+                )
             val editor = editor(backgroundScope)
             details.open(water.id)
             editor.edit(water.id)
@@ -85,7 +90,7 @@ class HabitEditorViewModelTest {
             assertEquals(HabitEditorUiState(), editor.uiState.value)
             // Archived and restored at the same moment, but every change still has a later update time
             assertEquals(water.copy(updatedAt = now + 1.nanoseconds), repository.getHabit(water.id))
-            assertEquals(listOf(entry), repository.observeCompletions().first())
+            assertEquals(listOf(entry), repository.getCompletions(water.id, entry.date))
         }
 
     @Test
@@ -104,7 +109,12 @@ class HabitEditorViewModelTest {
     @Test
     fun deleteClosesDetails() =
         runTest(UnconfinedTestDispatcher()) {
-            val details = HabitDetailsViewModel(repository = repository, scope = backgroundScope)
+            val details =
+                HabitDetailsViewModel(
+                    repository = repository,
+                    scope = backgroundScope,
+                    calculationContext = EmptyCoroutineContext,
+                )
             val editor = editor(backgroundScope)
             details.open(water.id)
             assertNotNull(details.uiState.value)
