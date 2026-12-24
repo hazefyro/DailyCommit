@@ -125,7 +125,7 @@ Motion shows what changed and then stops. It never blocks a tap, and a new chang
 
 Keep the ripple for these rare moments, so it stays a reward. Do not animate the grid when the app opens, scrolls or changes its layout. Saving an entry from Today also gives a light tick on devices that support it.
 
-A screen or a month on its way out stays visible, but does not react to taps and is hidden from screen readers.
+A screen or a month on its way out stays visible, but does not react to taps or keys and is hidden from screen readers.
 
 Selecting a card opens habit details. Keep the quick action separate from the card tap target. Put **Edit** in the details header. Selecting a past day or today in the calendar or in Week opens that day's entry, and returning to Today preserves the selected layout and scroll position.
 

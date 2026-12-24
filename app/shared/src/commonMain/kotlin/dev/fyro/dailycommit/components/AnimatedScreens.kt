@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.node.Ref
@@ -126,10 +127,10 @@ private fun slide(
 
 private fun <T> linear() = tween<T>(SCREEN_CHANGE_MILLIS, easing = LinearEasing)
 
-/** Visible on its way out, but out of reach for taps and screen readers. */
+/** Visible on its way out, but out of reach for taps, keys and screen readers. */
 internal fun Modifier.inert(isInert: Boolean): Modifier =
     if (isInert) {
-        clearAndSetSemantics {}.pointerInput(Unit) {
+        clearAndSetSemantics {}.onPreviewKeyEvent { true }.pointerInput(Unit) {
             awaitPointerEventScope {
                 while (true) {
                     awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
