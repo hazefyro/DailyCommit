@@ -63,8 +63,26 @@ class TodayFormattingTest {
         assertFalse(item(coffee, 23).isActionDone)
         assertFalse(item(pages, 23).isActionDone)
         assertTrue(item(checkIn, 23).isActionDone)
+        assertEquals(
+            listOf(true, false, true, false, false),
+            listOf(item(checkIn), item(checkIn, 23), item(water, 23), item(water, 23, 23), item(pages))
+                .map { it.quickActionSavesEntry },
+        )
         // Tapping it again clears the check-in and must not open the day.
         assertFalse(item(checkIn, 23).isCountGoalMet)
+    }
+
+    @Test
+    fun everySeventhDayInARowIsAFullStreakWeek() {
+        val read = Habit(name = "Read")
+        val everyDay = read.copy(frequency = HabitFrequency.Weekly(7))
+
+        assertTrue(item(read, 17..23).isFullStreakWeek)
+        assertTrue(item(read, 10..23).isFullStreakWeek)
+        assertFalse(item(read, 16..23).isFullStreakWeek)
+        // The streak still counts seven days, but today is not done
+        assertFalse(item(read, 16..22).isFullStreakWeek)
+        assertFalse(item(everyDay, 1..23).isFullStreakWeek)
     }
 
     @Test
@@ -87,6 +105,11 @@ class TodayFormattingTest {
     private fun item(
         habit: Habit,
         vararg days: Int,
+    ): TodayHabitItem = item(habit, days.asIterable())
+
+    private fun item(
+        habit: Habit,
+        days: Iterable<Int>,
     ): TodayHabitItem =
         buildTodayHabitItem(
             habit = habit,

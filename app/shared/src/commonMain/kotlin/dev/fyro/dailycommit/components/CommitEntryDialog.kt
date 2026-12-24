@@ -15,6 +15,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.fyro.dailycommit.DailyCommitTheme
@@ -33,6 +35,7 @@ fun CommitEntryDialog(
     onUndoLatest: (() -> Unit)? = null,
     errorMessage: String? = null,
 ) {
+    val haptics = LocalHapticFeedback.current
     val defaultAmount =
         when (habit.type) {
             HabitType.BOOLEAN, HabitType.COUNT -> "1"
@@ -73,6 +76,7 @@ fun CommitEntryDialog(
                     }
                     val finalValue = if (habit.type == HabitType.BOOLEAN) Fixed.ONE else parsedAmount!!
                     val normalizedNote = noteText.trim().ifBlank { null }
+                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                     onConfirm(finalValue, normalizedNote)
                 },
             ) {
