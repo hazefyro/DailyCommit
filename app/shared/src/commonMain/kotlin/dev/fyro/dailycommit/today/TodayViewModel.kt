@@ -149,10 +149,9 @@ class TodayViewModel(
             HabitType.COUNT -> {
                 actionScope.launch {
                     try {
-                        repository.recordCompletion(
+                        repository.addOneTowardGoal(
                             habitId = habit.id,
                             date = today,
-                            value = Fixed.ONE,
                             at = clock.now(),
                         )
                     } catch (e: IllegalArgumentException) {

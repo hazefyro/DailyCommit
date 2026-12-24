@@ -12,7 +12,9 @@ import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class TodayFormattingTest {
@@ -48,6 +50,21 @@ class TodayFormattingTest {
         assertEquals(listOf("4 times this month"), item(swim, 1, 5, 9, 23).cardTexts())
         assertEquals(listOf("1 time this month"), item(swim, 9).cardTexts())
         assertNull(formatHabitSubtitle(item(swim, 9)))
+    }
+
+    @Test
+    fun onlyCheckInsAndCountsAtTheirTargetShowTheActionAsDone() {
+        val water = Habit(name = "Water", type = HabitType.COUNT, targetValue = Fixed.of(2))
+        val coffee = Habit(name = "Coffee", type = HabitType.COUNT, targetValue = Fixed.ZERO)
+        val pages = Habit(name = "Read", type = HabitType.MEASURABLE, targetValue = Fixed.ONE)
+        val checkIn = Habit(name = "Meditate")
+
+        assertEquals(listOf(false, true, true), listOf(1, 2, 3).map { item(water, *IntArray(it) { 23 }).isActionDone })
+        assertFalse(item(coffee, 23).isActionDone)
+        assertFalse(item(pages, 23).isActionDone)
+        assertTrue(item(checkIn, 23).isActionDone)
+        // Tapping it again clears the check-in and must not open the day.
+        assertFalse(item(checkIn, 23).isCountGoalMet)
     }
 
     @Test

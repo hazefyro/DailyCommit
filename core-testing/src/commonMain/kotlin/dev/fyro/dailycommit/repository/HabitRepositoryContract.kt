@@ -258,6 +258,39 @@ abstract class HabitRepositoryContract {
         }
 
     @Test
+    fun addingOneStopsAtTheDailyTarget() =
+        runTest {
+            val coffee = Habit(name = "Coffee", type = HabitType.COUNT, targetValue = Fixed.ZERO, createdAt = t1)
+            val repository = repositoryWith(meditate, water, coffee)
+            repository.recordCompletion(water.id, today, value = Fixed.of(7), at = t1)
+
+            assertTrue(repository.addOneTowardGoal(water.id, today, at = t2))
+            val atTarget = repository.exportData()
+            assertFalse(repository.addOneTowardGoal(water.id, today, at = t3))
+            assertSameRecords(atTarget, repository.exportData())
+
+            assertTrue(repository.addOneTowardGoal(water.id, yesterday, at = t3))
+            repeat(3) { assertTrue(repository.addOneTowardGoal(coffee.id, today, at = t3)) }
+            // Going over the target on purpose still works.
+            repository.recordCompletion(water.id, today, at = t3)
+            assertFailsWith<IllegalArgumentException> { repository.addOneTowardGoal(meditate.id, today, at = t3) }
+        }
+
+    @Test
+    fun concurrentAddsDoNotPassTheDailyTarget() =
+        runTest {
+            val repository = repositoryWith(water)
+
+            val results =
+                withContext(Dispatchers.Default) {
+                    List(20) { async { repository.addOneTowardGoal(water.id, today, at = t3) } }.awaitAll()
+                }
+
+            assertEquals(8, results.count { it })
+            assertEquals(8, repository.observeCompletions().first().size)
+        }
+
+    @Test
     fun concurrentTogglesDoNotOverwriteEachOther() =
         runTest {
             val repository = repositoryWith(meditate)
