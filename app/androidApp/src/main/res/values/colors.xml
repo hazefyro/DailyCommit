@@ -4,4 +4,9 @@
     <color name="white">#FFFFFF</color>
     <color name="notification">#50DE97</color>
     <color name="window_background">@color/white</color>
+    <!-- The surfaceContainer color of each theme. -->
+    <color name="widget_true_black">#111113</color>
+    <color name="widget_background">@color/white</color>
+    <!-- Shows a touch on the button in both themes. -->
+    <color name="widget_ripple">#33808080</color>
 </resources>

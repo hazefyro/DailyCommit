@@ -577,4 +577,16 @@
     <string name="color_sage">Sage</string>
     <string name="color_slate">Slate</string>
     <string name="color_stone">Stone</string>
+
+    <!-- Widget on the Android home screen. There is little room, so keep it short. -->
+    <!-- For screen readers. %1$s is the name of a habit or a title, %2$s its progress or a message -->
+    <string name="widget_summary">%1$s, %2$s</string>
+    <string name="widget_archived">Archived. Tap to restore it.</string>
+    <string name="widget_deleted_title">Habit deleted</string>
+    <string name="widget_deleted_message">Tap to choose another one.</string>
+    <string name="widget_choose_title">Choose a habit</string>
+    <string name="widget_choose_message">Tap to show it here.</string>
+    <string name="widget_picker_message">The widget shows its days and a button for today.</string>
+    <string name="widget_picker_empty">You have no habits yet. Create one first, then add the widget again.</string>
+    <string name="widget_picker_open_app">Open DailyCommit</string>
 </resources>

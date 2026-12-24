@@ -179,6 +179,22 @@ The notification has the habit name as its title and the solid habit badge as it
 
 A reminder stays quiet when the goal of the day or the week is already met. A habit without a goal stays quiet after any entry of the day. Tapping a reminder opens the habit details. A reminder disappears once its habit is done, and at the end of the day.
 
+### Widget
+
+The Android home screen widget shows one habit and looks like its card on Today: icon, name, progress, the button for today and the contribution grid. It uses the same colors, shades and Geist, and follows the theme chosen in settings. On Android 12 and newer the system theme switches without the app running. Older versions switch with the next update of the widget.
+
+![The smallest and the largest widget in White and True Black](./widget.png)
+
+| Size | Content |
+| --- | --- |
+| Four columns, two rows | The whole card, with as many weeks as fit |
+| Two columns, two rows | Icon and button, name, progress and a short grid |
+| One row | Icon, name, progress, the last seven days and the button. Narrow widgets leave out the days, then the icon, and shorten the progress |
+
+The button does the same as the quick action on Today. A habit with a measured amount opens its entry dialog, and a completed count opens the entries of today. A tap anywhere else opens the habit details.
+
+The widget starts a new day shortly after midnight. When its habit is archived, a tap restores it. When the habit is deleted, a tap chooses another one.
+
 ### Icons and copy
 
 Use the [habit icon catalog](../../core/src/commonMain/kotlin/dev/fyro/dailycommit/model/HabitIcon.kt) for Lucide names and categories. Start with a 24-unit view box, a 1.85-unit stroke and rounded ends. Use 18-unit action icons and 22-unit habit icons. Give icon-only buttons an accessible name.
