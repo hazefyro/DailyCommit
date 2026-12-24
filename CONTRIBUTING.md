@@ -23,7 +23,7 @@ Thank you for your interest in contributing to DailyCommit. Please review our [C
 
 ## UI design
 
-For interface changes, follow the [DailyCommit UI guide](./docs/design/README.md). It covers both themes, habit colors, typography, spacing and interaction patterns. Include screenshots of the affected layouts in True Black and White.
+For interface changes, follow the [DailyCommit UI guide](./docs/design/README.md). It covers both themes, habit colors, typography, spacing and interaction patterns. Check the affected layouts in True Black and White, and say in the pull request what you checked. Screenshots are optional.
 
 ## Development Workflow
 

@@ -143,7 +143,7 @@ See the [empty dashboard](./empty-state.png), [habit editor](./edit-habit.png), 
 
 1. Edit [tokens.json](./tokens.json) and update any affected tables, [palette.svg](./palette.svg) or examples here. Keep new habit keys aligned with the shared model.
 2. Run `./gradlew :app:shared:jvmTest` to check the Compose colors, including habit buttons, badges and contribution cells.
-3. Review both themes at phone and desktop widths. Check long labels, increased text size, keyboard focus, and empty, partial and completed days. Include screenshots of the affected layouts in UI pull requests.
+3. Review both themes at phone and desktop widths. Check long labels, increased text size, keyboard focus, and empty, partial and completed days. Screenshots in UI pull requests are optional.
 
 ## Asset sources
 
