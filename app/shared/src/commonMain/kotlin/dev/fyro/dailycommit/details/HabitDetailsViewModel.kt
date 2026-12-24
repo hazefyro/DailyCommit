@@ -3,12 +3,14 @@ package dev.fyro.dailycommit.details
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.fyro.dailycommit.domain.DailyTotals
+import dev.fyro.dailycommit.domain.StatisticsPeriod
 import dev.fyro.dailycommit.domain.calculateStreak
 import dev.fyro.dailycommit.domain.completedDaysInMonth
 import dev.fyro.dailycommit.domain.completedDaysInWeek
 import dev.fyro.dailycommit.domain.firstTrackedDate
 import dev.fyro.dailycommit.domain.isGoalMet
 import dev.fyro.dailycommit.domain.monthOverview
+import dev.fyro.dailycommit.domain.statistics
 import dev.fyro.dailycommit.domain.withoutUnfairMiss
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
@@ -39,6 +41,7 @@ private data class DetailsSelection(
     val habitId: Uuid,
     /** Null follows the current month, also when a new one starts. */
     val month: YearMonth? = null,
+    val period: StatisticsPeriod = StatisticsPeriod.LAST_YEAR,
 )
 
 /** @param calculationContext Where the history is calculated, so that it never holds up a frame. */
@@ -68,7 +71,7 @@ class HabitDetailsViewModel(
                 buildHabitDetailsUiState(
                     habit = habit,
                     totals = totalsByHabit[habit.id].orEmpty(),
-                    selectedMonth = selected.month,
+                    selected = selected,
                     today = day.date,
                     timeZone = day.timeZone,
                 )
@@ -103,6 +106,8 @@ class HabitDetailsViewModel(
 
     fun showNextMonth() = moveMonth { it.plusMonth() }
 
+    fun selectPeriod(period: StatisticsPeriod) = selection.update { it?.copy(period = period) }
+
     fun refreshDate() {
         currentDay.value = readCurrentDay()
     }
@@ -121,12 +126,12 @@ class HabitDetailsViewModel(
 private fun buildHabitDetailsUiState(
     habit: Habit,
     totals: DailyTotals,
-    selectedMonth: YearMonth?,
+    selected: DetailsSelection,
     today: LocalDate,
     timeZone: TimeZone,
 ): HabitDetailsUiState {
     val currentMonth = today.yearMonth
-    val month = minOf(selectedMonth ?: currentMonth, currentMonth)
+    val month = minOf(selected.month ?: currentMonth, currentMonth)
     val todayTotal = totals[today] ?: Fixed.ZERO
     val trackedSince = habit.firstTrackedDate(totals, timeZone)
     return HabitDetailsUiState(
@@ -142,5 +147,6 @@ private fun buildHabitDetailsUiState(
                 .monthOverview(month.year, month.month, totals, today)
                 .map { day -> day.withoutUnfairMiss(trackedSince) },
         canShowNextMonth = month < currentMonth,
+        statistics = habit.statistics(totals, selected.period, trackedSince, today),
     )
 }

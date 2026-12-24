@@ -96,5 +96,6 @@ class HabitDetailsFormattingTest {
         month = YearMonth(2026, 12),
         days = emptyList(),
         canShowNextMonth = false,
+        statistics = null,
     )
 }

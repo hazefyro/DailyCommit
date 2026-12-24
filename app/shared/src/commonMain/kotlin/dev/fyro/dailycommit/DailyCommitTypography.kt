@@ -39,6 +39,8 @@ data class DailyCommitTypography(
     val gridLabel: TextStyle,
     val stat: TextStyle,
     val amount: TextStyle,
+    val total: TextStyle,
+    val share: TextStyle,
 )
 
 // Keep roles and measurements paired with docs/design/tokens.json.
@@ -67,6 +69,8 @@ fun dailyCommitTypographyScale(
         gridLabel = textStyle(mono, FontWeight.Medium, 11f, 16f, -0.25f),
         stat = textStyle(mono, FontWeight.SemiBold, 19f, 26f, -0.25f),
         amount = textStyle(mono, FontWeight.SemiBold, 28f, 38f, -0.25f),
+        total = textStyle(mono, FontWeight.SemiBold, 16f, 22f, -0.25f),
+        share = textStyle(mono, FontWeight.SemiBold, 38f, 46f, -2.0f),
     )
 
 private fun textStyle(

@@ -53,6 +53,7 @@ Use [Geist](./fonts/Geist-Variable.ttf) for interface text and [Geist Mono](./fo
 | Quick action | Geist | 600 | 14 / 19 | 15 / 21 |
 | Sunday, December 20 | Geist Mono | 500 | 13 / 22 | 14 / 22 |
 | 5 / 8 glasses | Geist Mono | 500 | 12.5 / 18 | 15 / 22 |
+| 73% | Geist Mono | 600 | 38 / 46 | 38 / 46 |
 
 Keep the unit next to its value. Allow space for larger text and translated labels. If a long habit name needs truncation in a row, keep the full name available in details.
 
@@ -124,6 +125,7 @@ Motion shows what changed and then stops. It never blocks a tap, and a new chang
 | An entry is removed | Today's square shrinks in 120 ms, without other effects |
 | A stat changes | The number rolls to the new value in 200 ms, up when it grows and down when it drops |
 | Another month is shown | The days slide in the direction of the change in 200 ms. The weekday names stay in place |
+| Another period of the statistics is chosen | The selection slides to it in 220 ms. The chart comes in from the same side and its bars grow from the bottom, one after another, in 240 ms. The bars also grow when the chart is first seen |
 | A habit, settings or a page of settings opens | It slides in from the right in 280 ms, and the screen below moves back by a quarter of its width and gets darker. Going back plays the reverse |
 | The back gesture | The open screen follows the finger, and returns to its place when the gesture is cancelled |
 
@@ -146,6 +148,18 @@ Habit details stay up to 640 wide on every window. Their stats and calendar foll
 | No goal | Today, times this month | A plain number |
 
 Today and days before the habit started are never shown as missed.
+
+The statistics card below the calendar appears with the first entry. It shows one period at a time: **30D**, **90D**, **1Y** or **All**. **1Y** is selected first and means the current month and the 11 before it. The main number depends on the frequency:
+
+| Frequency | Title | Share of |
+| --- | --- | --- |
+| Daily | Daily consistency | Days with the goal met |
+| Weekly | Weekly consistency | Whole weeks with the goal met |
+| No goal | Activity rate | Days with the habit done |
+
+Today and the current week count only once their goal is met. The week in which the habit started counts only when its goal is met, and a week cut off by the start of the period does not count. 0% and 100% appear only when they are exact.
+
+A bar of the chart is 5 days for **30D**, 10 days for **90D** and a month for **1Y**. **All** uses months, quarters or years, whichever is the shortest that fits in 12 bars. For a daily habit, the `empty` part of a bar shows the missed days. The current bar has its number and label in the habit accent.
 
 In the habit form, show an error right below its field and keep the focused field above the keyboard. For a new habit, typing the name suggests a matching icon until the user chooses one, and the color starts as a random one that no active habit uses. When all colors are in use, it can be any of them. The appearance picker scrolls icons inside a fixed-height grid above the three rows of color swatches, and the icon and color change only after **Done**. For an existing habit the form hides the type and adds **Archive habit** and **Delete habit**. Archiving offers **Undo** on Today. Deleting asks first, because the history disappears too. Every delete uses the same dialog, which names the habit and has the Coral accent on its main button.
 
