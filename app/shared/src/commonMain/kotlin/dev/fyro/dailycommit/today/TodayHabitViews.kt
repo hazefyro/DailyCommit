@@ -25,7 +25,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -36,12 +39,15 @@ import dev.fyro.dailycommit.DailyCommitTokens
 import dev.fyro.dailycommit.components.DailyCommitIcons
 import dev.fyro.dailycommit.components.HabitIconBadge
 import dev.fyro.dailycommit.components.QuickActionButton
+import dev.fyro.dailycommit.components.RollingText
 import dev.fyro.dailycommit.components.defaultActionContentDescription
 import dev.fyro.dailycommit.components.defaultActionIcon
 import dev.fyro.dailycommit.components.defaultActionLabel
+import dev.fyro.dailycommit.components.popOnNewEntry
 import dev.fyro.dailycommit.components.toAccentColor
 import dev.fyro.dailycommit.domain.DayStatus
 import dev.fyro.dailycommit.domain.HabitDayState
+import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitType
 import kotlinx.datetime.LocalDate
 
@@ -198,6 +204,20 @@ internal fun CompactHabitRow(
     }
 }
 
+/** Runs the quick action of a habit, with a light tick when it saves an entry. */
+@Composable
+internal fun quickAction(
+    today: LocalDate,
+    onQuickAction: (Habit) -> Unit,
+    onOpenDay: (Habit, LocalDate) -> Unit,
+): (TodayHabitItem) -> Unit {
+    val haptics = LocalHapticFeedback.current
+    return { item ->
+        if (item.quickActionSavesEntry) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+        if (item.isCountGoalMet) onOpenDay(item.habit, today) else onQuickAction(item.habit)
+    }
+}
+
 @Composable
 private fun HabitSummaryRowContent(
     item: TodayHabitItem,
@@ -251,12 +271,13 @@ private fun HabitSummaryRowContent(
             if (periodStats.isNotEmpty()) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     periodStats.forEach { stat ->
-                        Text(
-                            text = "${stat.value} ${stat.label}",
-                            style = progressStyle,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.semantics { contentDescription = stat.description },
-                        )
+                        Row(modifier = Modifier.clearAndSetSemantics { contentDescription = stat.description }) {
+                            val color = MaterialTheme.colorScheme.onSurfaceVariant
+                            RollingText(stat.value) { value ->
+                                Text(text = value, style = progressStyle, color = color)
+                            }
+                            Text(text = " ${stat.label}", style = progressStyle, color = color)
+                        }
                     }
                 }
             }
@@ -313,12 +334,14 @@ private fun WeekDayCell(
                 .padding(if (day.isToday) 2.5.dp else 0.dp),
         contentAlignment = Alignment.Center,
     ) {
+        val popModifier = Modifier.popOnNewEntry(day.date, day.progress)
         when (day.status) {
             DayStatus.COMPLETE -> {
                 Box(
                     modifier =
                         Modifier
                             .matchParentSize()
+                            .then(popModifier)
                             .clip(innerShape)
                             .background(accentColor),
                     contentAlignment = Alignment.Center,
@@ -337,7 +360,7 @@ private fun WeekDayCell(
                     day = day,
                     accentColor = accentColor,
                     shape = innerShape,
-                    modifier = Modifier.matchParentSize(),
+                    modifier = Modifier.matchParentSize().then(popModifier),
                 )
             }
 

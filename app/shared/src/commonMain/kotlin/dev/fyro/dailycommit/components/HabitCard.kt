@@ -1,5 +1,13 @@
 package dev.fyro.dailycommit.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,10 +26,10 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +51,8 @@ import dev.fyro.dailycommit.today.TodayHabitItem
 import dev.fyro.dailycommit.today.formatTodayAmount
 import kotlinx.datetime.LocalDate
 
+private const val ACTION_CHANGE_MILLIS = 200
+
 @Composable
 internal fun HabitCard(
     item: TodayHabitItem,
@@ -60,8 +70,8 @@ internal fun HabitCard(
     val amount = remember(habit, item.todayTotal) { formatTodayAmount(habit, item.todayTotal) }
     val stats = remember(item) { habitCardStats(item) }
     val heatmap =
-        remember(habit, item.completions, today) {
-            { weekCount: Int -> habit.heatmap(item.completions, today, weekCount) }
+        remember(habit, item.completions, today, item.isFullStreakWeek) {
+            { weekCount: Int -> habit.heatmap(item.completions, today, weekCount, item.isFullStreakWeek) }
         }
 
     val cardPadding = if (isWide) DailyCommitTokens.Layout.cardPaddingWide else DailyCommitTokens.Layout.cardPadding
@@ -214,6 +224,12 @@ internal fun defaultActionIcon(
     isDone: Boolean,
 ): ImageVector = if (isDone || type == HabitType.BOOLEAN) DailyCommitIcons.Check else DailyCommitIcons.Plus
 
+private data class ActionFace(
+    val label: String,
+    val icon: ImageVector,
+)
+
+/** Changes smoothly between its two looks: solid for an action, tinted once today is done. */
 @Composable
 internal fun QuickActionButton(
     label: String,
@@ -224,10 +240,14 @@ internal fun QuickActionButton(
     textStyle: TextStyle,
     onClick: () -> Unit,
 ) {
-    val buttonShape = RoundedCornerShape(DailyCommitTokens.Radius.control)
-    val contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-    // The same minimum width keeps the short labels "1", "Log" and "Done" aligned between cards.
-    val sizeModifier = Modifier.widthIn(min = 82.dp).heightIn(min = DailyCommitTokens.Layout.controlHeight)
+    val containerColor by animateColorAsState(
+        targetValue = if (isDone) accentColor.copy(alpha = HABIT_BADGE_ALPHA) else accentColor,
+        animationSpec = tween(ACTION_CHANGE_MILLIS),
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (isDone) accentColor else MaterialTheme.colorScheme.onPrimary,
+        animationSpec = tween(ACTION_CHANGE_MILLIS),
+    )
     val semanticsModifier =
         if (contentDescription != null) {
             Modifier.semantics { this.contentDescription = contentDescription }
@@ -241,46 +261,36 @@ internal fun QuickActionButton(
             Modifier
         }
 
-    if (isDone) {
-        OutlinedButton(
-            onClick = onClick,
-            shape = buttonShape,
-            border = null,
-            colors =
-                ButtonDefaults.outlinedButtonColors(
-                    containerColor = accentColor.copy(alpha = HABIT_BADGE_ALPHA),
-                    contentColor = accentColor,
-                ),
-            contentPadding = contentPadding,
-            modifier = sizeModifier.then(semanticsModifier),
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(DailyCommitTokens.IconSize.action),
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(text = label, style = textStyle, modifier = labelModifier)
-        }
-    } else {
-        Button(
-            onClick = onClick,
-            shape = buttonShape,
-            colors =
-                ButtonDefaults.buttonColors(
-                    containerColor = accentColor,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-            contentPadding = contentPadding,
-            modifier = sizeModifier.then(semanticsModifier),
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(DailyCommitTokens.IconSize.action),
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(text = label, style = textStyle, modifier = labelModifier)
+    Button(
+        onClick = onClick,
+        shape = RoundedCornerShape(DailyCommitTokens.Radius.control),
+        colors = ButtonDefaults.buttonColors(containerColor = containerColor, contentColor = contentColor),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+        // The same minimum width keeps the short labels "1", "Log" and "Done" aligned between cards.
+        modifier =
+            Modifier
+                .widthIn(min = 82.dp)
+                .heightIn(min = DailyCommitTokens.Layout.controlHeight)
+                .then(semanticsModifier),
+    ) {
+        AnimatedContent(
+            targetState = ActionFace(label, icon),
+            transitionSpec = {
+                val enter = fadeIn(tween(ACTION_CHANGE_MILLIS)) + scaleIn(tween(ACTION_CHANGE_MILLIS), 0.8f)
+                (enter togetherWith fadeOut(tween(ACTION_CHANGE_MILLIS / 2)))
+                    .using(SizeTransform(clip = false) { _, _ -> tween(ACTION_CHANGE_MILLIS) })
+            },
+            contentAlignment = Alignment.Center,
+        ) { face ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = face.icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(DailyCommitTokens.IconSize.action),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(text = face.label, style = textStyle, modifier = labelModifier)
+            }
         }
     }
 }

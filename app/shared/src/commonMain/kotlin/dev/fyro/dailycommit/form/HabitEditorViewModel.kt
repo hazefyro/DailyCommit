@@ -38,6 +38,12 @@ class HabitEditorViewModel(
         _uiState.update { it.copy(editedHabitId = null) }
     }
 
+    /** Closes what belongs to other habits, but keeps an open form of this one. */
+    fun showOnly(habitId: Uuid) {
+        dismissArchived()
+        if (_uiState.value.editedHabitId != habitId) cancel()
+    }
+
     fun save(draft: HabitDraft) =
         finishEditing { habitId ->
             repository.getHabit(habitId)?.let { habit ->

@@ -44,6 +44,7 @@ import dev.fyro.dailycommit.DailyCommitTokens
 import dev.fyro.dailycommit.components.BackButton
 import dev.fyro.dailycommit.components.DailyCommitIcons
 import dev.fyro.dailycommit.components.HabitIconBadge
+import dev.fyro.dailycommit.components.RollingText
 import dev.fyro.dailycommit.components.toAccentColor
 import dev.fyro.dailycommit.form.ExistingHabitActions
 import dev.fyro.dailycommit.form.HabitDraft
@@ -245,16 +246,19 @@ private fun HabitStatCell(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(
-            text = stat.value,
-            style = style,
-            color = if (isToday) accentColor else MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            // Keeps the labels in line when a long value shrinks.
-            modifier = Modifier.height(with(LocalDensity.current) { style.lineHeight.toDp() }).wrapContentHeight(),
-            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
-        )
+        // Keeps the labels in line when a long value shrinks.
+        val valueHeight = with(LocalDensity.current) { style.lineHeight.toDp() }
+        RollingText(stat.value) { value ->
+            Text(
+                text = value,
+                style = style,
+                color = if (isToday) accentColor else MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                modifier = Modifier.height(valueHeight).wrapContentHeight(),
+                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
+            )
+        }
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,

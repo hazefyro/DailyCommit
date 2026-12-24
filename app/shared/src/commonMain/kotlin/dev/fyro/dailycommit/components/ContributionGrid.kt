@@ -1,11 +1,16 @@
 package dev.fyro.dailycommit.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -14,6 +19,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.node.Ref
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -28,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import dev.fyro.dailycommit.DailyCommitTheme
 import dev.fyro.dailycommit.DailyCommitTokens
 import dev.fyro.dailycommit.today.shortMonthLabel
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.isoDayNumber
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
@@ -61,6 +69,17 @@ private class GridGeometry(
 
     fun y(day: Int): Float = top + day * rowStep
 }
+
+/** Everything that stays the same for all weeks of one drawn frame. */
+private class GridFrame(
+    val today: LocalDate,
+    val lastWeek: Int,
+    val motion: GridMotion,
+    val elapsed: Float,
+    val geometry: GridGeometry,
+    val radius: Float,
+    val colors: GridColors,
+)
 
 /**
  * Draws as many weeks as fit in the available width, ending with the current one.
@@ -126,6 +145,14 @@ internal fun ContributionGrid(
                 }
             }
 
+        val previousGrid = remember { Ref<HabitHeatmap>() }
+        val motion = remember(grid) { grid.motionSince(previousGrid.value) }
+        val clock = remember(grid) { Animatable(0f) }
+        SideEffect { previousGrid.value = grid }
+        LaunchedEffect(clock) {
+            clock.animateTo(motion.durationMillis.toFloat(), tween(motion.durationMillis, easing = LinearEasing))
+        }
+
         Canvas(
             modifier =
                 Modifier
@@ -138,9 +165,17 @@ internal fun ContributionGrid(
                 val y = geometry.y(day) + (geometry.cell - text.size.height) / 2
                 drawText(text, colors.label, Offset(0f, y))
             }
-            grid.weeks.forEachIndexed { index, week ->
-                drawWeek(week, grid, geometry.x(index), geometry, sizes.radius.toPx(), colors)
-            }
+            val frame =
+                GridFrame(
+                    today = grid.today,
+                    lastWeek = grid.weeks.lastIndex,
+                    motion = motion,
+                    elapsed = clock.value,
+                    geometry = geometry,
+                    radius = sizes.radius.toPx(),
+                    colors = colors,
+                )
+            grid.weeks.forEachIndexed { index, week -> drawWeek(week, index, frame) }
         }
     }
 }
@@ -184,40 +219,50 @@ private fun monthLabels(
 
 private fun DrawScope.drawWeek(
     week: HeatmapWeek,
-    grid: HabitHeatmap,
-    x: Float,
-    geometry: GridGeometry,
-    radius: Float,
-    colors: GridColors,
+    weekIndex: Int,
+    frame: GridFrame,
 ) {
-    val cell = Size(geometry.cell, geometry.cell)
-    if (week.isGoalMet) {
+    val geometry = frame.geometry
+    val colors = frame.colors
+    val x = geometry.x(weekIndex)
+    val weeksAway = frame.lastWeek - weekIndex
+    val tintedFraction =
+        when {
+            !week.isGoalMet -> 0f
+            weeksAway == 0 -> frame.motion.goalColumnFraction(frame.elapsed)
+            else -> 1f
+        }
+    val tintedHeight = (geometry.height - geometry.top) * tintedFraction
+    if (tintedHeight > 0f) {
         drawRoundRect(
             color = colors.accent.copy(alpha = goalWeekAlpha(colors.darkTheme)),
             topLeft = Offset(x, geometry.top),
-            size = Size(geometry.cell, geometry.height - geometry.top),
-            cornerRadius = CornerRadius(radius),
+            size = Size(geometry.cell, tintedHeight),
+            cornerRadius = CornerRadius(frame.radius),
         )
     }
     week.days.forEachIndexed { index, day ->
         val origin = Offset(x, geometry.y(index))
+        val daysAway = index - (frame.today.dayOfWeek.isoDayNumber - 1)
+        val scale = frame.motion.cellScale(weeksAway, daysAway, frame.elapsed)
         when {
-            day.date == grid.today -> {
-                drawToday(day, origin, geometry.cell, radius, colors.accent, colors.darkTheme)
+            day.date == frame.today -> {
+                drawToday(origin, frame)
             }
 
             day.mark == HeatmapMark.ENTRY -> {
-                drawRoundRect(
-                    progressColor(day.progress, colors.accent, colors.darkTheme),
-                    origin,
-                    cell,
-                    CornerRadius(radius),
+                drawSquare(
+                    color = progressColor(day.progress, colors.accent, colors.darkTheme),
+                    origin = origin,
+                    size = geometry.cell,
+                    radius = frame.radius,
+                    scale = scale,
                 )
             }
 
-            // The tinted column is already the background of a week that met its goal
-            day.mark == HeatmapMark.EMPTY && !week.isGoalMet -> {
-                drawRoundRect(colors.empty, origin, cell, CornerRadius(radius))
+            // The tinted column is the background of a week that met its goal, once it gets this far down
+            day.mark == HeatmapMark.EMPTY && (!week.isGoalMet || origin.y >= geometry.top + tintedHeight) -> {
+                drawSquare(colors.empty, origin, geometry.cell, frame.radius, scale)
             }
         }
     }
@@ -225,25 +270,37 @@ private fun DrawScope.drawWeek(
 
 /** A ring around the day, with a smaller square inside once there is an entry. */
 private fun DrawScope.drawToday(
-    day: HeatmapDay,
     origin: Offset,
-    cell: Float,
-    radius: Float,
-    accent: Color,
-    darkTheme: Boolean,
+    frame: GridFrame,
 ) {
     val ring = 1.5.dp.toPx()
-    drawOutline(accent, origin, cell, radius + 0.7.dp.toPx(), width = ring)
-    if (day.mark == HeatmapMark.ENTRY) {
+    val cell = frame.geometry.cell
+    val accent = frame.colors.accent
+    drawOutline(accent, origin, cell, frame.radius + 0.7.dp.toPx(), width = ring)
+    val progress = frame.motion.todayProgress
+    if (progress > 0) {
         val inset = ring + 1.25.dp.toPx()
-        val size = cell - inset * 2
-        drawRoundRect(
-            color = progressColor(day.progress, accent, darkTheme),
-            topLeft = origin + Offset(inset, inset),
-            size = Size(size, size),
-            cornerRadius = CornerRadius(radius / 2),
+        drawSquare(
+            color = progressColor(progress, accent, frame.colors.darkTheme),
+            origin = origin + Offset(inset, inset),
+            size = cell - inset * 2,
+            radius = frame.radius / 2,
+            scale = frame.motion.todayScale(frame.elapsed),
         )
     }
+}
+
+/** Scaled around its center. */
+private fun DrawScope.drawSquare(
+    color: Color,
+    origin: Offset,
+    size: Float,
+    radius: Float,
+    scale: Float,
+) {
+    val scaled = size * scale
+    val inset = (size - scaled) / 2
+    drawRoundRect(color, origin + Offset(inset, inset), Size(scaled, scaled), CornerRadius(radius * scale))
 }
 
 private fun DrawScope.drawOutline(
