@@ -94,13 +94,13 @@ internal fun habitPeriodStats(item: TodayHabitItem): List<HabitCardStat> =
 
 internal fun formatQuickActionLabel(
     habit: Habit,
-    isCompletedToday: Boolean,
+    isDone: Boolean,
     wide: Boolean,
 ): String? {
     val unit = habit.unit?.trim()?.takeIf { it.isNotEmpty() }
     return when (habit.type) {
-        HabitType.BOOLEAN -> if (isCompletedToday) "Done" else "Commit"
-        HabitType.COUNT -> if (wide && unit != null) "1 $unit" else null
+        HabitType.BOOLEAN -> if (isDone) "Done" else "Commit"
+        HabitType.COUNT -> if (!isDone && wide && unit != null) "1 $unit" else null
         HabitType.MEASURABLE -> if (wide && unit != null) "Log $unit" else "Log"
     }
 }

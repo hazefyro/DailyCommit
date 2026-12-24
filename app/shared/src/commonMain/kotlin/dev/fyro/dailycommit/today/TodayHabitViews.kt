@@ -184,10 +184,10 @@ private fun HabitSummaryRowContent(
     val progressStyle = if (isWide) typeScale.progressWide else typeScale.progress
     val actionStyle = if (isWide) typeScale.actionWide else typeScale.action
 
-    val customLabel = formatQuickActionLabel(item.habit, item.isCompletedToday, wide = isWide)
-    val actionLabel = customLabel ?: defaultActionLabel(item.habit.type, item.isCompletedToday)
-    val actionIcon = defaultActionIcon(item.habit.type)
-    val actionContentDescription = defaultActionContentDescription(item.habit.type, customLabel)
+    val customLabel = formatQuickActionLabel(item.habit, item.isActionDone, wide = isWide)
+    val actionLabel = customLabel ?: defaultActionLabel(item.habit.type, item.isActionDone)
+    val actionIcon = defaultActionIcon(item.habit.type, item.isActionDone)
+    val actionContentDescription = defaultActionContentDescription(item.habit.type, customLabel, item.isActionDone)
     val subtitle = remember(item) { formatHabitSubtitle(item) }
     val periodStats = remember(item) { habitPeriodStats(item) }
 
@@ -239,7 +239,7 @@ private fun HabitSummaryRowContent(
             label = actionLabel,
             icon = actionIcon,
             contentDescription = actionContentDescription,
-            isCompletedBoolean = item.habit.type == HabitType.BOOLEAN && item.isCompletedToday,
+            isDone = item.isActionDone,
             accentColor = accentColor,
             textStyle = actionStyle,
             onClick = onQuickAction,

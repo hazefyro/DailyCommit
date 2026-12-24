@@ -485,6 +485,9 @@ private fun TodayHabitsList(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
+    val runQuickAction = { item: TodayHabitItem ->
+        if (item.isCountGoalMet) onOpenDay(item.habit, uiState.today) else onQuickAction(item.habit)
+    }
 
     // The list keeps its first visible habit in place, so one restored above it would stay out of view.
     LaunchedEffect(restoredHabitId, uiState.habits) {
@@ -517,12 +520,12 @@ private fun TodayHabitsList(
                                 HabitCard(
                                     item = item,
                                     today = uiState.today,
-                                    onCommitToday = { onQuickAction(item.habit) },
+                                    onCommitToday = { runQuickAction(item) },
                                     onOpenDetails = { onOpenDetails(item.habit) },
                                     commitButtonLabel =
                                         formatQuickActionLabel(
                                             habit = item.habit,
-                                            isCompletedToday = item.isCompletedToday,
+                                            isDone = item.isActionDone,
                                             wide = true,
                                         ),
                                     modifier = Modifier.weight(1f),
@@ -541,12 +544,12 @@ private fun TodayHabitsList(
                         HabitCard(
                             item = item,
                             today = uiState.today,
-                            onCommitToday = { onQuickAction(item.habit) },
+                            onCommitToday = { runQuickAction(item) },
                             onOpenDetails = { onOpenDetails(item.habit) },
                             commitButtonLabel =
                                 formatQuickActionLabel(
                                     habit = item.habit,
-                                    isCompletedToday = item.isCompletedToday,
+                                    isDone = item.isActionDone,
                                     wide = false,
                                 ),
                         )
@@ -568,7 +571,7 @@ private fun TodayHabitsList(
                 ) { item ->
                     WeekHabitCard(
                         item = item,
-                        onQuickAction = { onQuickAction(item.habit) },
+                        onQuickAction = { runQuickAction(item) },
                         onOpenDetails = { onOpenDetails(item.habit) },
                         onOpenDay = { date -> onOpenDay(item.habit, date) },
                     )
@@ -582,7 +585,7 @@ private fun TodayHabitsList(
                 ) { item ->
                     CompactHabitRow(
                         item = item,
-                        onQuickAction = { onQuickAction(item.habit) },
+                        onQuickAction = { runQuickAction(item) },
                         onOpenDetails = { onOpenDetails(item.habit) },
                     )
                 }

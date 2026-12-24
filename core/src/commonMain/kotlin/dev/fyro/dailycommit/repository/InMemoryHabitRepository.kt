@@ -3,6 +3,7 @@ package dev.fyro.dailycommit.repository
 import dev.fyro.dailycommit.backup.HabitData
 import dev.fyro.dailycommit.backup.applying
 import dev.fyro.dailycommit.backup.changesFrom
+import dev.fyro.dailycommit.domain.addOneTowardGoal
 import dev.fyro.dailycommit.domain.recordCompletion
 import dev.fyro.dailycommit.domain.replaceDay
 import dev.fyro.dailycommit.domain.toggleBooleanCompletion
@@ -109,6 +110,17 @@ class InMemoryHabitRepository(
                     at = at,
                 )
             current.copy(completions = updatedCompletions) to updatedCompletions.last()
+        }
+
+    override suspend fun addOneTowardGoal(
+        habitId: Uuid,
+        date: LocalDate,
+        at: Instant,
+    ): Boolean =
+        state.updateAndReturn { current ->
+            val habit = current.requireHabit(habitId)
+            val updatedCompletions = current.completions.addOneTowardGoal(habit = habit, date = date, at = at)
+            current.copy(completions = updatedCompletions) to (updatedCompletions.size > current.completions.size)
         }
 
     override suspend fun toggleBooleanCompletion(

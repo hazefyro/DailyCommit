@@ -38,6 +38,20 @@ fun List<HabitCompletion>.recordCompletion(
 }
 
 /**
+ * Adds one to a COUNT habit on the given date. Changes nothing when the daily target is already met.
+ */
+fun List<HabitCompletion>.addOneTowardGoal(
+    habit: Habit,
+    date: LocalDate,
+    at: Instant = Clock.System.now(),
+): List<HabitCompletion> {
+    require(habit.type == HabitType.COUNT) { "addOneTowardGoal only supports COUNT habits." }
+    require(habit.isActive) { "Cannot record a completion for an archived or deleted habit." }
+    val total = habit.dailyTotals(this)[date] ?: Fixed.ZERO
+    return if (habit.isCountGoalMet(total)) this else recordCompletion(habit = habit, date = date, at = at)
+}
+
+/**
  * Toggles completion state for a BOOLEAN habit on the given date.
  * If active entries exist for that date, soft-deletes them; otherwise records a new completion.
  */

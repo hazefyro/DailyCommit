@@ -4,6 +4,7 @@ import androidx.room3.withReadTransaction
 import androidx.room3.withWriteTransaction
 import dev.fyro.dailycommit.backup.HabitData
 import dev.fyro.dailycommit.backup.changesFrom
+import dev.fyro.dailycommit.domain.addOneTowardGoal
 import dev.fyro.dailycommit.domain.recordCompletion
 import dev.fyro.dailycommit.domain.replaceDay
 import dev.fyro.dailycommit.domain.toggleBooleanCompletion
@@ -78,6 +79,16 @@ internal class RoomHabitRepository(
             .updateDay(habitId, date) { habit ->
                 recordCompletion(habit = habit, date = date, value = value, note = note, at = at)
             }.single()
+
+    override suspend fun addOneTowardGoal(
+        habitId: Uuid,
+        date: LocalDate,
+        at: Instant,
+    ): Boolean =
+        database
+            .updateDay(habitId, date) { habit ->
+                addOneTowardGoal(habit = habit, date = date, at = at)
+            }.isNotEmpty()
 
     override suspend fun toggleBooleanCompletion(
         habitId: Uuid,

@@ -58,6 +58,18 @@ interface HabitRepository {
     ): HabitCompletion
 
     /**
+     * Adds one to a [dev.fyro.dailycommit.model.HabitType.COUNT] habit on [date], unless its daily target is
+     * already met. The check and the change are one operation, so quick repeated calls cannot pass the target.
+     *
+     * @return true if an entry was added, false if the target was already met.
+     */
+    suspend fun addOneTowardGoal(
+        habitId: Uuid,
+        date: LocalDate,
+        at: Instant = Clock.System.now(),
+    ): Boolean
+
+    /**
      * Toggles the completion state of a [dev.fyro.dailycommit.model.HabitType.BOOLEAN] habit on [date].
      *
      * @return true if the habit is now completed on [date], false if it was toggled off.
