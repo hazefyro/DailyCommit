@@ -122,6 +122,15 @@ android {
             }
         }
     }
+    splits {
+        abi {
+            // Only for releases, because one APK for everything is easier to work with.
+            isEnable = providers.gradleProperty("app.apkPerAbi").orNull.toBoolean()
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+            isUniversalApk = true
+        }
+    }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
