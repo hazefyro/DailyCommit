@@ -16,6 +16,7 @@ Thank you for your interest in contributing to DailyCommit. Please review our [C
 - `:data`: local database (Room), used by the Android app
 - `:app:shared`: shared Compose Multiplatform UI and presentation code
 - `:app:androidApp`: Android application entry point
+- `:app:benchmark`: measures the Android app and records its Baseline Profile
 - `:app:desktopApp`: Desktop (JVM) application entry point
 - `:app:webApp`: Web (Wasm and JS) application entry point
 - `app/iosApp`: iOS Xcode project wrapper
@@ -49,6 +50,15 @@ Room writes the schema of each database version to `data/schemas`. Commit these 
 ## Changing the export file
 
 The export in settings writes the models from `:core` as JSON (`BackupFormat.kt`). A new field, icon or color changes that file, so raise `FORMAT_VERSION` and keep reading files of all older versions. `BackupFormatTest` holds an example of each version.
+
+## Speed on Android
+
+A Baseline Profile tells Android which code to compile when the app is installed, so that the first start is as fast as later ones. It is committed in `app/androidApp/src/release/generated/baselineProfiles`, and a release needs no device to use it. Never edit it by hand.
+
+- `just baseline-profile` records it again. Do that after larger changes to the start or to the Today screen, and before a release.
+- `just benchmark` measures a cold start and scrolling, with and without the profile. Compare the results from before and after a change on the same device.
+
+Both need a connected device or emulator and take several minutes. They install a separate app, `dev.fyro.dailycommit.benchmark`, and remove it afterwards, so your own data is safe. On an emulator, add `emulator`, as in `just benchmark emulator`. Its numbers are only good for comparisons, because it does not run like a phone. If the run fails with `UiAutomationService already registered`, another tool is controlling the device.
 
 ## Releasing
 

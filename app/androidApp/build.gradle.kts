@@ -4,6 +4,7 @@ import java.io.File
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.baselineProfile)
 }
 
 val appVersionCode =
@@ -81,6 +82,8 @@ dependencies {
 
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
+
+    baselineProfile(project(":app:benchmark"))
 }
 
 android {
@@ -153,5 +156,15 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+}
+
+androidComponents {
+    // The Baseline Profile plugin makes these build types from the release build. They are installed next to the real
+    // app, so that measuring never touches its data. A suffix on the build type would be overwritten by the plugin.
+    listOf("nonMinifiedRelease", "benchmarkRelease").forEach { buildType ->
+        onVariants(selector().withBuildType(buildType)) { variant ->
+            variant.applicationId = "dev.fyro.dailycommit.benchmark"
+        }
     }
 }

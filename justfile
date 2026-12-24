@@ -2,6 +2,9 @@
 default:
     @just --list
 
+# Benchmarks refuse to run on an emulator without this
+allow_emulator := "-Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR"
+
 # --- Run targets ---
 
 # Run the Desktop (JVM) app
@@ -19,6 +22,14 @@ web-js:
 # Build the Android debug APK
 android-build:
     ./gradlew :app:androidApp:assembleDebug
+
+# Record the Baseline Profile again on a connected device ("just baseline-profile emulator" for an emulator)
+baseline-profile device="phone":
+    ./gradlew :app:androidApp:generateReleaseBaselineProfile {{ if device == "emulator" { allow_emulator } else { "" } }}
+
+# Measure startup and scrolling on a connected device ("just benchmark emulator" for an emulator)
+benchmark device="phone":
+    ./gradlew :app:benchmark:connectedBenchmarkReleaseAndroidTest {{ if device == "emulator" { allow_emulator } else { "" } }}
 
 # Install the Android debug APK on a connected device or emulator
 android-install:

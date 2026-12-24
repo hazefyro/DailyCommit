@@ -56,6 +56,7 @@ This Kotlin Multiplatform project shares code across the four apps and a server.
 | [`data`](./data/src/commonMain/kotlin) | Local database, used by the Android app. |
 | [`app/shared`](./app/shared/src/commonMain/kotlin) | Compose Multiplatform UI shared by all apps (habit card, contribution grid, dialogs). |
 | [`app/androidApp`](./app/androidApp), [`app/desktopApp`](./app/desktopApp), [`app/webApp`](./app/webApp) | Entry points for each platform. |
+| [`app/benchmark`](./app/benchmark) | Speed measurements and the Baseline Profile of the Android app. |
 | [`app/iosApp`](./app/iosApp) | Xcode project for iOS. |
 | [`server`](./server/src/main/kotlin) | Ktor backend. |
 
