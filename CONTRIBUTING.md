@@ -53,7 +53,7 @@ The export in settings writes the models from `:core` as JSON (`BackupFormat.kt`
 
 ## Speed on Android
 
-A Baseline Profile tells Android which code to compile when the app is installed, so that the first start is as fast as later ones. It is committed in `app/androidApp/src/release/generated/baselineProfiles`, and a release needs no device to use it. Never edit it by hand.
+A Baseline Profile tells Android which code to compile before it is used, so that the app starts faster. An app store can do that during the installation. After installing an APK from a file, Android usually does it later, while the phone is idle and charging. It is committed in `app/androidApp/src/release/generated/baselineProfiles`, and a release needs no device to use it. Never edit it by hand.
 
 - `just baseline-profile` records it again. Do that after larger changes to the start or to the Today screen, and before a release.
 - `just benchmark` measures a cold start and scrolling, with and without the profile. Compare the results from before and after a change on the same device.
