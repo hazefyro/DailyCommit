@@ -46,6 +46,7 @@ import dev.fyro.dailycommit.components.DailyCommitIcons
 import dev.fyro.dailycommit.components.HabitIconBadge
 import dev.fyro.dailycommit.components.RollingText
 import dev.fyro.dailycommit.components.toAccentColor
+import dev.fyro.dailycommit.domain.StatisticsPeriod
 import dev.fyro.dailycommit.form.ExistingHabitActions
 import dev.fyro.dailycommit.form.HabitDraft
 import dev.fyro.dailycommit.form.HabitFormSheet
@@ -62,6 +63,7 @@ fun HabitDetailsScreen(
     onShowPreviousMonth: () -> Unit,
     onShowNextMonth: () -> Unit,
     onOpenDay: (LocalDate) -> Unit,
+    onSelectPeriod: (StatisticsPeriod) -> Unit,
     isEditing: Boolean,
     onEdit: () -> Unit,
     onCancelEdit: () -> Unit,
@@ -118,6 +120,14 @@ fun HabitDetailsScreen(
                         onShowNextMonth = onShowNextMonth,
                         onOpenDay = onOpenDay,
                     )
+                    uiState.statistics?.let { statistics ->
+                        HabitStatisticsCard(
+                            habit = habit,
+                            statistics = statistics,
+                            accentColor = accentColor,
+                            onSelectPeriod = onSelectPeriod,
+                        )
+                    }
                 }
             }
         }

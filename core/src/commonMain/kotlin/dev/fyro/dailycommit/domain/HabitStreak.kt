@@ -101,7 +101,7 @@ private fun Set<LocalDate>.weeksWithDays(minimum: Int): Set<LocalDate> =
         .filterValues { days -> days >= minimum }
         .keys
 
-private fun LocalDate.startOfWeek(): LocalDate = minus(dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
+internal fun LocalDate.startOfWeek(): LocalDate = minus(dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
 
 private fun computeCurrentStreak(
     completedPeriods: Set<LocalDate>,

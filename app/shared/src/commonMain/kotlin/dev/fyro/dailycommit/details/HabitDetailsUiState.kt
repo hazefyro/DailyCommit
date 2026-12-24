@@ -2,6 +2,7 @@ package dev.fyro.dailycommit.details
 
 import androidx.compose.runtime.Immutable
 import dev.fyro.dailycommit.domain.HabitDayState
+import dev.fyro.dailycommit.domain.HabitStatistics
 import dev.fyro.dailycommit.domain.HabitStreak
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
@@ -20,4 +21,6 @@ data class HabitDetailsUiState(
     val month: YearMonth,
     val days: List<HabitDayState>,
     val canShowNextMonth: Boolean,
+    /** Null for a habit without any entry. */
+    val statistics: HabitStatistics?,
 )

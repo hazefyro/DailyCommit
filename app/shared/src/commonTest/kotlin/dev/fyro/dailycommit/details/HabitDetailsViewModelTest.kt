@@ -3,6 +3,7 @@ package dev.fyro.dailycommit.details
 import dev.fyro.dailycommit.ManualDispatcher
 import dev.fyro.dailycommit.domain.DayStatus
 import dev.fyro.dailycommit.domain.HabitStreak
+import dev.fyro.dailycommit.domain.StatisticsPeriod
 import dev.fyro.dailycommit.domain.StreakUnit
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
@@ -221,6 +222,63 @@ class HabitDetailsViewModelTest {
             assertNull(state.streak)
             assertEquals(2, state.completedThisMonth)
             assertEquals(DayStatus.COMPLETE, state.statusOn(3))
+        }
+
+    @Test
+    fun statisticsFollowThePeriodAndEveryEntry() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repository =
+                InMemoryHabitRepository(
+                    initialHabits = listOf(water),
+                    initialCompletions = listOf(entry(water, LocalDate(2026, 11, 1), Fixed.of(8))),
+                )
+            val viewModel = viewModel(repository, backgroundScope)
+            viewModel.open(water.id)
+            assertEquals(
+                StatisticsPeriod.LAST_YEAR,
+                viewModel.uiState.value
+                    ?.statistics
+                    ?.period,
+            )
+            assertEquals(
+                1,
+                viewModel.uiState.value
+                    ?.statistics
+                    ?.met,
+            )
+
+            viewModel.selectPeriod(StatisticsPeriod.LAST_30_DAYS)
+            viewModel.showPreviousMonth()
+            assertEquals(
+                0,
+                viewModel.uiState.value
+                    ?.statistics
+                    ?.met,
+            )
+
+            repository.recordCompletion(water.id, today, Fixed.of(8))
+            val statistics = assertNotNull(viewModel.uiState.value?.statistics)
+            assertEquals(StatisticsPeriod.LAST_30_DAYS, statistics.period)
+            assertEquals(1 to 30, statistics.met to statistics.counted)
+
+            viewModel.close()
+            viewModel.selectPeriod(StatisticsPeriod.ALL)
+            viewModel.open(water.id)
+            assertEquals(
+                StatisticsPeriod.LAST_YEAR,
+                viewModel.uiState.value
+                    ?.statistics
+                    ?.period,
+            )
+        }
+
+    @Test
+    fun aHabitWithoutEntriesHasNoStatistics() =
+        runTest(UnconfinedTestDispatcher()) {
+            val viewModel = viewModel(InMemoryHabitRepository(initialHabits = listOf(water)), backgroundScope)
+            viewModel.open(water.id)
+
+            assertNull(assertNotNull(viewModel.uiState.value).statistics)
         }
 
     @Test

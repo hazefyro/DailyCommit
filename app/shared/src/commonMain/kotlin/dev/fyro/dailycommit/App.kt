@@ -268,6 +268,7 @@ fun App(
                                 onShowPreviousMonth = detailsViewModel::showPreviousMonth,
                                 onShowNextMonth = detailsViewModel::showNextMonth,
                                 onOpenDay = { date -> dayEntryViewModel.open(shown.habitId, date) },
+                                onSelectPeriod = detailsViewModel::selectPeriod,
                                 isEditing = editorState.value.editedHabitId == shown.habitId,
                                 onEdit = { editorViewModel.edit(shown.habitId) },
                                 onCancelEdit = editorViewModel::cancel,
