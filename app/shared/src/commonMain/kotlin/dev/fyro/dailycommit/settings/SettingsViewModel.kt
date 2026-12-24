@@ -98,6 +98,10 @@ class SettingsViewModel(
         this.page.value = page
     }
 
+    fun close() {
+        page.value = null
+    }
+
     fun back() {
         page.update { it?.parent }
     }

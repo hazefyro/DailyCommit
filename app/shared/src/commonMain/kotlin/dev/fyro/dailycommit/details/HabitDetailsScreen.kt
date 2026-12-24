@@ -50,6 +50,7 @@ import dev.fyro.dailycommit.form.ExistingHabitActions
 import dev.fyro.dailycommit.form.HabitDraft
 import dev.fyro.dailycommit.form.HabitFormSheet
 import dev.fyro.dailycommit.model.Habit
+import dev.fyro.dailycommit.reminders.ReminderAccess
 import kotlinx.datetime.LocalDate
 
 private val DETAILS_MAX_WIDTH = 640.dp
@@ -68,6 +69,7 @@ fun HabitDetailsScreen(
     onArchive: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
+    reminderAccess: ReminderAccess? = null,
 ) {
     val isWide = DailyCommitTheme.isWide
     val darkTheme = DailyCommitTheme.isDark
@@ -134,6 +136,7 @@ fun HabitDetailsScreen(
                     onArchive = onArchive,
                     onDelete = onDelete,
                 ),
+            reminderAccess = reminderAccess,
         )
     }
 }

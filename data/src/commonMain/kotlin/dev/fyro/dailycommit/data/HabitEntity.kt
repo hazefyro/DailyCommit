@@ -8,6 +8,7 @@ import dev.fyro.dailycommit.model.HabitColor
 import dev.fyro.dailycommit.model.HabitFrequency
 import dev.fyro.dailycommit.model.HabitIcon
 import dev.fyro.dailycommit.model.HabitType
+import kotlinx.datetime.LocalTime
 import kotlin.uuid.Uuid
 
 private const val FREQUENCY_DAILY = "daily"
@@ -31,6 +32,8 @@ internal data class HabitEntity(
     val description: String?,
     val icon: String,
     val color: String,
+    /** Local time such as 20:00. */
+    val reminderTime: String?,
     val sortOrder: Int,
     val createdAt: Long,
     val updatedAt: Long,
@@ -55,6 +58,7 @@ internal fun Habit.toEntity(): HabitEntity =
         description = description,
         icon = icon.name,
         color = color.name,
+        reminderTime = reminderTime?.toString(),
         sortOrder = sortOrder,
         createdAt = createdAt.toEpochNanoseconds(),
         updatedAt = updatedAt.toEpochNanoseconds(),
@@ -79,6 +83,7 @@ internal fun HabitEntity.toHabit(): Habit =
         description = description,
         icon = HabitIcon.valueOf(icon),
         color = HabitColor.valueOf(color),
+        reminderTime = reminderTime?.let(LocalTime::parse),
         sortOrder = sortOrder,
         createdAt = instantOfEpochNanoseconds(createdAt),
         updatedAt = instantOfEpochNanoseconds(updatedAt),

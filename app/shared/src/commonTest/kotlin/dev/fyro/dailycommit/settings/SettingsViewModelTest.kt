@@ -96,6 +96,17 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun closeLeavesAnyPage() =
+        runTest(UnconfinedTestDispatcher()) {
+            val viewModel = viewModel(backgroundScope)
+
+            viewModel.open(SettingsPage.LicenseText(License.GEIST))
+            viewModel.close()
+
+            assertNull(viewModel.uiState.value.page)
+        }
+
+    @Test
     fun themeAndLayoutAreStored() =
         runTest(UnconfinedTestDispatcher()) {
             val viewModel = viewModel(backgroundScope)

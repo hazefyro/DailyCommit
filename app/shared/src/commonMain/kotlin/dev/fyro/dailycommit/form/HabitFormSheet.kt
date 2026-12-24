@@ -40,12 +40,14 @@ import dev.fyro.dailycommit.components.HabitIconBadge
 import dev.fyro.dailycommit.components.toAccentColor
 import dev.fyro.dailycommit.model.HabitFrequency
 import dev.fyro.dailycommit.model.HabitType
+import dev.fyro.dailycommit.reminders.ReminderAccess
 
 /**
  * Form for a new or an existing habit.
  *
  * @param onSubmit receives the draft only when it is valid.
  * @param existingHabitActions null for a new habit. The type can be chosen only for a new habit.
+ * @param reminderAccess null hides the reminder, for platforms that cannot show one.
  */
 @Composable
 fun HabitFormSheet(
@@ -55,6 +57,7 @@ fun HabitFormSheet(
     onSubmit: (HabitDraft) -> Unit,
     initialDraft: HabitDraft = HabitDraft(),
     existingHabitActions: ExistingHabitActions? = null,
+    reminderAccess: ReminderAccess? = null,
 ) {
     // Kept outside the sheet, so that both survive a rotation.
     val formState = rememberHabitFormState(initialDraft, hasChosenIcon = existingHabitActions != null)
@@ -83,6 +86,7 @@ fun HabitFormSheet(
                 onClose = close,
                 onSubmit = { onSubmit(formState.draft) },
                 existingHabitActions = existingHabitActions,
+                reminderAccess = reminderAccess,
             )
         }
     }
@@ -97,6 +101,7 @@ internal fun HabitFormStep(
     onClose: () -> Unit,
     onSubmit: () -> Unit,
     existingHabitActions: ExistingHabitActions? = null,
+    reminderAccess: ReminderAccess? = null,
 ) {
     val draft = state.draft
     var showErrors by rememberSaveable { mutableStateOf(false) }
@@ -155,6 +160,10 @@ internal fun HabitFormStep(
         }
 
         FrequencyFields(draft = draft, onDraftChange = { state.draft = it })
+
+        if (reminderAccess != null) {
+            ReminderFields(draft = draft, access = reminderAccess, onDraftChange = { state.draft = it })
+        }
 
         if (existingHabitActions != null) {
             ExistingHabitSection(actions = existingHabitActions)

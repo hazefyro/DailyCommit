@@ -7,6 +7,7 @@ import dev.fyro.dailycommit.model.HabitColor
 import dev.fyro.dailycommit.model.HabitFrequency
 import dev.fyro.dailycommit.model.HabitIcon
 import dev.fyro.dailycommit.model.HabitType
+import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -28,6 +29,8 @@ class HabitDraftTest {
             weeklyTimes = 4,
             icon = HabitIcon.ACTIVITY,
             color = HabitColor.TANGERINE,
+            hasReminder = true,
+            reminderTime = LocalTime(7, 30),
         )
 
     @Test
@@ -110,11 +113,30 @@ class HabitDraftTest {
                     description = "Before work",
                     icon = HabitIcon.ACTIVITY,
                     color = HabitColor.TANGERINE,
+                    reminderTime = LocalTime(7, 30),
                 )
             val copy = HabitDraft.of(habit).toHabit()
 
             assertEquals(habit, copy.copy(id = habit.id, createdAt = habit.createdAt, updatedAt = habit.updatedAt))
         }
+    }
+
+    @Test
+    fun reminderIsOffUntilItIsTurnedOn() {
+        val draft = HabitDraft(name = "Read")
+
+        assertNull(draft.toHabit().reminderTime)
+        assertEquals(LocalTime(20, 0), draft.copy(hasReminder = true).toHabit().reminderTime)
+        assertFalse(HabitDraft.of(draft.toHabit()).hasReminder)
+    }
+
+    @Test
+    fun turningTheReminderOffRemovesItsTime() {
+        val habit = filled.toHabit()
+        val turnedOff = HabitDraft.of(habit).copy(hasReminder = false)
+
+        assertNull(turnedOff.applyTo(habit, at = habit.updatedAt).reminderTime)
+        assertEquals(LocalTime(7, 30), turnedOff.copy(hasReminder = true).toHabit().reminderTime)
     }
 
     @Test

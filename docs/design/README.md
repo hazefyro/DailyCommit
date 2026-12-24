@@ -145,6 +145,22 @@ Today and days before the habit started are never shown as missed.
 
 In the habit form, show an error right below its field and keep the focused field above the keyboard. For a new habit, typing the name suggests a matching icon until the user chooses one. The appearance picker scrolls icons inside a fixed-height grid above the three rows of color swatches, and the icon and color change only after **Done**. For an existing habit the form hides the type and adds **Archive habit** and **Delete habit**. Archiving offers **Undo** on Today. Deleting asks first, because the history disappears too. Every delete uses the same dialog, which names the habit and has the Coral accent on its main button.
 
+### Reminders
+
+The form offers a reminder on Android, in a raised group below the frequency. It is off by default. Turning it on adds a row with the time, which starts at 20:00 and opens a clock in a dialog. Turning it off and on again in the same form keeps the time. Times follow the 12 or 24 hour setting of the phone.
+
+Ask for the notification permission only when the user turns on a reminder. When notifications are blocked, the switch stays on and the group says so, with a button that opens the system settings.
+
+The notification has the habit name as its title and the solid habit badge as its large icon. The text is only today's progress:
+
+| Habit | Text |
+| --- | --- |
+| Yes/no, or without a target | Not done yet today |
+| Count or measure | 40 / 100 pages today |
+| Weekly goal | 1 / 3 this week |
+
+A reminder stays quiet when the goal of the day or the week is already met. A habit without a goal stays quiet after any entry of the day. Tapping a reminder opens the habit details. A reminder disappears once its habit is done, and at the end of the day.
+
 ### Icons and copy
 
 Use the [habit icon catalog](../../core/src/commonMain/kotlin/dev/fyro/dailycommit/model/HabitIcon.kt) for Lucide names and categories. Start with a 24-unit view box, a 1.85-unit stroke and rounded ends. Use 18-unit action icons and 22-unit habit icons. Give icon-only buttons an accessible name.

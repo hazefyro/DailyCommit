@@ -9,6 +9,7 @@ import dev.fyro.dailycommit.model.HabitColor
 import dev.fyro.dailycommit.model.HabitFrequency
 import dev.fyro.dailycommit.model.HabitIcon
 import dev.fyro.dailycommit.model.HabitType
+import kotlinx.datetime.LocalTime
 import kotlin.time.Instant
 
 enum class FrequencyChoice {
@@ -30,6 +31,9 @@ data class HabitDraft(
     val weeklyTimes: Int = DEFAULT_WEEKLY_TIMES,
     val icon: HabitIcon = HabitIcon.TERMINAL,
     val color: HabitColor = HabitColor.EMERALD,
+    val hasReminder: Boolean = false,
+    /** Kept while the reminder is off, so turning it back on restores it. */
+    val reminderTime: LocalTime = DEFAULT_REMINDER_TIME,
 ) {
     val hasTarget: Boolean
         get() = type != HabitType.BOOLEAN
@@ -76,6 +80,7 @@ data class HabitDraft(
             frequency = frequency,
             icon = icon,
             color = color,
+            reminderTime = reminderTime.takeIf { hasReminder },
         )
     }
 
@@ -94,12 +99,14 @@ data class HabitDraft(
             frequency = frequency,
             icon = icon,
             color = color,
+            reminderTime = reminderTime.takeIf { hasReminder },
             at = at,
         )
     }
 
     companion object {
         const val DEFAULT_WEEKLY_TIMES: Int = 3
+        val DEFAULT_REMINDER_TIME: LocalTime = LocalTime(20, 0)
 
         fun of(habit: Habit): HabitDraft {
             val frequency = habit.frequency
@@ -118,6 +125,8 @@ data class HabitDraft(
                 weeklyTimes = (frequency as? HabitFrequency.Weekly)?.times ?: DEFAULT_WEEKLY_TIMES,
                 icon = habit.icon,
                 color = habit.color,
+                hasReminder = habit.reminderTime != null,
+                reminderTime = habit.reminderTime ?: DEFAULT_REMINDER_TIME,
             )
         }
 
@@ -132,6 +141,8 @@ data class HabitDraft(
                 draft.weeklyTimes.toString(),
                 draft.icon.name,
                 draft.color.name,
+                draft.hasReminder.toString(),
+                draft.reminderTime.toString(),
             )
 
         internal fun fromSavedList(values: List<String>): HabitDraft =
@@ -145,6 +156,8 @@ data class HabitDraft(
                 weeklyTimes = values[6].toInt(),
                 icon = HabitIcon.valueOf(values[7]),
                 color = HabitColor.valueOf(values[8]),
+                hasReminder = values[9].toBoolean(),
+                reminderTime = LocalTime.parse(values[10]),
             )
 
         val Saver: Saver<HabitDraft, Any> =

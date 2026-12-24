@@ -36,6 +36,8 @@ import dev.fyro.dailycommit.model.HabitColor
 import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.model.HabitIcon
 import dev.fyro.dailycommit.model.HabitType
+import dev.fyro.dailycommit.reminders.OpenHabitEffect
+import dev.fyro.dailycommit.reminders.ReminderAccessFactory
 import dev.fyro.dailycommit.repository.HabitRepository
 import dev.fyro.dailycommit.repository.InMemoryHabitRepository
 import dev.fyro.dailycommit.settings.BackupFilePickerFactory
@@ -101,6 +103,8 @@ private fun openScreens(
 /**
  * @param appVersion shown in settings, or null to hide it.
  * @param backupFilePicker lets settings export and import data, or null to hide that.
+ * @param reminderAccess lets the habit form set a reminder, or null to hide that.
+ * @param habitToOpen shows the details of this habit, then calls [onHabitOpened] once.
  */
 @Composable
 fun App(
@@ -108,6 +112,9 @@ fun App(
     settingsStore: SettingsStore? = null,
     appVersion: String? = null,
     backupFilePicker: BackupFilePickerFactory? = null,
+    reminderAccess: ReminderAccessFactory? = null,
+    habitToOpen: Uuid? = null,
+    onHabitOpened: () -> Unit = {},
 ) {
     val isPreview = LocalInspectionMode.current
     val hasViewModelStore = !isPreview && LocalViewModelStoreOwner.current != null
@@ -156,6 +163,18 @@ fun App(
                 backupViewModel.prepareImport(file)
             },
         )
+
+    // Registered here, so that the answer of the user also arrives when the form was closed meanwhile.
+    val activeReminderAccess = reminderAccess?.invoke()
+
+    OpenHabitEffect(habitToOpen) { habitId ->
+        settingsViewModel.close()
+        dayEntryViewModel.dismiss()
+        todayViewModel.dismissCommitDialog()
+        editorViewModel.showOnly(habitId)
+        detailsViewModel.open(habitId)
+        onHabitOpened()
+    }
 
     if (!isPreview) {
         val refreshDate = {
@@ -217,6 +236,7 @@ fun App(
                                 archivedHabitId = editorState.archivedHabitId,
                                 onUndoArchive = editorViewModel::undoArchive,
                                 onDismissArchived = editorViewModel::dismissArchived,
+                                reminderAccess = activeReminderAccess,
                             )
                         }
                     }
@@ -235,6 +255,7 @@ fun App(
                                 onSaveChanges = editorViewModel::save,
                                 onArchive = editorViewModel::archive,
                                 onDelete = editorViewModel::delete,
+                                reminderAccess = activeReminderAccess,
                             )
                         }
                     }

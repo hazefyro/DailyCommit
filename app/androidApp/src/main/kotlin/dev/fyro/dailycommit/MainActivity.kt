@@ -1,5 +1,6 @@
 package dev.fyro.dailycommit
 
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
@@ -9,16 +10,26 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.lifecycleScope
+import dev.fyro.dailycommit.reminders.rememberReminderAccess
+import dev.fyro.dailycommit.reminders.reminderHabitId
 import dev.fyro.dailycommit.settings.ThemeChoice
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlin.uuid.Uuid
 
 class MainActivity : ComponentActivity() {
+    /** The habit of a tapped reminder, until the app shows it. */
+    private var habitToOpen by mutableStateOf<Uuid?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) readHabitToOpen(intent)
         val app = application as DailyCommitApplication
         val versionName = packageManager.getPackageInfo(packageName, 0).versionName
 
@@ -35,8 +46,22 @@ class MainActivity : ComponentActivity() {
                 settingsStore = app.settingsStore,
                 appVersion = versionName,
                 backupFilePicker = { onCreated, onOpened -> rememberBackupFilePicker(onCreated, onOpened) },
+                reminderAccess = { rememberReminderAccess(app.habitReminders) },
+                habitToOpen = habitToOpen,
+                onHabitOpened = { habitToOpen = null },
             )
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        readHabitToOpen(intent)
+    }
+
+    private fun readHabitToOpen(intent: Intent) {
+        // The list of recent apps starts the app with the last intent again.
+        val isFromRecentApps = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (!isFromRecentApps) habitToOpen = intent.reminderHabitId ?: habitToOpen
     }
 
     /** Colors what the system draws: the bar icons, and the window before the first Compose frame. */

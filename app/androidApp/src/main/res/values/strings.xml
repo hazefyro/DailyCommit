@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">DailyCommit</string>
+    <string name="reminder_channel_name">Habit reminders</string>
 </resources>

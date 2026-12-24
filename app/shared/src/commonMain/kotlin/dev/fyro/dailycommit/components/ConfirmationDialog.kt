@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -68,13 +70,57 @@ internal fun ConfirmationDialog(
     iconColor: Color = MaterialTheme.colorScheme.onSurface,
     confirmColor: Color = MaterialTheme.colorScheme.primary,
 ) {
+    AppDialog(onDismiss = onDismiss) {
+        SymbolTile(icon = icon, tint = iconColor)
+        Column(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = title,
+                style = DailyCommitTheme.typography.dialogTitle,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                text = message,
+                style = DailyCommitTheme.typography.body,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            DialogButton(
+                label = confirmLabel,
+                containerColor = confirmColor,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                onClick = onConfirm,
+            )
+            DialogButton(
+                label = "Cancel",
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                onClick = onDismiss,
+            )
+        }
+    }
+}
+
+/** A dialog with centered content that scrolls when it does not fit. */
+@Composable
+internal fun AppDialog(
+    onDismiss: () -> Unit,
+    margin: Dp = 31.dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val shape = RoundedCornerShape(DailyCommitTokens.Radius.dialog)
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             modifier =
                 Modifier
-                    .padding(horizontal = 31.dp, vertical = 16.dp)
+                    .padding(horizontal = margin, vertical = 16.dp)
                     .widthIn(max = 350.dp)
                     .fillMaxWidth()
                     .clip(shape)
@@ -84,41 +130,8 @@ internal fun ConfirmationDialog(
                     .padding(start = 22.dp, end = 22.dp, top = 26.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            SymbolTile(icon = icon, tint = iconColor)
-            Column(
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = title,
-                    style = DailyCommitTheme.typography.dialogTitle,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    text = message,
-                    style = DailyCommitTheme.typography.body,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                DialogButton(
-                    label = confirmLabel,
-                    containerColor = confirmColor,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    onClick = onConfirm,
-                )
-                DialogButton(
-                    label = "Cancel",
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    onClick = onDismiss,
-                )
-            }
-        }
+            content = content,
+        )
     }
 }
 
@@ -141,7 +154,7 @@ internal fun SymbolTile(
 }
 
 @Composable
-private fun DialogButton(
+internal fun DialogButton(
     label: String,
     containerColor: Color,
     contentColor: Color,

@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -84,6 +85,7 @@ abstract class HabitRepositoryContract {
                     description = "Before work",
                     icon = HabitIcon.FOOTPRINTS,
                     color = HabitColor.TANGERINE,
+                    reminderTime = LocalTime(7, 30),
                     sortOrder = 4,
                     createdAt = t1,
                     updatedAt = t2,
