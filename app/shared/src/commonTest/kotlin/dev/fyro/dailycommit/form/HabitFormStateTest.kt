@@ -88,7 +88,7 @@ class HabitFormStateTest {
 
     @Test
     fun savedStateIsRestored() {
-        val state = HabitFormState(HabitDraft())
+        val state = HabitFormState(HabitDraft(color = HabitColor.CORAL))
         state.name.setTextAndPlaceCursorAtEnd("Water")
         state.draft = state.draft.copy(frequencyChoice = FrequencyChoice.WEEKLY, weeklyTimes = 5)
 

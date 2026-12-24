@@ -1,6 +1,7 @@
 package dev.fyro.dailycommit.model
 
 import kotlinx.serialization.Serializable
+import kotlin.random.Random
 
 /**
  * Semantic color tokens for habits.
@@ -41,4 +42,10 @@ enum class HabitColor(
     SAGE("Sage"),
     SLATE("Slate"),
     STONE("Stone"),
+}
+
+/** Picks a random color that no active habit uses, or any color when all are in use. */
+fun List<Habit>.colorForNewHabit(random: Random = Random.Default): HabitColor {
+    val used = filter { it.isActive }.map { it.color }.toSet()
+    return (HabitColor.entries - used).ifEmpty { HabitColor.entries }.random(random)
 }
