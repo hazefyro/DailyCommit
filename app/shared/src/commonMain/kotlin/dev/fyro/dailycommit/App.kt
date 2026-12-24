@@ -47,6 +47,7 @@ import dev.fyro.dailycommit.settings.SettingsStore
 import dev.fyro.dailycommit.settings.SettingsViewModel
 import dev.fyro.dailycommit.settings.ThemeChoice
 import dev.fyro.dailycommit.settings.dataActionsOf
+import dev.fyro.dailycommit.settings.updateActionsOf
 import dev.fyro.dailycommit.today.TodayLayoutMode
 import dev.fyro.dailycommit.today.TodayReorderCallbacks
 import dev.fyro.dailycommit.today.TodayScreen
@@ -54,6 +55,9 @@ import dev.fyro.dailycommit.today.TodayUiState
 import dev.fyro.dailycommit.today.TodayViewModel
 import dev.fyro.dailycommit.today.buildTodayHabitItem
 import dev.fyro.dailycommit.today.weekDatesFor
+import dev.fyro.dailycommit.updates.ReleaseSource
+import dev.fyro.dailycommit.updates.UpdateViewModel
+import dev.fyro.dailycommit.updates.checkAndCollectState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
@@ -103,6 +107,7 @@ private fun openScreens(
 /**
  * @param appVersion shown in settings, or null to hide it.
  * @param backupFilePicker lets settings export and import data, or null to hide that.
+ * @param releaseSource lets the app tell about new versions, or null to hide that. Needs [appVersion].
  * @param reminderAccess lets the habit form set a reminder, or null to hide that.
  * @param habitToOpen shows the details of this habit, then calls [onHabitOpened] once.
  */
@@ -113,6 +118,7 @@ fun App(
     appVersion: String? = null,
     backupFilePicker: BackupFilePickerFactory? = null,
     reminderAccess: ReminderAccessFactory? = null,
+    releaseSource: ReleaseSource? = null,
     habitToOpen: Uuid? = null,
     onHabitOpened: () -> Unit = {},
 ) {
@@ -144,6 +150,15 @@ fun App(
         rememberViewModel(hasViewModelStore, activeRepository) { scope ->
             BackupViewModel(repository = activeRepository, scope = scope)
         }
+    val updateViewModel =
+        if (releaseSource != null && appVersion != null) {
+            rememberViewModel(hasViewModelStore, activeRepository) { scope ->
+                UpdateViewModel(appVersion, releaseSource, activeSettingsStore, scope = scope)
+            }
+        } else {
+            null
+        }
+    val updateState = updateViewModel.checkAndCollectState()
     // Read only where they are used, so that a change does not compose the whole app again.
     val todayState = todayViewModel.uiState.collectUiState(hasViewModelStore)
     val detailsState = detailsViewModel.uiState.collectUiState(hasViewModelStore)
@@ -215,6 +230,7 @@ fun App(
                                 onOpenSettings = {
                                     editorViewModel.dismissArchived()
                                     backupViewModel.dismissMessage()
+                                    updateViewModel?.dismissMessage()
                                     settingsViewModel.open()
                                 },
                                 onSelectLayoutMode = todayViewModel::selectLayoutMode,
@@ -276,6 +292,8 @@ fun App(
                                 onDeleteHabit = settingsViewModel::delete,
                                 dataActions = filePicker?.let { dataActionsOf(it, backupViewModel) },
                                 backupState = backupState.value,
+                                updateActions = updateViewModel?.let(::updateActionsOf),
+                                updateState = updateState.value,
                             )
                         }
                     }

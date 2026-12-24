@@ -20,8 +20,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDefaults
@@ -44,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import dev.fyro.dailycommit.DailyCommitTheme
 import dev.fyro.dailycommit.DailyCommitTokens
 import dev.fyro.dailycommit.components.AppDialog
+import dev.fyro.dailycommit.components.AppSwitch
 import dev.fyro.dailycommit.components.DailyCommitIcons
 import dev.fyro.dailycommit.components.DialogButton
 import dev.fyro.dailycommit.components.destructiveColor
@@ -116,18 +115,7 @@ private fun ReminderSwitchRow(
             modifier = Modifier.size(DailyCommitTokens.IconSize.action),
         )
         RowLabel("Reminder")
-        Switch(
-            checked = isOn,
-            onCheckedChange = null,
-            colors =
-                SwitchDefaults.colors(
-                    checkedTrackColor = MaterialTheme.colorScheme.primary,
-                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    uncheckedThumbColor = MaterialTheme.colorScheme.outline,
-                    uncheckedBorderColor = MaterialTheme.colorScheme.outline,
-                ),
-        )
+        AppSwitch(isOn)
     }
 }
 
