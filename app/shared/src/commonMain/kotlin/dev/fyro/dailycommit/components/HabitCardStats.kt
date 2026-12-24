@@ -136,13 +136,15 @@ private fun HabitCardStatLabel(
             tint = if (stat.kind == HabitCardStatKind.BEST) MaterialTheme.colorScheme.onSurfaceVariant else accentColor,
             modifier = Modifier.size(if (isWide) 16.dp else 14.dp),
         )
-        Text(
-            text = stat.value,
-            style = valueStyle,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-        )
+        RollingText(stat.value) { value ->
+            Text(
+                text = value,
+                style = valueStyle,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+        }
         Text(
             text = stat.label,
             style = typeScale.label.copy(fontSize = valueStyle.fontSize, lineHeight = valueStyle.lineHeight),

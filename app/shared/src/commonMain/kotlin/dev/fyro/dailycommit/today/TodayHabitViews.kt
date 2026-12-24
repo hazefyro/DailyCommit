@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +39,7 @@ import dev.fyro.dailycommit.DailyCommitTokens
 import dev.fyro.dailycommit.components.DailyCommitIcons
 import dev.fyro.dailycommit.components.HabitIconBadge
 import dev.fyro.dailycommit.components.QuickActionButton
+import dev.fyro.dailycommit.components.RollingText
 import dev.fyro.dailycommit.components.defaultActionContentDescription
 import dev.fyro.dailycommit.components.defaultActionIcon
 import dev.fyro.dailycommit.components.defaultActionLabel
@@ -269,12 +271,13 @@ private fun HabitSummaryRowContent(
             if (periodStats.isNotEmpty()) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     periodStats.forEach { stat ->
-                        Text(
-                            text = "${stat.value} ${stat.label}",
-                            style = progressStyle,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.semantics { contentDescription = stat.description },
-                        )
+                        Row(modifier = Modifier.clearAndSetSemantics { contentDescription = stat.description }) {
+                            val color = MaterialTheme.colorScheme.onSurfaceVariant
+                            RollingText(stat.value) { value ->
+                                Text(text = value, style = progressStyle, color = color)
+                            }
+                            Text(text = " ${stat.label}", style = progressStyle, color = color)
+                        }
                     }
                 }
             }

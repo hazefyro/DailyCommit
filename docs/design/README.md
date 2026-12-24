@@ -118,8 +118,14 @@ Motion shows what changed and then stops. It never blocks a tap, and a new chang
 | A weekly goal is reached | After today's square, the column fills from Monday down in 350 ms and a ripple spreads from today over about five squares |
 | A daily habit completes 7, 14, 21 and so on days in a row | After today's square, the same ripple |
 | An entry is removed | Today's square shrinks in 120 ms, without other effects |
+| A stat changes | The number rolls to the new value in 200 ms, up when it grows and down when it drops |
+| Another month is shown | The days slide in the direction of the change in 200 ms. The weekday names stay in place |
+| A habit, settings or a page of settings opens | It slides in from the right in 280 ms, and the screen below moves back by a quarter of its width and gets darker. Going back plays the reverse |
+| The back gesture | The open screen follows the finger, and returns to its place when the gesture is cancelled |
 
 Keep the ripple for these rare moments, so it stays a reward. Do not animate the grid when the app opens, scrolls or changes its layout. Saving an entry from Today also gives a light tick on devices that support it.
+
+A screen or a month on its way out stays visible, but does not react to taps and is hidden from screen readers.
 
 Selecting a card opens habit details. Keep the quick action separate from the card tap target. Put **Edit** in the details header. Selecting a past day or today in the calendar or in Week opens that day's entry, and returning to Today preserves the selected layout and scroll position.
 
