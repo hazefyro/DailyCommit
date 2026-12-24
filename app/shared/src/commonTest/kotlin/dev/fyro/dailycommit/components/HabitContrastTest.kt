@@ -33,16 +33,17 @@ class HabitContrastTest {
     fun habitButtonsBadgesAndGridCells() {
         for (dark in listOf(true, false)) {
             val scheme = dailyCommitColors(dark)
+            val textMinimum = if (dark) 7f else 4.5f
             for (habit in HabitColor.entries) {
                 val accent = habit.toAccentColor(dark)
-                checkContrast(scheme.onPrimary, accent, 7f)
+                checkContrast(scheme.onPrimary, accent, textMinimum)
                 for (surface in listOf(scheme.surface, scheme.surfaceContainer, scheme.surfaceContainerHigh)) {
-                    checkContrast(accent, surface, 7f)
+                    checkContrast(accent, surface, textMinimum)
                     val badge = accent.copy(alpha = HABIT_BADGE_ALPHA).compositeOver(surface)
-                    checkContrast(accent, badge, 7f)
+                    checkContrast(accent, badge, textMinimum)
                 }
                 for (progress in listOf(0.1, 0.25, 0.5, 0.75, 1.0)) {
-                    val cell = progressColor(progress, accent).compositeOver(scheme.surfaceContainer)
+                    val cell = progressColor(progress, accent, dark).compositeOver(scheme.surfaceContainer)
                     checkContrast(cell, scheme.surfaceContainer, 3f)
                     checkContrast(cell, scheme.surfaceVariant, 3f)
                 }
@@ -57,10 +58,10 @@ class HabitContrastTest {
             checkContrast(scheme.outline, scheme.surfaceContainer, 3f)
             for (habit in HabitColor.entries) {
                 val accent = habit.toAccentColor(dark)
-                val goalWeek = accent.copy(alpha = GOAL_WEEK_ALPHA).compositeOver(scheme.surfaceContainer)
+                val goalWeek = accent.copy(alpha = goalWeekAlpha(dark)).compositeOver(scheme.surfaceContainer)
                 checkContrast(scheme.onSurfaceVariant, goalWeek, 3f)
                 for (progress in listOf(0.1, 0.25, 0.5, 0.75, 1.0)) {
-                    checkContrast(progressColor(progress, accent).compositeOver(goalWeek), goalWeek, 3f)
+                    checkContrast(progressColor(progress, accent, dark).compositeOver(goalWeek), goalWeek, 3f)
                 }
             }
         }

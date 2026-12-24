@@ -35,7 +35,7 @@ The first column in each theme is the [HabitColor](../../core/src/commonMain/kot
 
 ### Contrast checks
 
-Use the [WCAG 2.2 enhanced text contrast](https://www.w3.org/TR/WCAG22/#contrast-enhanced) target of **7:1** for all text sizes. Keep essential icons, state indicators and control boundaries at **3:1** or higher against adjacent colors under [non-text contrast](https://www.w3.org/TR/WCAG22/#non-text-contrast).
+Use the [WCAG 2.2 enhanced text contrast](https://www.w3.org/TR/WCAG22/#contrast-enhanced) target of **7:1** for neutral interface text in both themes and for habit accents in True Black. In White, habit accents target **4.5:1** ([WCAG AA](https://www.w3.org/TR/WCAG22/#contrast-minimum)) so colors stay vivid while keeping text and icons readable. Keep essential icons, state indicators and control boundaries at **3:1** or higher against adjacent colors under [non-text contrast](https://www.w3.org/TR/WCAG22/#non-text-contrast).
 
 Use `onPrimary` on solid habit buttons. In True Black this gives dark text on a bright fill. In White it gives white text on a dark fill. Separate the selected swatch from its selection ring with a gap. Draw days without an entry in the contribution grid as pale `empty` squares, so days with an entry stand out in both themes.
 
