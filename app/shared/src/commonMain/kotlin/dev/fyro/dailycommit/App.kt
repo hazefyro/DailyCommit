@@ -21,10 +21,9 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.fyro.dailycommit.components.AnimatedScreens
 import dev.fyro.dailycommit.components.CommitEntryDialog
+import dev.fyro.dailycommit.components.rememberLast
 import dev.fyro.dailycommit.details.HabitDetailsScreen
 import dev.fyro.dailycommit.details.HabitDetailsViewModel
 import dev.fyro.dailycommit.domain.dailySummary
@@ -41,18 +40,17 @@ import dev.fyro.dailycommit.repository.HabitRepository
 import dev.fyro.dailycommit.repository.InMemoryHabitRepository
 import dev.fyro.dailycommit.settings.BackupFilePickerFactory
 import dev.fyro.dailycommit.settings.BackupViewModel
-import dev.fyro.dailycommit.settings.DataActions
 import dev.fyro.dailycommit.settings.SettingsScreen
 import dev.fyro.dailycommit.settings.SettingsStore
 import dev.fyro.dailycommit.settings.SettingsViewModel
 import dev.fyro.dailycommit.settings.ThemeChoice
+import dev.fyro.dailycommit.settings.dataActionsOf
 import dev.fyro.dailycommit.today.TodayLayoutMode
 import dev.fyro.dailycommit.today.TodayReorderCallbacks
 import dev.fyro.dailycommit.today.TodayScreen
 import dev.fyro.dailycommit.today.TodayUiState
 import dev.fyro.dailycommit.today.TodayViewModel
 import dev.fyro.dailycommit.today.buildTodayHabitItem
-import dev.fyro.dailycommit.today.currentSystemDate
 import dev.fyro.dailycommit.today.weekDatesFor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -65,9 +63,40 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlin.time.Clock
+import kotlin.uuid.Uuid
 
 private val WIDE_LAYOUT_BREAKPOINT = 720.dp
 private const val TODAY_SCREEN_KEY = "today"
+
+private sealed interface AppScreen {
+    /** Settings lie on top, because they can open over any other screen. */
+    val depth: Int
+
+    data object Today : AppScreen {
+        override val depth = 0
+    }
+
+    data class Details(
+        val habitId: Uuid,
+    ) : AppScreen {
+        override val depth = 1
+    }
+
+    data object Settings : AppScreen {
+        override val depth = 2
+    }
+}
+
+/** From the bottom up. Only the last one is visible, and going back opens the one before it. */
+private fun openScreens(
+    detailsHabitId: Uuid?,
+    isSettingsOpen: Boolean,
+): List<AppScreen> =
+    listOfNotNull(
+        AppScreen.Today,
+        detailsHabitId?.let(AppScreen::Details),
+        AppScreen.Settings.takeIf { isSettingsOpen },
+    )
 
 /**
  * @param appVersion shown in settings, or null to hide it.
@@ -148,81 +177,85 @@ fun App(
             darkTheme = settingsState.theme.isDark(),
             wide = maxWidth >= WIDE_LAYOUT_BREAKPOINT,
         ) {
-            val openDetails = detailsState
-            val settingsPage = settingsState.page
-            if (settingsPage != null) {
-                SettingsScreen(
-                    page = settingsPage,
-                    uiState = settingsState,
-                    appVersion = appVersion,
-                    onBack = settingsViewModel::back,
-                    onOpenPage = settingsViewModel::open,
-                    onSelectTheme = settingsViewModel::setTheme,
-                    onRestoreHabit = settingsViewModel::restore,
-                    onDeleteHabit = settingsViewModel::delete,
-                    dataActions =
-                        filePicker?.let { picker ->
-                            DataActions(
-                                onExport = { picker.createFile("dailycommit-${currentSystemDate()}.json") },
-                                onImport = picker.openFile,
-                                onConfirmImport = backupViewModel::confirmImport,
-                                onCancelImport = backupViewModel::cancelImport,
-                                onDismissMessage = backupViewModel::dismissMessage,
+            val screens = openScreens(detailsState?.habit?.id, isSettingsOpen = settingsState.page != null)
+            val screen = screens.last()
+            AnimatedScreens(
+                screen = screen,
+                previous = screens.getOrNull(screens.lastIndex - 1),
+                depth = AppScreen::depth,
+                onBack = if (screen == AppScreen.Settings) settingsViewModel::back else detailsViewModel::close,
+            ) { shown ->
+                when (shown) {
+                    AppScreen.Today -> {
+                        screenStates.SaveableStateProvider(TODAY_SCREEN_KEY) {
+                            TodayScreen(
+                                uiState = todayState,
+                                onOpenSettings = {
+                                    editorViewModel.dismissArchived()
+                                    backupViewModel.dismissMessage()
+                                    settingsViewModel.open()
+                                },
+                                onSelectLayoutMode = todayViewModel::selectLayoutMode,
+                                onOpenCreateDialog = todayViewModel::openCreateDialog,
+                                onDismissCreateDialog = todayViewModel::dismissCreateDialog,
+                                onCreateHabit = todayViewModel::createHabit,
+                                onQuickAction = todayViewModel::onQuickAction,
+                                onOpenDetails = { habit ->
+                                    editorViewModel.dismissArchived()
+                                    detailsViewModel.open(habit.id)
+                                },
+                                onOpenDay = { habit, date -> dayEntryViewModel.open(habit.id, date) },
+                                reorderCallbacks =
+                                    TodayReorderCallbacks(
+                                        onDragStart = todayViewModel::startDragging,
+                                        onDragMove = todayViewModel::moveDraggedHabit,
+                                        onDragEnd = todayViewModel::finishDragging,
+                                        onDragCancel = todayViewModel::cancelDragging,
+                                        onMoveHabit = todayViewModel::moveHabit,
+                                    ),
+                                onDismissError = todayViewModel::dismissError,
+                                archivedHabitId = editorState.archivedHabitId,
+                                onUndoArchive = editorViewModel::undoArchive,
+                                onDismissArchived = editorViewModel::dismissArchived,
                             )
-                        },
-                    backupState = backupState,
-                )
-            } else if (openDetails == null) {
-                screenStates.SaveableStateProvider(TODAY_SCREEN_KEY) {
-                    TodayScreen(
-                        uiState = todayState,
-                        onOpenSettings = {
-                            editorViewModel.dismissArchived()
-                            backupViewModel.dismissMessage()
-                            settingsViewModel.open()
-                        },
-                        onSelectLayoutMode = todayViewModel::selectLayoutMode,
-                        onOpenCreateDialog = todayViewModel::openCreateDialog,
-                        onDismissCreateDialog = todayViewModel::dismissCreateDialog,
-                        onCreateHabit = todayViewModel::createHabit,
-                        onQuickAction = todayViewModel::onQuickAction,
-                        onOpenDetails = { habit ->
-                            editorViewModel.dismissArchived()
-                            detailsViewModel.open(habit.id)
-                        },
-                        onOpenDay = { habit, date -> dayEntryViewModel.open(habit.id, date) },
-                        reorderCallbacks =
-                            TodayReorderCallbacks(
-                                onDragStart = todayViewModel::startDragging,
-                                onDragMove = todayViewModel::moveDraggedHabit,
-                                onDragEnd = todayViewModel::finishDragging,
-                                onDragCancel = todayViewModel::cancelDragging,
-                                onMoveHabit = todayViewModel::moveHabit,
-                            ),
-                        onDismissError = todayViewModel::dismissError,
-                        archivedHabitId = editorState.archivedHabitId,
-                        onUndoArchive = editorViewModel::undoArchive,
-                        onDismissArchived = editorViewModel::dismissArchived,
-                    )
+                        }
+                    }
+
+                    is AppScreen.Details -> {
+                        rememberLast(detailsState?.takeIf { it.habit.id == shown.habitId })?.let { details ->
+                            HabitDetailsScreen(
+                                uiState = details,
+                                onBack = detailsViewModel::close,
+                                onShowPreviousMonth = detailsViewModel::showPreviousMonth,
+                                onShowNextMonth = detailsViewModel::showNextMonth,
+                                onOpenDay = { date -> dayEntryViewModel.open(shown.habitId, date) },
+                                isEditing = editorState.editedHabitId == shown.habitId,
+                                onEdit = { editorViewModel.edit(shown.habitId) },
+                                onCancelEdit = editorViewModel::cancel,
+                                onSaveChanges = editorViewModel::save,
+                                onArchive = editorViewModel::archive,
+                                onDelete = editorViewModel::delete,
+                            )
+                        }
+                    }
+
+                    AppScreen.Settings -> {
+                        rememberLast(settingsState.page)?.let { page ->
+                            SettingsScreen(
+                                page = page,
+                                uiState = settingsState,
+                                appVersion = appVersion,
+                                onBack = settingsViewModel::back,
+                                onOpenPage = settingsViewModel::open,
+                                onSelectTheme = settingsViewModel::setTheme,
+                                onRestoreHabit = settingsViewModel::restore,
+                                onDeleteHabit = settingsViewModel::delete,
+                                dataActions = filePicker?.let { dataActionsOf(it, backupViewModel) },
+                                backupState = backupState,
+                            )
+                        }
+                    }
                 }
-            } else {
-                NavigationBackHandler(
-                    state = rememberNavigationEventState(NavigationEventInfo.None),
-                    onBackCompleted = detailsViewModel::close,
-                )
-                HabitDetailsScreen(
-                    uiState = openDetails,
-                    onBack = detailsViewModel::close,
-                    onShowPreviousMonth = detailsViewModel::showPreviousMonth,
-                    onShowNextMonth = detailsViewModel::showNextMonth,
-                    onOpenDay = { date -> dayEntryViewModel.open(openDetails.habit.id, date) },
-                    isEditing = editorState.editedHabitId == openDetails.habit.id,
-                    onEdit = { editorViewModel.edit(openDetails.habit.id) },
-                    onCancelEdit = editorViewModel::cancel,
-                    onSaveChanges = editorViewModel::save,
-                    onArchive = editorViewModel::archive,
-                    onDelete = editorViewModel::delete,
-                )
             }
 
             dayEntryState?.let { entry ->

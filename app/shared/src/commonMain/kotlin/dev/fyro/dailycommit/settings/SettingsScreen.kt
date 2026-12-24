@@ -25,7 +25,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,11 +34,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.fyro.dailycommit.DailyCommitTheme
 import dev.fyro.dailycommit.DailyCommitTokens
+import dev.fyro.dailycommit.components.AnimatedScreens
 import dev.fyro.dailycommit.components.AppSnackbarHost
 import dev.fyro.dailycommit.components.BackButton
 import dev.fyro.dailycommit.components.DailyCommitIcons
@@ -84,13 +81,60 @@ fun SettingsScreen(
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
 
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        onBackCompleted = onBack,
-    )
+    Box(modifier = modifier.fillMaxSize()) {
+        AnimatedScreens(
+            screen = page,
+            previous = page.parent,
+            depth = { generateSequence(it.parent) { parent -> parent.parent }.count() },
+            onBack = onBack,
+        ) { shown ->
+            SettingsPageFrame(page = shown, onBack = onBack) {
+                when (shown) {
+                    SettingsPage.Main -> {
+                        PageTitle(shown.title)
+                        MainSettings(uiState, appVersion, onSelectTheme, onOpenPage, dataActions)
+                    }
 
+                    SettingsPage.Archive -> {
+                        ArchivedHabitsPage(
+                            title = shown.title,
+                            habits = uiState.archivedHabits,
+                            onRestore = onRestoreHabit,
+                            onDelete = onDeleteHabit,
+                        )
+                    }
+
+                    SettingsPage.Licenses -> {
+                        PageTitle(shown.title)
+                        LicenseList(onOpenLicense = { onOpenPage(SettingsPage.LicenseText(it)) })
+                    }
+
+                    is SettingsPage.LicenseText -> {
+                        PageTitle(shown.title, description = shown.license.licenseName)
+                        LicenseTextContent(shown.license)
+                    }
+                }
+            }
+        }
+        AppSnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding(),
+        )
+    }
+
+    if (dataActions != null) {
+        BackupFeedback(backupState, dataActions, snackbarHostState)
+    }
+}
+
+@Composable
+private fun SettingsPageFrame(
+    page: SettingsPage,
+    onBack: () -> Unit,
+    content: @Composable () -> Unit,
+) {
     Surface(
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.surface,
     ) {
         Box(
@@ -109,52 +153,19 @@ fun SettingsScreen(
                     onClick = onBack,
                     modifier = Modifier.padding(top = if (DailyCommitTheme.isWide) 20.dp else 12.dp, bottom = 8.dp),
                 )
-
-                // Every page starts at the top.
-                key(page) {
-                    Column(
-                        modifier =
-                            Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                                .verticalScroll(rememberScrollState())
-                                .padding(top = 16.dp, bottom = 28.dp),
-                        verticalArrangement = Arrangement.spacedBy(24.dp),
-                    ) {
-                        when (page) {
-                            SettingsPage.Main -> {
-                                PageTitle(page.title)
-                                MainSettings(uiState, appVersion, onSelectTheme, onOpenPage, dataActions)
-                            }
-
-                            SettingsPage.Archive -> {
-                                ArchivedHabitsPage(
-                                    title = page.title,
-                                    habits = uiState.archivedHabits,
-                                    onRestore = onRestoreHabit,
-                                    onDelete = onDeleteHabit,
-                                )
-                            }
-
-                            SettingsPage.Licenses -> {
-                                PageTitle(page.title)
-                                LicenseList(onOpenLicense = { onOpenPage(SettingsPage.LicenseText(it)) })
-                            }
-
-                            is SettingsPage.LicenseText -> {
-                                PageTitle(page.title, description = page.license.licenseName)
-                                LicenseTextContent(page.license)
-                            }
-                        }
-                    }
+                Column(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(top = 16.dp, bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(24.dp),
+                ) {
+                    content()
                 }
             }
-            AppSnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
         }
-    }
-
-    if (dataActions != null) {
-        BackupFeedback(backupState, dataActions, snackbarHostState)
     }
 }
 

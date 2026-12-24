@@ -1,5 +1,11 @@
 package dev.fyro.dailycommit.details
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,15 +46,18 @@ import androidx.compose.ui.unit.sp
 import dev.fyro.dailycommit.DailyCommitTheme
 import dev.fyro.dailycommit.DailyCommitTokens
 import dev.fyro.dailycommit.components.DailyCommitIcons
+import dev.fyro.dailycommit.components.inert
 import dev.fyro.dailycommit.domain.DayStatus
 import dev.fyro.dailycommit.domain.HabitDayState
 import dev.fyro.dailycommit.model.HabitFrequency
 import dev.fyro.dailycommit.today.shortWeekdayLabel
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 import kotlinx.datetime.isoDayNumber
 
 private const val DAYS_IN_WEEK = 7
+private const val MONTH_CHANGE_MILLIS = 200
 private val DAY_CELL_HEIGHT = 46.dp
 private val DAY_CELL_GAP = 6.dp
 private val TODAY_RING_WIDTH = 2.dp
@@ -76,13 +85,43 @@ internal fun HabitMonthCard(
                 onShowPreviousMonth = onShowPreviousMonth,
                 onShowNextMonth = onShowNextMonth,
             )
-            MonthGrid(days = uiState.days, accentColor = accentColor, onOpenDay = onOpenDay)
+            Column {
+                WeekdayLabels()
+                MonthTransition(MonthPage(uiState.month, uiState.days)) { page ->
+                    MonthGrid(days = page.days, accentColor = accentColor, onOpenDay = onOpenDay)
+                }
+            }
             MonthLegend(
                 showPartial = uiState.habit.hasDailyAmount,
                 showMissed = uiState.habit.frequency == HabitFrequency.Daily,
                 accentColor = accentColor,
             )
         }
+    }
+}
+
+private data class MonthPage(
+    val month: YearMonth,
+    val days: List<HabitDayState>,
+)
+
+/** A later month comes in from the right and an earlier one from the left. A change of days stays in place. */
+@Composable
+private fun MonthTransition(
+    page: MonthPage,
+    content: @Composable (MonthPage) -> Unit,
+) {
+    AnimatedContent(
+        targetState = page,
+        contentKey = { it.month },
+        transitionSpec = {
+            val side = if (targetState.month > initialState.month) 1 else -1
+            slideInHorizontally(tween(MONTH_CHANGE_MILLIS)) { it * side }
+                .togetherWith(slideOutHorizontally(tween(MONTH_CHANGE_MILLIS)) { -it * side })
+                .using(SizeTransform { _, _ -> tween(MONTH_CHANGE_MILLIS) })
+        },
+    ) { shown ->
+        Box(modifier = Modifier.inert(shown.month != page.month)) { content(shown) }
     }
 }
 
@@ -152,12 +191,40 @@ private fun MonthButton(
 }
 
 @Composable
+private fun WeekdayLabels() {
+    val labelStyle = DailyCommitTheme.typography.progress
+
+    Row(
+        // Every day already reads out its weekday.
+        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp + DAY_CELL_GAP).clearAndSetSemantics {},
+        horizontalArrangement = Arrangement.spacedBy(DAY_CELL_GAP),
+    ) {
+        DayOfWeek.entries.forEach { dayOfWeek ->
+            Text(
+                text = shortWeekdayLabel(dayOfWeek),
+                style = labelStyle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
+                autoSize =
+                    TextAutoSize.StepBased(
+                        minFontSize = 8.sp,
+                        maxFontSize = labelStyle.fontSize,
+                        stepSize = 0.5.sp,
+                    ),
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
 private fun MonthGrid(
     days: List<HabitDayState>,
     accentColor: Color,
     onOpenDay: (LocalDate) -> Unit,
 ) {
-    val labelStyle = DailyCommitTheme.typography.progress
     val leadingBlanks =
         days
             .first()
@@ -165,29 +232,6 @@ private fun MonthGrid(
     val cells = List<HabitDayState?>(leadingBlanks) { null } + days
 
     Column(verticalArrangement = Arrangement.spacedBy(DAY_CELL_GAP)) {
-        Row(
-            // Every day already reads out its weekday.
-            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).clearAndSetSemantics {},
-            horizontalArrangement = Arrangement.spacedBy(DAY_CELL_GAP),
-        ) {
-            DayOfWeek.entries.forEach { dayOfWeek ->
-                Text(
-                    text = shortWeekdayLabel(dayOfWeek),
-                    style = labelStyle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    softWrap = false,
-                    autoSize =
-                        TextAutoSize.StepBased(
-                            minFontSize = 8.sp,
-                            maxFontSize = labelStyle.fontSize,
-                            stepSize = 0.5.sp,
-                        ),
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
         cells.chunked(DAYS_IN_WEEK).forEach { week ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
