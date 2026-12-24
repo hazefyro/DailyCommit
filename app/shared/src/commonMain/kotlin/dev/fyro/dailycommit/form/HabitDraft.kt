@@ -121,34 +121,36 @@ data class HabitDraft(
             )
         }
 
+        internal fun toSavedList(draft: HabitDraft): List<String> =
+            listOf(
+                draft.name,
+                draft.description,
+                draft.type.name,
+                draft.targetText,
+                draft.unit,
+                draft.frequencyChoice.name,
+                draft.weeklyTimes.toString(),
+                draft.icon.name,
+                draft.color.name,
+            )
+
+        internal fun fromSavedList(values: List<String>): HabitDraft =
+            HabitDraft(
+                name = values[0],
+                description = values[1],
+                type = HabitType.valueOf(values[2]),
+                targetText = values[3],
+                unit = values[4],
+                frequencyChoice = FrequencyChoice.valueOf(values[5]),
+                weeklyTimes = values[6].toInt(),
+                icon = HabitIcon.valueOf(values[7]),
+                color = HabitColor.valueOf(values[8]),
+            )
+
         val Saver: Saver<HabitDraft, Any> =
             listSaver(
-                save = { draft ->
-                    listOf(
-                        draft.name,
-                        draft.description,
-                        draft.type.name,
-                        draft.targetText,
-                        draft.unit,
-                        draft.frequencyChoice.name,
-                        draft.weeklyTimes.toString(),
-                        draft.icon.name,
-                        draft.color.name,
-                    )
-                },
-                restore = { values ->
-                    HabitDraft(
-                        name = values[0],
-                        description = values[1],
-                        type = HabitType.valueOf(values[2]),
-                        targetText = values[3],
-                        unit = values[4],
-                        frequencyChoice = FrequencyChoice.valueOf(values[5]),
-                        weeklyTimes = values[6].toInt(),
-                        icon = HabitIcon.valueOf(values[7]),
-                        color = HabitColor.valueOf(values[8]),
-                    )
-                },
+                save = { toSavedList(it) },
+                restore = ::fromSavedList,
             )
     }
 }

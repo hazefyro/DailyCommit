@@ -25,7 +25,7 @@ Choose a role first, then resolve it for the active theme. A habit keeps the sam
 
 ### Habit accents
 
-![The 16 habit accents with their keys, design names and hex values in both themes](./palette.svg)
+![The 24 habit accents with their keys, design names and hex values in both themes](./palette.svg)
 
 The first column in each theme is the [HabitColor](../../core/src/commonMain/kotlin/dev/fyro/dailycommit/model/HabitColor.kt) key. The second is the swatch name used in the mockups. The mapping follows the picker order. For example, `SKY` maps to the cyan **Azure** swatch and `BLUE` maps to the blue **Sky** swatch. Keep the serialized key stable if a swatch is renamed.
 
@@ -35,7 +35,7 @@ The first column in each theme is the [HabitColor](../../core/src/commonMain/kot
 
 ### Contrast checks
 
-Use the [WCAG 2.2 enhanced text contrast](https://www.w3.org/TR/WCAG22/#contrast-enhanced) target of **7:1** for all text sizes. Keep essential icons, state indicators and control boundaries at **3:1** or higher against adjacent colors under [non-text contrast](https://www.w3.org/TR/WCAG22/#non-text-contrast).
+Use the [WCAG 2.2 enhanced text contrast](https://www.w3.org/TR/WCAG22/#contrast-enhanced) target of **7:1** for neutral interface text in both themes and for habit accents in True Black. In White, habit accents target **4.5:1** ([WCAG AA](https://www.w3.org/TR/WCAG22/#contrast-minimum)) so colors stay vivid while keeping text and icons readable. Keep essential icons, state indicators and control boundaries at **3:1** or higher against adjacent colors under [non-text contrast](https://www.w3.org/TR/WCAG22/#non-text-contrast).
 
 Use `onPrimary` on solid habit buttons. In True Black this gives dark text on a bright fill. In White it gives white text on a dark fill. Separate the selected swatch from its selection ring with a gap. Draw days without an entry in the contribution grid as pale `empty` squares, so days with an entry stand out in both themes.
 
@@ -137,7 +137,7 @@ Habit details stay up to 640 wide on every window. Their stats and calendar foll
 
 Today and days before the habit started are never shown as missed.
 
-In the habit form, show an error right below its field and keep the focused field above the keyboard. The icon and color change only after **Done**. For an existing habit the form hides the type and adds **Archive habit** and **Delete habit**. Archiving offers **Undo** on Today. Deleting asks first, because the history disappears too. Every delete uses the same dialog, which names the habit and has the Coral accent on its main button.
+In the habit form, show an error right below its field and keep the focused field above the keyboard. For a new habit, typing the name suggests a matching icon until the user chooses one. The appearance picker scrolls icons inside a fixed-height grid above the three rows of color swatches, and the icon and color change only after **Done**. For an existing habit the form hides the type and adds **Archive habit** and **Delete habit**. Archiving offers **Undo** on Today. Deleting asks first, because the history disappears too. Every delete uses the same dialog, which names the habit and has the Coral accent on its main button.
 
 ### Icons and copy
 

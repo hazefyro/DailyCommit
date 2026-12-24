@@ -43,12 +43,16 @@ private val WEEKDAY_LABELS = listOf(0 to "M", 2 to "W", 4 to "F", 6 to "S")
 private val WEEKDAY_LABEL_WIDTH = 26.dp
 private val LABEL_GAP = 6.dp
 
-internal const val GOAL_WEEK_ALPHA = 0.28f
+internal const val GOAL_WEEK_ALPHA_DARK = 0.28f
+internal const val GOAL_WEEK_ALPHA_LIGHT = 0.18f
+
+internal fun goalWeekAlpha(darkTheme: Boolean): Float = if (darkTheme) GOAL_WEEK_ALPHA_DARK else GOAL_WEEK_ALPHA_LIGHT
 
 private data class GridColors(
     val accent: Color,
     val empty: Color,
     val label: Color,
+    val darkTheme: Boolean,
 )
 
 /** Whole pixel cells, spread so that the first and last week touch the edges. */
@@ -99,6 +103,7 @@ internal fun ContributionGrid(
             accent = accentColor,
             empty = MaterialTheme.colorScheme.surfaceVariant,
             label = MaterialTheme.colorScheme.onSurfaceVariant,
+            darkTheme = DailyCommitTheme.isDark,
         )
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
@@ -230,7 +235,7 @@ private fun DrawScope.drawWeek(
     val tintedHeight = (geometry.height - geometry.top) * tintedFraction
     if (tintedHeight > 0f) {
         drawRoundRect(
-            color = colors.accent.copy(alpha = GOAL_WEEK_ALPHA),
+            color = colors.accent.copy(alpha = goalWeekAlpha(colors.darkTheme)),
             topLeft = Offset(x, geometry.top),
             size = Size(geometry.cell, tintedHeight),
             cornerRadius = CornerRadius(frame.radius),
@@ -246,7 +251,13 @@ private fun DrawScope.drawWeek(
             }
 
             day.mark == HeatmapMark.ENTRY -> {
-                drawSquare(progressColor(day.progress, colors.accent), origin, geometry.cell, frame.radius, scale)
+                drawSquare(
+                    color = progressColor(day.progress, colors.accent, colors.darkTheme),
+                    origin = origin,
+                    size = geometry.cell,
+                    radius = frame.radius,
+                    scale = scale,
+                )
             }
 
             // The tinted column is the background of a week that met its goal, once it gets this far down
@@ -270,7 +281,7 @@ private fun DrawScope.drawToday(
     if (progress > 0) {
         val inset = ring + 1.25.dp.toPx()
         drawSquare(
-            color = progressColor(progress, accent),
+            color = progressColor(progress, accent, frame.colors.darkTheme),
             origin = origin + Offset(inset, inset),
             size = cell - inset * 2,
             radius = frame.radius / 2,
@@ -311,10 +322,11 @@ private fun DrawScope.drawOutline(
 internal fun progressColor(
     progress: Double,
     accentColor: Color,
+    darkTheme: Boolean = true,
 ): Color =
     when {
-        progress < 0.25 -> accentColor.copy(alpha = 0.72f)
-        progress < 0.50 -> accentColor.copy(alpha = 0.81f)
-        progress < 0.75 -> accentColor.copy(alpha = 0.90f)
+        progress < 0.25 -> accentColor.copy(alpha = if (darkTheme) 0.72f else 0.80f)
+        progress < 0.50 -> accentColor.copy(alpha = if (darkTheme) 0.81f else 0.87f)
+        progress < 0.75 -> accentColor.copy(alpha = if (darkTheme) 0.90f else 0.93f)
         else -> accentColor
     }
