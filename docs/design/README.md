@@ -143,7 +143,7 @@ Habit details stay up to 640 wide on every window. Their stats and calendar foll
 
 Today and days before the habit started are never shown as missed.
 
-In the habit form, show an error right below its field and keep the focused field above the keyboard. For a new habit, typing the name suggests a matching icon until the user chooses one. The appearance picker scrolls icons inside a fixed-height grid above the three rows of color swatches, and the icon and color change only after **Done**. For an existing habit the form hides the type and adds **Archive habit** and **Delete habit**. Archiving offers **Undo** on Today. Deleting asks first, because the history disappears too. Every delete uses the same dialog, which names the habit and has the Coral accent on its main button.
+In the habit form, show an error right below its field and keep the focused field above the keyboard. For a new habit, typing the name suggests a matching icon until the user chooses one, and the color starts as a random one that no active habit uses. When all colors are in use, it can be any of them. The appearance picker scrolls icons inside a fixed-height grid above the three rows of color swatches, and the icon and color change only after **Done**. For an existing habit the form hides the type and adds **Archive habit** and **Delete habit**. Archiving offers **Undo** on Today. Deleting asks first, because the history disappears too. Every delete uses the same dialog, which names the habit and has the Coral accent on its main button.
 
 ### Reminders
 

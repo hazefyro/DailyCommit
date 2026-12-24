@@ -14,8 +14,10 @@ import dev.fyro.dailycommit.domain.isGoalMet
 import dev.fyro.dailycommit.domain.withoutUnfairMiss
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
+import dev.fyro.dailycommit.model.HabitColor
 import dev.fyro.dailycommit.model.HabitType
 import dev.fyro.dailycommit.model.activeHabits
+import dev.fyro.dailycommit.model.colorForNewHabit
 import dev.fyro.dailycommit.repository.HabitRepository
 import dev.fyro.dailycommit.settings.SettingsStore
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +40,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlin.coroutines.CoroutineContext
+import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
@@ -63,6 +66,7 @@ private data class HabitOrderDraft(
 
 private data class LocalTodayState(
     val createDialogGeneration: Long? = null,
+    val newHabitColor: HabitColor = HabitColor.EMERALD,
     val commitSelection: DialogSelection? = null,
     val orderDraft: HabitOrderDraft? = null,
     val nextGeneration: Long = 1L,
@@ -88,6 +92,7 @@ class TodayViewModel(
     private val settingsStore: SettingsStore = SettingsStore(),
     scope: CoroutineScope? = null,
     calculationContext: CoroutineContext = Dispatchers.Default,
+    private val random: Random = Random.Default,
 ) : ViewModel() {
     private val actionScope: CoroutineScope = scope ?: viewModelScope
     private val currentDay = MutableStateFlow(readCurrentDay())
@@ -122,9 +127,14 @@ class TodayViewModel(
     fun selectLayoutMode(mode: TodayLayoutMode) = settingsStore.setTodayLayout(mode)
 
     fun openCreateDialog() {
+        val color =
+            uiState.value.habits
+                .map { it.habit }
+                .colorForNewHabit(random)
         localState.update {
             it.copy(
                 createDialogGeneration = it.nextGeneration,
+                newHabitColor = color,
                 nextGeneration = it.nextGeneration + 1L,
             )
         }
@@ -415,6 +425,7 @@ private fun buildTodayUiState(
         summary = content.summary,
         layoutMode = layoutMode,
         isCreateDialogOpen = local.createDialogGeneration != null,
+        newHabitColor = local.newHabitColor,
         commitDialogTarget = commitDialogTarget,
         errorMessage = local.errorMessage,
     )

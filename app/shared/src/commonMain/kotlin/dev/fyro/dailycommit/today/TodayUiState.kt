@@ -10,6 +10,7 @@ import dev.fyro.dailycommit.domain.StreakUnit
 import dev.fyro.dailycommit.domain.isCountGoalMet
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
+import dev.fyro.dailycommit.model.HabitColor
 import dev.fyro.dailycommit.model.HabitType
 import kotlinx.datetime.LocalDate
 
@@ -66,6 +67,8 @@ data class TodayUiState(
     val summary: DailySummary,
     val layoutMode: TodayLayoutMode = TodayLayoutMode.CARDS,
     val isCreateDialogOpen: Boolean = false,
+    /** The color that the form for a new habit starts with. */
+    val newHabitColor: HabitColor = HabitColor.EMERALD,
     val commitDialogTarget: CommitDialogTarget? = null,
     val errorMessage: String? = null,
     /** True until the repository delivers its first data. */

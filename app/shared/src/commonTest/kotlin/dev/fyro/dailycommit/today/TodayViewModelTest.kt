@@ -6,6 +6,7 @@ import dev.fyro.dailycommit.domain.DayStatus
 import dev.fyro.dailycommit.domain.StreakUnit
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
+import dev.fyro.dailycommit.model.HabitColor
 import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.model.HabitType
 import dev.fyro.dailycommit.repository.HabitRepository
@@ -23,6 +24,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -111,6 +113,40 @@ class TodayViewModelTest {
             assertEquals(listOf(0, 1), state.habits.map { it.habit.sortOrder })
             assertEquals(2, state.summary.totalCount)
             assertEquals(0, state.summary.completedCount)
+        }
+
+    @Test
+    fun newHabitStartsWithAnUnusedColorThatStaysWhileTheFormIsOpen() =
+        runTest(UnconfinedTestDispatcher()) {
+            val free = setOf(HabitColor.SKY, HabitColor.ROSE)
+            val used = (HabitColor.entries - free).map { Habit(name = it.displayName, color = it) }
+            val repo = InMemoryHabitRepository(initialHabits = used)
+            val viewModel =
+                TodayViewModel(
+                    repository = repo,
+                    todayProvider = { today },
+                    clock = fixedClock,
+                    scope = backgroundScope,
+                    calculationContext = EmptyCoroutineContext,
+                    random = Random(90),
+                )
+
+            val offered =
+                List(50) {
+                    viewModel.openCreateDialog()
+                    val color = viewModel.uiState.value.newHabitColor
+                    viewModel.onQuickAction(used.first())
+                    assertEquals(color, viewModel.uiState.value.newHabitColor)
+                    viewModel.dismissCreateDialog()
+                    color
+                }
+            assertEquals(free, offered.toSet())
+
+            viewModel.openCreateDialog()
+            val color = viewModel.uiState.value.newHabitColor
+            viewModel.createHabit(Habit(name = "New", color = color))
+            viewModel.openCreateDialog()
+            assertEquals((free - color).single(), viewModel.uiState.value.newHabitColor)
         }
 
     @Test

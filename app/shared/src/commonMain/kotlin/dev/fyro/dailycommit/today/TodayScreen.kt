@@ -63,6 +63,7 @@ import dev.fyro.dailycommit.components.DailyCommitIcons
 import dev.fyro.dailycommit.components.HabitCard
 import dev.fyro.dailycommit.components.toAccentColor
 import dev.fyro.dailycommit.domain.DailySummary
+import dev.fyro.dailycommit.form.HabitDraft
 import dev.fyro.dailycommit.form.HabitFormSheet
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitColor
@@ -195,6 +196,7 @@ fun TodayScreen(
             submitLabel = "Create habit",
             onDismiss = onDismissCreateDialog,
             onSubmit = { draft -> onCreateHabit(draft.toHabit()) },
+            initialDraft = HabitDraft(color = uiState.newHabitColor),
             reminderAccess = reminderAccess,
         )
     }
