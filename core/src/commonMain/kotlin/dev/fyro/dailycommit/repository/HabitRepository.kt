@@ -52,6 +52,12 @@ interface HabitRepository {
         at: Instant = Clock.System.now(),
     )
 
+    /** Saves a new display order for active habits in one operation. */
+    suspend fun reorderHabits(
+        orderedIds: List<Uuid>,
+        at: Instant = Clock.System.now(),
+    )
+
     /** Records a new completion entry for an active habit on [date]. */
     suspend fun recordCompletion(
         habitId: Uuid,

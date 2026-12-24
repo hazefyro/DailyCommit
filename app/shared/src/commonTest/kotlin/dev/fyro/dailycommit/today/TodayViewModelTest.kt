@@ -11,8 +11,12 @@ import dev.fyro.dailycommit.repository.HabitRepository
 import dev.fyro.dailycommit.repository.InMemoryHabitRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -401,7 +405,182 @@ class TodayViewModelTest {
             advanceUntilIdle()
             assertTrue(viewModel.uiState.value.isCreateDialogOpen)
         }
+
+    @Test
+    fun dragReorderPreviewsLiveAndSavesOnceOnDropAcrossAllLayouts() =
+        runTest(UnconfinedTestDispatcher()) {
+            val a = Habit(name = "A", sortOrder = 0)
+            val b = Habit(name = "B", sortOrder = 1)
+            val c = Habit(name = "C", sortOrder = 2)
+            val delegate = InMemoryHabitRepository(initialHabits = listOf(a, b, c))
+            val reorderCalls = mutableListOf<List<Uuid>>()
+            val repo =
+                object : HabitRepository by delegate {
+                    override suspend fun reorderHabits(
+                        orderedIds: List<Uuid>,
+                        at: Instant,
+                    ) {
+                        reorderCalls += orderedIds
+                        delegate.reorderHabits(orderedIds, at)
+                    }
+                }
+            val viewModel =
+                TodayViewModel(
+                    repository = repo,
+                    todayProvider = { today },
+                    clock = fixedClock,
+                    scope = backgroundScope,
+                )
+            advanceUntilIdle()
+
+            // Cancel restores the previous order without writing.
+            viewModel.startDragging()
+            viewModel.moveDraggedHabit(2, 0)
+            assertEquals(
+                listOf("C", "A", "B"),
+                viewModel.uiState.value.habits
+                    .map { it.habit.name },
+            )
+            assertTrue(reorderCalls.isEmpty())
+
+            viewModel.cancelDragging()
+            assertEquals(
+                listOf("A", "B", "C"),
+                viewModel.uiState.value.habits
+                    .map { it.habit.name },
+            )
+            assertTrue(reorderCalls.isEmpty())
+
+            // Multiple live swaps save as one repository operation on drop.
+            viewModel.startDragging()
+            viewModel.moveDraggedHabit(2, 1)
+            viewModel.moveDraggedHabit(1, 0)
+            assertTrue(reorderCalls.isEmpty())
+
+            viewModel.finishDragging()
+            advanceUntilIdle()
+
+            assertEquals(listOf(listOf(c.id, a.id, b.id)), reorderCalls)
+            for (mode in TodayLayoutMode.entries) {
+                viewModel.selectLayoutMode(mode)
+                assertEquals(
+                    listOf("C", "A", "B"),
+                    viewModel.uiState.value.habits
+                        .map { it.habit.name },
+                )
+            }
+        }
+
+    @Test
+    fun keepsNewOrderUntilSlowDatabaseReportsIt() =
+        runTest(UnconfinedTestDispatcher()) {
+            val stored =
+                InMemoryHabitRepository(
+                    initialHabits = listOf("A", "B", "C").mapIndexed { i, name -> Habit(name = name, sortOrder = i) },
+                )
+            val repo =
+                object : HabitRepository by stored {
+                    override fun observeHabits() = stored.observeHabits().onEach { delay(50) }
+                }
+            val viewModel =
+                TodayViewModel(
+                    repository = repo,
+                    todayProvider = { today },
+                    clock = fixedClock,
+                    scope = backgroundScope,
+                )
+            advanceTimeBy(100)
+            val shownOrders = mutableListOf<String>()
+            backgroundScope.launch {
+                viewModel.uiState.collect { state -> shownOrders += state.habits.joinToString("") { it.habit.name } }
+            }
+
+            viewModel.startDragging()
+            viewModel.moveDraggedHabit(2, 0)
+            viewModel.finishDragging()
+            advanceTimeBy(100)
+            assertEquals(listOf("ABC", "CAB"), shownOrders.distinctConsecutive())
+
+            // The second move starts from the order that is still being saved.
+            viewModel.moveHabit(0, 1)
+            viewModel.moveHabit(1, 2)
+            advanceTimeBy(2_000)
+            assertEquals(listOf("ABC", "CAB", "ACB", "ABC"), shownOrders.distinctConsecutive())
+        }
+
+    @Test
+    fun accessibleMoveHabitSavesNewOrderInOneOperation() =
+        runTest(UnconfinedTestDispatcher()) {
+            val a = Habit(name = "A", sortOrder = 0)
+            val b = Habit(name = "B", sortOrder = 1)
+            val c = Habit(name = "C", sortOrder = 2)
+            val repo = InMemoryHabitRepository(initialHabits = listOf(a, b, c))
+            val viewModel =
+                TodayViewModel(
+                    repository = repo,
+                    todayProvider = { today },
+                    clock = fixedClock,
+                    scope = backgroundScope,
+                )
+            advanceUntilIdle()
+
+            viewModel.moveHabit(2, 1)
+            advanceUntilIdle()
+            assertEquals(
+                listOf("A", "C", "B"),
+                viewModel.uiState.value.habits
+                    .map { it.habit.name },
+            )
+
+            // Out-of-bounds move changes nothing.
+            viewModel.moveHabit(0, -1)
+            advanceUntilIdle()
+            assertEquals(
+                listOf("A", "C", "B"),
+                viewModel.uiState.value.habits
+                    .map { it.habit.name },
+            )
+        }
+
+    @Test
+    fun creatingHabitSkipsArchivedSortOrdersSoRestoreKeepsOrder() =
+        runTest(UnconfinedTestDispatcher()) {
+            val first = Habit(name = "First", sortOrder = 0)
+            val second = Habit(name = "Second", sortOrder = 1)
+            val repo = InMemoryHabitRepository(initialHabits = listOf(first, second))
+            val viewModel =
+                TodayViewModel(
+                    repository = repo,
+                    todayProvider = { today },
+                    clock = fixedClock,
+                    scope = backgroundScope,
+                )
+            advanceUntilIdle()
+
+            repo.archiveHabit(second.id, at = fixedClock.now())
+            advanceUntilIdle()
+
+            viewModel.createHabit(Habit(name = "Third"))
+            advanceUntilIdle()
+
+            repo.unarchiveHabit(second.id, at = fixedClock.now())
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf("First", "Second", "Third"),
+                viewModel.uiState.value.habits
+                    .map { it.habit.name },
+            )
+            assertEquals(
+                listOf(0, 1, 2),
+                viewModel.uiState.value.habits
+                    .map { it.habit.sortOrder },
+            )
+        }
 }
+
+private fun List<String>.distinctConsecutive(): List<String> =
+    filterIndexed { index, value -> index == 0 || value != this[index - 1] }
 
 private class GatedHabitRepository(
     private val delegate: HabitRepository,

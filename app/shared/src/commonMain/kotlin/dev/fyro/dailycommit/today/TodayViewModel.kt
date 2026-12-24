@@ -24,18 +24,23 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
 internal fun currentSystemDate(clock: Clock = Clock.System): LocalDate =
     clock.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date
+
+private val SAVED_ORDER_TIMEOUT = 1.seconds
 
 private data class DialogSelection(
     val habitId: Uuid,
@@ -44,13 +49,22 @@ private data class DialogSelection(
     val errorMessage: String? = null,
 )
 
+/** The order shown while a habit is dragged and until the new order is saved. */
+private data class HabitOrderDraft(
+    val ids: List<Uuid>,
+    val initialIds: List<Uuid>,
+    val generation: Long,
+)
+
 private data class LocalTodayState(
     val createDialogGeneration: Long? = null,
     val commitSelection: DialogSelection? = null,
+    val orderDraft: HabitOrderDraft? = null,
     val nextGeneration: Long = 1L,
     val errorMessage: String? = null,
 )
 
+@Suppress("TooManyFunctions")
 class TodayViewModel(
     private val repository: HabitRepository,
     private val todayProvider: () -> LocalDate = ::currentSystemDate,
@@ -62,6 +76,8 @@ class TodayViewModel(
     private val actionScope: CoroutineScope = scope ?: viewModelScope
     private val currentDate = MutableStateFlow(todayProvider())
     private val localState = MutableStateFlow(LocalTodayState())
+    private var nextNewSortOrder = 0
+    private val savedActiveIds = MutableStateFlow<List<Uuid>>(emptyList())
 
     val uiState: StateFlow<TodayUiState> =
         combine(
@@ -71,6 +87,11 @@ class TodayViewModel(
             currentDate,
             settingsStore.settings,
         ) { habits, completions, local, today, settings ->
+            nextNewSortOrder =
+                habits.maxOfOrNull { habit ->
+                    if (habit.sortOrder < Int.MAX_VALUE) habit.sortOrder + 1 else habit.sortOrder
+                } ?: 0
+            savedActiveIds.value = habits.activeHabits().map(Habit::id)
             buildTodayUiState(
                 habits = habits,
                 completions = completions,
@@ -110,9 +131,10 @@ class TodayViewModel(
     fun createHabit(habit: Habit) {
         val requestGeneration = localState.value.createDialogGeneration
         val nextSortOrder =
-            uiState.value.habits
-                .maxOfOrNull { it.habit.sortOrder + 1 }
-                ?: 0
+            maxOf(
+                nextNewSortOrder,
+                uiState.value.habits.maxOfOrNull { it.habit.sortOrder + 1 } ?: 0,
+            )
         val habitToSave =
             if (habit.sortOrder == 0 && nextSortOrder > 0) {
                 habit.copy(sortOrder = nextSortOrder)
@@ -237,6 +259,77 @@ class TodayViewModel(
     fun dismissError() {
         localState.update { it.copy(errorMessage = null) }
     }
+
+    fun startDragging() {
+        val shownIds =
+            localState.value.orderDraft?.ids
+                ?: uiState.value.habits.map { it.habit.id }
+        if (shownIds.size < 2) return
+        localState.update {
+            it.copy(
+                orderDraft = HabitOrderDraft(ids = shownIds, initialIds = shownIds, generation = it.nextGeneration),
+                nextGeneration = it.nextGeneration + 1L,
+            )
+        }
+    }
+
+    fun moveDraggedHabit(
+        fromIndex: Int,
+        toIndex: Int,
+    ) {
+        localState.update { state ->
+            state.copy(orderDraft = state.orderDraft?.let { it.copy(ids = it.ids.moved(fromIndex, toIndex)) })
+        }
+    }
+
+    fun finishDragging() {
+        val draft = localState.value.orderDraft ?: return
+        if (draft.ids == draft.initialIds) {
+            clearOrderDraft(draft.generation)
+            return
+        }
+        actionScope.launch {
+            repository.reorderHabits(orderedIds = draft.ids, at = clock.now())
+            // The database reports the saved order a moment later. Until then the old order would show again.
+            withTimeoutOrNull(SAVED_ORDER_TIMEOUT) {
+                savedActiveIds.first { saved -> saved.hasSameOrderAs(draft.ids) }
+            }
+            clearOrderDraft(draft.generation)
+        }
+    }
+
+    fun cancelDragging() {
+        localState.update { it.copy(orderDraft = null) }
+    }
+
+    /** Moves a habit without dragging and saves right away. */
+    fun moveHabit(
+        fromIndex: Int,
+        toIndex: Int,
+    ) {
+        startDragging()
+        moveDraggedHabit(fromIndex, toIndex)
+        finishDragging()
+    }
+
+    /** Keeps the draft of a newer drag that started while this one was being saved. */
+    private fun clearOrderDraft(generation: Long) {
+        localState.update { state ->
+            if (state.orderDraft?.generation == generation) state.copy(orderDraft = null) else state
+        }
+    }
+}
+
+/** Compares only the habits in both lists, since one can be added or archived in the meantime. */
+private fun List<Uuid>.hasSameOrderAs(other: List<Uuid>): Boolean =
+    filter { it in other } == other.filter { it in this }
+
+internal fun <T> List<T>.moved(
+    fromIndex: Int,
+    toIndex: Int,
+): List<T> {
+    if (fromIndex == toIndex || fromIndex !in indices || toIndex !in indices) return this
+    return toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
 }
 
 private fun clearCommitSelectionIfMatching(
@@ -269,11 +362,18 @@ private fun buildTodayUiState(
     layoutMode: TodayLayoutMode,
 ): TodayUiState {
     val activeHabits = habits.activeHabits()
+    val displayedHabits =
+        local.orderDraft?.ids?.let { draftIds ->
+            val activeById = activeHabits.associateBy(Habit::id)
+            val ordered = draftIds.mapNotNull { activeById[it] }
+            val orderedIds = ordered.mapTo(mutableSetOf(), Habit::id)
+            ordered + activeHabits.filterNot { it.id in orderedIds }
+        } ?: activeHabits
     val weekDates = weekDatesFor(today)
     val completionsByHabit = completions.groupBy { it.habitId }
 
     val items =
-        activeHabits.map { habit ->
+        displayedHabits.map { habit ->
             buildTodayHabitItem(habit, completionsByHabit[habit.id].orEmpty(), today, timeZone)
         }
 

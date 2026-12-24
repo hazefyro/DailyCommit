@@ -47,6 +47,7 @@ import dev.fyro.dailycommit.settings.SettingsStore
 import dev.fyro.dailycommit.settings.SettingsViewModel
 import dev.fyro.dailycommit.settings.ThemeChoice
 import dev.fyro.dailycommit.today.TodayLayoutMode
+import dev.fyro.dailycommit.today.TodayReorderCallbacks
 import dev.fyro.dailycommit.today.TodayScreen
 import dev.fyro.dailycommit.today.TodayUiState
 import dev.fyro.dailycommit.today.TodayViewModel
@@ -190,6 +191,14 @@ fun App(
                             detailsViewModel.open(habit.id)
                         },
                         onOpenDay = { habit, date -> dayEntryViewModel.open(habit.id, date) },
+                        reorderCallbacks =
+                            TodayReorderCallbacks(
+                                onDragStart = todayViewModel::startDragging,
+                                onDragMove = todayViewModel::moveDraggedHabit,
+                                onDragEnd = todayViewModel::finishDragging,
+                                onDragCancel = todayViewModel::cancelDragging,
+                                onMoveHabit = todayViewModel::moveHabit,
+                            ),
                         onDismissError = todayViewModel::dismissError,
                         archivedHabitId = editorState.archivedHabitId,
                         onUndoArchive = editorViewModel::undoArchive,

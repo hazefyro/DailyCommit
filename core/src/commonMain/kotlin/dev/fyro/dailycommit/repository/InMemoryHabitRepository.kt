@@ -5,6 +5,7 @@ import dev.fyro.dailycommit.backup.applying
 import dev.fyro.dailycommit.backup.changesFrom
 import dev.fyro.dailycommit.domain.addOneTowardGoal
 import dev.fyro.dailycommit.domain.recordCompletion
+import dev.fyro.dailycommit.domain.reorderHabits
 import dev.fyro.dailycommit.domain.replaceDay
 import dev.fyro.dailycommit.domain.toggleBooleanCompletion
 import dev.fyro.dailycommit.domain.undoLatestCompletion
@@ -90,6 +91,15 @@ class InMemoryHabitRepository(
         at: Instant,
     ) {
         state.updateHabitById(id) { it.delete(at) }
+    }
+
+    override suspend fun reorderHabits(
+        orderedIds: List<Uuid>,
+        at: Instant,
+    ) {
+        state.update { current ->
+            current.copy(habits = current.habits.reorderHabits(orderedIds = orderedIds, at = at))
+        }
     }
 
     override suspend fun recordCompletion(
