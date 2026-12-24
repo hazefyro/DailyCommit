@@ -132,7 +132,11 @@ class HabitWidgets(
         val habit = repository.getHabit(habitId)?.takeIf { it.isActive } ?: return
         val timeZone = TimeZoneContext.System.currentTimeZone()
         val now = Clock.System.now()
-        repository.saveQuickEntry(habit, date = now.toLocalDateTime(timeZone).date, at = now)
+        try {
+            repository.saveQuickEntry(habit, date = now.toLocalDateTime(timeZone).date, at = now)
+        } catch (_: IllegalArgumentException) {
+            // The habit was archived meanwhile, or the amount is too large. The update after this shows what is saved.
+        }
     }
 
     suspend fun restore(habitId: Uuid) = repository.unarchiveHabit(habitId)

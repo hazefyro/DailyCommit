@@ -181,7 +181,7 @@ A reminder stays quiet when the goal of the day or the week is already met. A ha
 
 ### Widget
 
-The Android home screen widget shows one habit and looks like its card on Today: icon, name, progress, the button for today and the contribution grid. It uses the same colors, shades and Geist, and follows the theme chosen in settings. The system theme switches without opening the app.
+The Android home screen widget shows one habit and looks like its card on Today: icon, name, progress, the button for today and the contribution grid. It uses the same colors, shades and Geist, and follows the theme chosen in settings. On Android 12 and newer the system theme switches without the app running. Older versions switch with the next update of the widget.
 
 ![The smallest and the largest widget in White and True Black](./widget.png)
 

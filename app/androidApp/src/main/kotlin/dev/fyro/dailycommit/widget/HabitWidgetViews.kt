@@ -101,7 +101,7 @@ internal class HabitWidgetViews(
         size: DpSize,
         density: Density,
     ): RemoteViews {
-        val views = RemoteViews(context.packageName, look.theme.layout)
+        val views = RemoteViews(context.packageName, look.layout)
         views.setContentDescription(R.id.widget_content, widget.description)
         views.setOnClickPendingIntent(android.R.id.background, openIntent(widgetId, widget))
 
@@ -183,12 +183,13 @@ internal class HabitWidgetViews(
     }
 }
 
-private val ThemeChoice.layout: Int
+/** The background changes with the system only when the picture can do the same, or its text could disappear. */
+private val HabitWidgetLook.layout: Int
     get() =
-        when (this) {
-            ThemeChoice.SYSTEM -> R.layout.habit_widget
-            ThemeChoice.TRUE_BLACK -> R.layout.habit_widget_true_black
-            ThemeChoice.WHITE -> R.layout.habit_widget_white
+        when {
+            theme == ThemeChoice.SYSTEM && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> R.layout.habit_widget
+            isDark -> R.layout.habit_widget_true_black
+            else -> R.layout.habit_widget_white
         }
 
 /** All sizes that the widget has while the phone turns, or none when the home screen does not tell. */
