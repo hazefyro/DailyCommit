@@ -30,7 +30,7 @@ internal fun OpenCommitDialog(
         habit = target.habit,
         date = target.date,
         currentTotal = target.currentTotal,
-        errorMessage = target.errorMessage,
+        error = target.error,
         onDismiss = viewModel::dismissCommitDialog,
         onConfirm = { value, note -> viewModel.commitEntry(target.habit, target.date, value, note) },
         onUndoLatest = { viewModel.undoLatestEntry(target.habit, target.date) },

@@ -62,6 +62,8 @@ import dev.fyro.dailycommit.DailyCommitTheme
 import dev.fyro.dailycommit.DailyCommitTokens
 import dev.fyro.dailycommit.components.DailyCommitIcons
 import kotlinx.coroutines.flow.collectLatest
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 internal val FORM_CONTROL_SHAPE = RoundedCornerShape(DailyCommitTokens.Radius.control)
 private val FIELD_MIN_HEIGHT = 52.dp
@@ -155,6 +157,8 @@ internal fun FormTextField(
 internal fun NumberStepperField(
     state: TextFieldState,
     label: String,
+    decreaseLabel: String,
+    increaseLabel: String,
     decreaseEnabled: Boolean,
     onDecrease: () -> Unit,
     onIncrease: () -> Unit,
@@ -166,8 +170,8 @@ internal fun NumberStepperField(
     val isFocused by interactionSource.collectIsFocusedAsState()
 
     StepperRow(
-        decreaseLabel = "Decrease ${label.lowercase()}",
-        increaseLabel = "Increase ${label.lowercase()}",
+        decreaseLabel = decreaseLabel,
+        increaseLabel = increaseLabel,
         decreaseEnabled = decreaseEnabled,
         increaseEnabled = true,
         onDecrease = onDecrease,
@@ -250,7 +254,7 @@ internal fun StepButton(
 internal fun <T> SegmentedChoice(
     options: List<T>,
     selected: T,
-    label: (T) -> String,
+    label: (T) -> StringResource,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -271,7 +275,7 @@ internal fun <T> SegmentedChoice(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = label(option),
+                    text = stringResource(label(option)),
                     style = DailyCommitTheme.typography.action,
                     color =
                         if (isSelected) {

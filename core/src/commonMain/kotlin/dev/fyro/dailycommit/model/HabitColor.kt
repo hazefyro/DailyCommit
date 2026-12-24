@@ -10,38 +10,36 @@ import kotlin.random.Random
  * Existing enum names are stored in the database and backups and must not be renamed.
  */
 @Serializable
-enum class HabitColor(
-    val displayName: String,
-) {
+enum class HabitColor {
     // Row 1: warm to green
-    CORAL("Coral"),
-    FLAME("Flame"),
-    TANGERINE("Tangerine"),
-    AMBER("Amber"),
-    GOLD("Gold"),
-    LIME("Lime"),
-    FOREST("Forest"),
-    EMERALD("Emerald"),
+    CORAL,
+    FLAME,
+    TANGERINE,
+    AMBER,
+    GOLD,
+    LIME,
+    FOREST,
+    EMERALD,
 
     // Row 2: aqua to violet
-    JADE("Jade"),
-    TEAL("Teal"),
-    SKY("Sky"),
-    BLUE("Blue"),
-    COBALT("Cobalt"),
-    INDIGO("Indigo"),
-    LAVENDER("Lavender"),
-    VIOLET("Violet"),
+    JADE,
+    TEAL,
+    SKY,
+    BLUE,
+    COBALT,
+    INDIGO,
+    LAVENDER,
+    VIOLET,
 
     // Row 3: magenta/rose and earthy/neutral
-    FUCHSIA("Fuchsia"),
-    ORCHID("Orchid"),
-    ROSE("Rose"),
-    TERRACOTTA("Terracotta"),
-    SAND("Sand"),
-    SAGE("Sage"),
-    SLATE("Slate"),
-    STONE("Stone"),
+    FUCHSIA,
+    ORCHID,
+    ROSE,
+    TERRACOTTA,
+    SAND,
+    SAGE,
+    SLATE,
+    STONE,
 }
 
 /** Picks a random color that no active habit uses, or any color when all are in use. */

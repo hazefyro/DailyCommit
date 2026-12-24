@@ -63,7 +63,22 @@ import dev.fyro.dailycommit.form.HabitFormSheet
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitColor
 import dev.fyro.dailycommit.reminders.ReminderAccess
+import dev.fyro.dailycommit.resources.Res
+import dev.fyro.dailycommit.resources.form_new_action
+import dev.fyro.dailycommit.resources.form_new_title
+import dev.fyro.dailycommit.resources.settings_title
+import dev.fyro.dailycommit.resources.today_completed
+import dev.fyro.dailycommit.resources.today_habit_archived
+import dev.fyro.dailycommit.resources.today_layout
+import dev.fyro.dailycommit.resources.today_new_habit
+import dev.fyro.dailycommit.resources.today_title
+import dev.fyro.dailycommit.resources.today_undo
+import dev.fyro.dailycommit.text.asString
+import dev.fyro.dailycommit.text.formatFullDate
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import kotlin.uuid.Uuid
 import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 
@@ -95,9 +110,9 @@ fun TodayScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var restoredHabitId by remember { mutableStateOf<Uuid?>(null) }
 
-    LaunchedEffect(uiState.errorMessage) {
-        val message = uiState.errorMessage ?: return@LaunchedEffect
-        snackbarHostState.showSnackbar(message)
+    LaunchedEffect(uiState.error) {
+        val error = uiState.error ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(getString(error.message))
         onDismissError()
     }
 
@@ -105,8 +120,8 @@ fun TodayScreen(
         if (archivedHabitId == null) return@LaunchedEffect
         val result =
             snackbarHostState.showSnackbar(
-                message = "Habit archived",
-                actionLabel = "Undo",
+                message = getString(Res.string.today_habit_archived),
+                actionLabel = getString(Res.string.today_undo),
                 duration = SnackbarDuration.Long,
             )
         when (result) {
@@ -179,8 +194,8 @@ fun TodayScreen(
 
     if (uiState.isCreateDialogOpen) {
         HabitFormSheet(
-            title = "New habit",
-            submitLabel = "Create habit",
+            title = stringResource(Res.string.form_new_title),
+            submitLabel = stringResource(Res.string.form_new_action),
             onDismiss = onDismissCreateDialog,
             onSubmit = { draft -> onCreateHabit(draft.toHabit()) },
             initialDraft = HabitDraft(color = uiState.newHabitColor),
@@ -201,7 +216,6 @@ private fun TodayHeader(
     modifier: Modifier = Modifier,
 ) {
     val isWide = DailyCommitTheme.isWide
-    val formattedDate = remember(today) { formatTodayDate(today) }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -217,7 +231,7 @@ private fun TodayHeader(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    text = "Today",
+                    text = stringResource(Res.string.today_title),
                     style =
                         if (isWide) {
                             DailyCommitTheme.typography.pageTitleWide
@@ -227,7 +241,7 @@ private fun TodayHeader(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = formattedDate,
+                    text = formatFullDate(today).asString(),
                     style =
                         if (isWide) {
                             DailyCommitTheme.typography.dateWide
@@ -263,7 +277,7 @@ private fun TodayHeader(
                         Box {
                             HeaderIconButton(
                                 icon = layoutMode.icon,
-                                label = "Layout: ${layoutMode.label}",
+                                label = stringResource(Res.string.today_layout, stringResource(layoutMode.label)),
                                 onClick = layoutMenuState::open,
                             )
                             if (isWide) layoutMenu()
@@ -272,7 +286,7 @@ private fun TodayHeader(
 
                     HeaderIconButton(
                         icon = DailyCommitIcons.Settings,
-                        label = "Settings",
+                        label = stringResource(Res.string.settings_title),
                         onClick = onOpenSettings,
                     )
 
@@ -318,7 +332,13 @@ private fun DailySummaryBar(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(
-            text = "${summary.completedCount} of ${summary.totalCount} completed",
+            text =
+                pluralStringResource(
+                    Res.plurals.today_completed,
+                    summary.completedCount,
+                    summary.completedCount,
+                    summary.totalCount,
+                ),
             style = DailyCommitTheme.typography.progress,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -396,14 +416,14 @@ private fun AddHabitAction(
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = "New habit",
+                text = stringResource(Res.string.today_new_habit),
                 style = DailyCommitTheme.typography.actionWide,
             )
         }
     } else {
         HeaderIconButton(
             icon = DailyCommitIcons.Plus,
-            label = "New habit",
+            label = stringResource(Res.string.today_new_habit),
             onClick = onClick,
             shape = RoundedCornerShape(DailyCommitTokens.Radius.headerAction),
             containerColor = MaterialTheme.colorScheme.primary,
@@ -444,6 +464,7 @@ private fun TodayHabitsList(
     }
 
     val listState = rememberLazyListState()
+    val reorderLabels = reorderLabels()
     val indexOffset = if (uiState.layoutMode == TodayLayoutMode.WEEK) 1 else 0
     val dragState =
         rememberListDragReorderState(
@@ -502,8 +523,8 @@ private fun TodayHabitsList(
                         .habitReorderKeys(index, totalCount, onMoveHabit)
                 }
             val reorderActions =
-                remember(index, totalCount, onMoveHabit) {
-                    Modifier.habitReorderActions(index, totalCount, onMoveHabit)
+                remember(index, totalCount, reorderLabels, onMoveHabit) {
+                    Modifier.habitReorderActions(index, totalCount, reorderLabels, onMoveHabit)
                 }
 
             TodayHabitListItem(
@@ -588,6 +609,7 @@ private fun WideHabitCardsGrid(
     modifier: Modifier = Modifier,
 ) {
     val gridState = rememberLazyGridState()
+    val reorderLabels = reorderLabels()
     val dragState = rememberGridDragReorderState(gridState = gridState, callbacks = reorderCallbacks)
 
     LaunchedEffect(restoredHabitId, uiState.habits) {
@@ -623,11 +645,11 @@ private fun WideHabitCardsGrid(
                     }
                 }
             val reorderGestures =
-                remember(habitId, canDrag, dragState, index, totalCount, onMoveHabit) {
+                remember(habitId, canDrag, dragState, index, totalCount, reorderLabels, onMoveHabit) {
                     Modifier
                         .longPressDragGrid(habitId, enabled = canDrag, dragState = dragState)
                         .habitReorderKeys(index, totalCount, onMoveHabit)
-                        .habitReorderActions(index, totalCount, onMoveHabit)
+                        .habitReorderActions(index, totalCount, reorderLabels, onMoveHabit)
                 }
 
             HabitCard(

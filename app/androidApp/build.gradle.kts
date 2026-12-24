@@ -154,6 +154,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    androidResources {
+        // The text of the interface. Each text is read on its own, which is much faster without compression.
+        noCompress += "cvr"
+    }
     buildFeatures {
         compose = true
     }

@@ -22,6 +22,23 @@ import dev.fyro.dailycommit.DailyCommitTheme
 import dev.fyro.dailycommit.domain.HabitStreak
 import dev.fyro.dailycommit.domain.StreakUnit
 import dev.fyro.dailycommit.model.HabitFrequency
+import dev.fyro.dailycommit.resources.Res
+import dev.fyro.dailycommit.resources.amount_of_goal
+import dev.fyro.dailycommit.resources.card_stat_best
+import dev.fyro.dailycommit.resources.card_stat_streak
+import dev.fyro.dailycommit.resources.card_stat_this_week
+import dev.fyro.dailycommit.resources.card_stat_times_this_month
+import dev.fyro.dailycommit.resources.days_of_weekly_goal
+import dev.fyro.dailycommit.resources.streak_best_days
+import dev.fyro.dailycommit.resources.streak_best_weeks
+import dev.fyro.dailycommit.resources.streak_days
+import dev.fyro.dailycommit.resources.streak_weeks
+import dev.fyro.dailycommit.resources.times_this_month
+import dev.fyro.dailycommit.text.UiText
+import dev.fyro.dailycommit.text.asString
+import dev.fyro.dailycommit.text.plainText
+import dev.fyro.dailycommit.text.uiText
+import dev.fyro.dailycommit.text.uiTextFor
 import dev.fyro.dailycommit.today.TodayHabitItem
 
 internal enum class HabitCardStatKind {
@@ -33,48 +50,70 @@ internal enum class HabitCardStatKind {
 
 internal data class HabitCardStat(
     val kind: HabitCardStatKind,
-    val value: String,
-    val label: String,
-    val description: String = "$value $label",
+    val value: UiText,
+    /** Follows the value. */
+    val label: UiText,
+    /** Both of them as one text for screen readers. */
+    val description: UiText,
 )
 
 internal fun habitCardStats(item: TodayHabitItem): List<HabitCardStat> =
     buildList {
         val streak = item.streak
-        if (streak != null) add(streakStat(HabitCardStatKind.STREAK, streak.current, streak, "streak"))
+        if (streak != null) add(streakStat(streak))
         when (val frequency = item.habit.frequency) {
             HabitFrequency.Daily -> {}
 
             is HabitFrequency.Weekly -> {
+                val days = item.completedThisWeek
                 add(
                     HabitCardStat(
-                        HabitCardStatKind.THIS_WEEK,
-                        "${item.completedThisWeek} / ${frequency.times}",
-                        "this week",
+                        kind = HabitCardStatKind.THIS_WEEK,
+                        value = uiText(Res.string.amount_of_goal, days, frequency.times),
+                        label = uiText(Res.string.card_stat_this_week),
+                        description = uiText(Res.string.days_of_weekly_goal, days, frequency.times),
                     ),
                 )
             }
 
             HabitFrequency.None -> {
-                val times = if (item.completedThisMonth == 1) "time this month" else "times this month"
-                add(HabitCardStat(HabitCardStatKind.THIS_MONTH, item.completedThisMonth.toString(), times))
+                val times = item.completedThisMonth
+                add(
+                    HabitCardStat(
+                        kind = HabitCardStatKind.THIS_MONTH,
+                        value = plainText(times.toString()),
+                        label = uiTextFor(times, Res.plurals.card_stat_times_this_month),
+                        description = uiTextFor(times, Res.plurals.times_this_month),
+                    ),
+                )
             }
         }
-        if (streak != null) add(streakStat(HabitCardStatKind.BEST, streak.longest, streak, "best"))
+        if (streak != null) add(bestStreakStat(streak))
     }
 
-private fun streakStat(
-    kind: HabitCardStatKind,
-    length: Int,
-    streak: HabitStreak,
-    label: String,
-): HabitCardStat {
-    val unit = if (streak.unit == StreakUnit.DAYS) "day" else "week"
-    val plural = if (length == 1) "" else "s"
-    val description =
-        if (kind == HabitCardStatKind.BEST) "Best streak: $length $unit$plural" else "$length $unit streak"
-    return HabitCardStat(kind, formatStreakLength(length, streak.unit), label, description)
-}
+private fun streakStat(streak: HabitStreak) =
+    HabitCardStat(
+        kind = HabitCardStatKind.STREAK,
+        value = formatStreakLength(streak.current, streak.unit),
+        label = uiText(Res.string.card_stat_streak),
+        description =
+            uiTextFor(
+                streak.current,
+                if (streak.unit == StreakUnit.DAYS) Res.plurals.streak_days else Res.plurals.streak_weeks,
+            ),
+    )
+
+private fun bestStreakStat(streak: HabitStreak) =
+    HabitCardStat(
+        kind = HabitCardStatKind.BEST,
+        value = formatStreakLength(streak.longest, streak.unit),
+        label = uiText(Res.string.card_stat_best),
+        description =
+            uiTextFor(
+                streak.longest,
+                if (streak.unit == StreakUnit.DAYS) Res.plurals.streak_best_days else Res.plurals.streak_best_weeks,
+            ),
+    )
 
 /** Stats below the grid. On wide cards today's amount closes the row. */
 @Composable
@@ -124,9 +163,10 @@ private fun HabitCardStatLabel(
     val isWide = DailyCommitTheme.isWide
     val typeScale = DailyCommitTheme.typography
     val valueStyle = if (isWide) typeScale.dateWide else typeScale.progress
+    val description = stat.description.asString()
 
     Row(
-        modifier = Modifier.clearAndSetSemantics { contentDescription = stat.description },
+        modifier = Modifier.clearAndSetSemantics { contentDescription = description },
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -136,7 +176,7 @@ private fun HabitCardStatLabel(
             tint = if (stat.kind == HabitCardStatKind.BEST) MaterialTheme.colorScheme.onSurfaceVariant else accentColor,
             modifier = Modifier.size(if (isWide) 16.dp else 14.dp),
         )
-        RollingText(stat.value) { value ->
+        RollingText(stat.value.asString()) { value ->
             Text(
                 text = value,
                 style = valueStyle,
@@ -146,7 +186,7 @@ private fun HabitCardStatLabel(
             )
         }
         Text(
-            text = stat.label,
+            text = stat.label.asString(),
             style = typeScale.label.copy(fontSize = valueStyle.fontSize, lineHeight = valueStyle.lineHeight),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,

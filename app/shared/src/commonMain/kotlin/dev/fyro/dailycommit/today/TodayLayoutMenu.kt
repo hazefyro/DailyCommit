@@ -41,6 +41,12 @@ import androidx.compose.ui.window.PopupProperties
 import dev.fyro.dailycommit.DailyCommitTheme
 import dev.fyro.dailycommit.DailyCommitTokens
 import dev.fyro.dailycommit.components.DailyCommitIcons
+import dev.fyro.dailycommit.resources.Res
+import dev.fyro.dailycommit.resources.today_layout_cards
+import dev.fyro.dailycommit.resources.today_layout_compact
+import dev.fyro.dailycommit.resources.today_layout_week
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 private val MENU_GAP = 8.dp
 private val MENU_MIN_WIDTH = 196.dp
@@ -67,12 +73,12 @@ internal class LayoutMenuState {
     }
 }
 
-internal val TodayLayoutMode.label: String
+internal val TodayLayoutMode.label: StringResource
     get() =
         when (this) {
-            TodayLayoutMode.CARDS -> "Cards"
-            TodayLayoutMode.WEEK -> "Week"
-            TodayLayoutMode.COMPACT -> "Compact"
+            TodayLayoutMode.CARDS -> Res.string.today_layout_cards
+            TodayLayoutMode.WEEK -> Res.string.today_layout_week
+            TodayLayoutMode.COMPACT -> Res.string.today_layout_compact
         }
 
 internal val TodayLayoutMode.icon: ImageVector
@@ -149,7 +155,7 @@ private fun LayoutMenuItem(
             modifier = Modifier.size(20.dp),
         )
         Text(
-            text = mode.label,
+            text = stringResource(mode.label),
             style =
                 DailyCommitTheme.typography.option.copy(
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,

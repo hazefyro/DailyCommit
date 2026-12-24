@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 class HabitColorTest {
     private val random = Random(90)
 
-    private fun habitsWith(colors: List<HabitColor>) = colors.map { Habit(name = it.displayName, color = it) }
+    private fun habitsWith(colors: List<HabitColor>) = colors.map { Habit(name = it.name, color = it) }
 
     private fun List<Habit>.pickedColors() = List(1_000) { colorForNewHabit(random) }.toSet()
 

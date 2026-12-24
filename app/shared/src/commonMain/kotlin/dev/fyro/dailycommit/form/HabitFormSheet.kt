@@ -41,6 +41,36 @@ import dev.fyro.dailycommit.components.toAccentColor
 import dev.fyro.dailycommit.model.HabitFrequency
 import dev.fyro.dailycommit.model.HabitType
 import dev.fyro.dailycommit.reminders.ReminderAccess
+import dev.fyro.dailycommit.resources.Res
+import dev.fyro.dailycommit.resources.action_close
+import dev.fyro.dailycommit.resources.appearance_summary
+import dev.fyro.dailycommit.resources.appearance_title
+import dev.fyro.dailycommit.resources.form_amount_error
+import dev.fyro.dailycommit.resources.form_description
+import dev.fyro.dailycommit.resources.form_description_spoken
+import dev.fyro.dailycommit.resources.form_frequency
+import dev.fyro.dailycommit.resources.form_frequency_daily
+import dev.fyro.dailycommit.resources.form_frequency_decrease
+import dev.fyro.dailycommit.resources.form_frequency_increase
+import dev.fyro.dailycommit.resources.form_frequency_none
+import dev.fyro.dailycommit.resources.form_frequency_weekly
+import dev.fyro.dailycommit.resources.form_name
+import dev.fyro.dailycommit.resources.form_name_error
+import dev.fyro.dailycommit.resources.form_name_example
+import dev.fyro.dailycommit.resources.form_target
+import dev.fyro.dailycommit.resources.form_target_decrease
+import dev.fyro.dailycommit.resources.form_target_increase
+import dev.fyro.dailycommit.resources.form_type
+import dev.fyro.dailycommit.resources.form_type_check
+import dev.fyro.dailycommit.resources.form_type_count
+import dev.fyro.dailycommit.resources.form_type_measure
+import dev.fyro.dailycommit.resources.form_unit
+import dev.fyro.dailycommit.resources.form_unit_example
+import dev.fyro.dailycommit.resources.goal_times_a_week
+import dev.fyro.dailycommit.text.label
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Form for a new or an existing habit.
@@ -71,6 +101,7 @@ fun HabitFormSheet(
             )
             HabitAppearanceStep(
                 draft = formState.draft,
+                iconSearch = formState.iconSearch,
                 onCancel = { isPickingAppearance = false },
                 onDone = { icon, color, iconChosen ->
                     formState.chooseAppearance(icon = icon, color = color, iconChosen = iconChosen)
@@ -110,15 +141,15 @@ internal fun HabitFormStep(
     val nameFocus = remember { FocusRequester() }
     val targetFocus = remember { FocusRequester() }
 
-    SheetStep(title = title, closeLabel = "Close", onClose = onClose) {
+    SheetStep(title = title, closeLabel = stringResource(Res.string.action_close), onClose = onClose) {
         AppearanceRow(draft = draft, onClick = onPickAppearance)
 
-        val nameError = if (showErrors && !draft.isNameValid) "Enter a name" else null
-        FormSection(label = "Name", errorText = nameError) {
+        val nameError = if (showErrors && !draft.isNameValid) stringResource(Res.string.form_name_error) else null
+        FormSection(label = stringResource(Res.string.form_name), errorText = nameError) {
             FormTextField(
                 state = state.name,
-                label = "Name",
-                placeholder = "Read a book",
+                label = stringResource(Res.string.form_name),
+                placeholder = stringResource(Res.string.form_name_example),
                 errorText = nameError,
                 keyboardOptions =
                     KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
@@ -127,10 +158,10 @@ internal fun HabitFormStep(
             )
         }
 
-        FormSection(label = "Description (optional)") {
+        FormSection(label = stringResource(Res.string.form_description)) {
             FormTextField(
                 state = state.description,
-                label = "Description, optional",
+                label = stringResource(Res.string.form_description_spoken),
                 keyboardOptions =
                     KeyboardOptions(
                         capitalization = KeyboardCapitalization.Sentences,
@@ -141,7 +172,7 @@ internal fun HabitFormStep(
         }
 
         if (existingHabitActions == null) {
-            FormSection(label = "Type") {
+            FormSection(label = stringResource(Res.string.form_type)) {
                 SegmentedChoice(
                     options = HabitType.entries,
                     selected = draft.type,
@@ -197,7 +228,7 @@ private fun AppearanceRow(
 ) {
     AppearanceSummary(
         draft = draft,
-        title = "Icon and color",
+        title = stringResource(Res.string.appearance_title),
         modifier = Modifier.clip(FORM_CONTROL_SHAPE).clickable(role = Role.Button, onClick = onClick),
     ) {
         Icon(
@@ -242,7 +273,12 @@ internal fun AppearanceSummary(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = "${draft.icon.displayName}, ${draft.color.displayName}",
+                text =
+                    stringResource(
+                        Res.string.appearance_summary,
+                        stringResource(draft.icon.label),
+                        stringResource(draft.color.label),
+                    ),
                 style = DailyCommitTheme.typography.label,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -259,17 +295,23 @@ private fun TargetFields(
 ) {
     val draft = state.draft
     val targetError =
-        if (showErrors && !draft.isTargetValid) AMOUNT_ERROR else null
+        if (showErrors && !draft.isTargetValid) stringResource(Res.string.form_amount_error) else null
 
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        FormSection(label = "Daily target", errorText = targetError, modifier = Modifier.weight(3f)) {
+        FormSection(
+            label = stringResource(Res.string.form_target),
+            errorText = targetError,
+            modifier = Modifier.weight(3f),
+        ) {
             NumberStepperField(
                 state = state.target,
-                label = "Daily target",
+                label = stringResource(Res.string.form_target),
+                decreaseLabel = stringResource(Res.string.form_target_decrease),
+                increaseLabel = stringResource(Res.string.form_target_increase),
                 decreaseEnabled = draft.canDecreaseTarget,
                 onDecrease = { state.draft = draft.decreaseTarget() },
                 onIncrease = { state.draft = draft.increaseTarget() },
@@ -278,11 +320,11 @@ private fun TargetFields(
                 modifier = Modifier.focusRequester(targetFocus),
             )
         }
-        FormSection(label = "Unit", modifier = Modifier.weight(2f)) {
+        FormSection(label = stringResource(Res.string.form_unit), modifier = Modifier.weight(2f)) {
             FormTextField(
                 state = state.unit,
-                label = "Unit",
-                placeholder = "pages",
+                label = stringResource(Res.string.form_unit),
+                placeholder = stringResource(Res.string.form_unit_example),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             )
         }
@@ -294,7 +336,7 @@ private fun FrequencyFields(
     draft: HabitDraft,
     onDraftChange: (HabitDraft) -> Unit,
 ) {
-    FormSection(label = "Frequency") {
+    FormSection(label = stringResource(Res.string.form_frequency)) {
         SegmentedChoice(
             options = FrequencyChoice.entries,
             selected = draft.frequencyChoice,
@@ -304,15 +346,15 @@ private fun FrequencyFields(
         if (draft.frequencyChoice == FrequencyChoice.WEEKLY) {
             val range = HabitFrequency.Weekly.TIMES_RANGE
             StepperRow(
-                decreaseLabel = "Fewer times a week",
-                increaseLabel = "More times a week",
+                decreaseLabel = stringResource(Res.string.form_frequency_decrease),
+                increaseLabel = stringResource(Res.string.form_frequency_increase),
                 decreaseEnabled = draft.weeklyTimes > range.first,
                 increaseEnabled = draft.weeklyTimes < range.last,
                 onDecrease = { onDraftChange(draft.copy(weeklyTimes = draft.weeklyTimes - 1)) },
                 onIncrease = { onDraftChange(draft.copy(weeklyTimes = draft.weeklyTimes + 1)) },
             ) {
                 Text(
-                    text = weeklyTimesLabel(draft.weeklyTimes),
+                    text = pluralStringResource(Res.plurals.goal_times_a_week, draft.weeklyTimes, draft.weeklyTimes),
                     style = DailyCommitTheme.typography.body,
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
@@ -323,18 +365,16 @@ private fun FrequencyFields(
     }
 }
 
-internal fun weeklyTimesLabel(times: Int): String = if (times == 1) "Once a week" else "$times times a week"
-
-private fun habitTypeLabel(type: HabitType): String =
+private fun habitTypeLabel(type: HabitType): StringResource =
     when (type) {
-        HabitType.BOOLEAN -> "Check"
-        HabitType.COUNT -> "Count"
-        HabitType.MEASURABLE -> "Measure"
+        HabitType.BOOLEAN -> Res.string.form_type_check
+        HabitType.COUNT -> Res.string.form_type_count
+        HabitType.MEASURABLE -> Res.string.form_type_measure
     }
 
-private fun frequencyLabel(choice: FrequencyChoice): String =
+private fun frequencyLabel(choice: FrequencyChoice): StringResource =
     when (choice) {
-        FrequencyChoice.DAILY -> "Every day"
-        FrequencyChoice.WEEKLY -> "Weekly"
-        FrequencyChoice.NONE -> "No goal"
+        FrequencyChoice.DAILY -> Res.string.form_frequency_daily
+        FrequencyChoice.WEEKLY -> Res.string.form_frequency_weekly
+        FrequencyChoice.NONE -> Res.string.form_frequency_none
     }

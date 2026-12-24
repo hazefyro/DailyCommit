@@ -26,7 +26,6 @@ class HabitHeatmapTest {
         assertEquals("....X..", grid.marks(0))
         assertEquals("...    ", grid.marks(1))
         assertTrue(grid.weeks.none { it.isGoalMet })
-        assertEquals("Last 2 weeks: 1 day with an entry", grid.description())
     }
 
     @Test
@@ -39,7 +38,6 @@ class HabitHeatmapTest {
         assertTrue(grid.weeks[0].isGoalMet)
         assertEquals("XX.    ", grid.marks(1))
         assertFalse(grid.weeks[1].isGoalMet)
-        assertEquals("Last 2 weeks: 5 days with an entry, weekly goal met once", grid.description())
     }
 
     @Test

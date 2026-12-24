@@ -3,6 +3,7 @@ package dev.fyro.dailycommit.form
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +13,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import dev.fyro.dailycommit.model.HabitColor
 import dev.fyro.dailycommit.model.HabitIcon
+import dev.fyro.dailycommit.model.HabitIconSearch
+import dev.fyro.dailycommit.text.loadHabitIconSearch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.rememberResourceEnvironment
 
 /** Editable state of the form. Text lives in the field states, everything else in the draft. */
 @Stable
@@ -26,6 +32,9 @@ internal class HabitFormState(
     private var choices by mutableStateOf(initialDraft)
     var hasChosenIcon by mutableStateOf(hasChosenIcon)
         private set
+
+    /** Suggests icons for the typed name. Null until the names of the icons are loaded. */
+    var iconSearch by mutableStateOf<HabitIconSearch?>(null)
 
     var draft: HabitDraft
         get() {
@@ -75,7 +84,7 @@ internal class HabitFormState(
         if (hasChosenIcon) {
             choices.icon
         } else {
-            HabitIcon.suggestForName(currentName) ?: choices.icon
+            iconSearch?.suggestForName(currentName) ?: choices.icon
         }
 
     companion object {
@@ -108,7 +117,14 @@ private fun TextFieldState.update(value: String) {
 internal fun rememberHabitFormState(
     initialDraft: HabitDraft,
     hasChosenIcon: Boolean = false,
-): HabitFormState =
-    rememberSaveable(saver = HabitFormState.Saver) {
-        HabitFormState(initialDraft, hasChosenIcon = hasChosenIcon)
+): HabitFormState {
+    val state =
+        rememberSaveable(saver = HabitFormState.Saver) {
+            HabitFormState(initialDraft, hasChosenIcon = hasChosenIcon)
+        }
+    val environment = rememberResourceEnvironment()
+    LaunchedEffect(state, environment) {
+        state.iconSearch = withContext(Dispatchers.Default) { loadHabitIconSearch(environment) }
     }
+    return state
+}

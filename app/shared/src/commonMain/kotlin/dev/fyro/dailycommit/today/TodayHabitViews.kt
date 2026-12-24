@@ -49,7 +49,12 @@ import dev.fyro.dailycommit.domain.DayStatus
 import dev.fyro.dailycommit.domain.HabitDayState
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitType
+import dev.fyro.dailycommit.resources.Res
+import dev.fyro.dailycommit.resources.day_description_habit
+import dev.fyro.dailycommit.text.asString
+import dev.fyro.dailycommit.text.shortLabel
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun WeekHeaderRow(
@@ -80,7 +85,7 @@ internal fun WeekHeaderRow(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    text = shortWeekdayLabel(date.dayOfWeek),
+                    text = stringResource(date.dayOfWeek.shortLabel),
                     style = DailyCommitTheme.typography.label,
                     color = labelColor,
                     fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Medium,
@@ -232,10 +237,11 @@ private fun HabitSummaryRowContent(
     val actionStyle = if (isWide) typeScale.actionWide else typeScale.action
 
     val customLabel = formatQuickActionLabel(item.habit, item.isActionDone, wide = isWide)
-    val actionLabel = customLabel ?: defaultActionLabel(item.habit.type, item.isActionDone)
+    val actionLabel = (customLabel ?: defaultActionLabel(item.habit.type, item.isActionDone)).asString()
     val actionIcon = defaultActionIcon(item.habit.type, item.isActionDone)
-    val actionContentDescription = defaultActionContentDescription(item.habit.type, customLabel, item.isActionDone)
-    val subtitle = remember(item) { formatHabitSubtitle(item) }
+    val actionContentDescription =
+        defaultActionContentDescription(item.habit.type, customLabel, item.isActionDone)?.asString()
+    val subtitle = remember(item) { formatHabitSubtitle(item) }?.asString()
     val periodStats = remember(item) { habitPeriodStats(item) }
 
     Row(
@@ -271,12 +277,13 @@ private fun HabitSummaryRowContent(
             if (periodStats.isNotEmpty()) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     periodStats.forEach { stat ->
-                        Row(modifier = Modifier.clearAndSetSemantics { contentDescription = stat.description }) {
+                        val description = stat.description.asString()
+                        Row(modifier = Modifier.clearAndSetSemantics { contentDescription = description }) {
                             val color = MaterialTheme.colorScheme.onSurfaceVariant
-                            RollingText(stat.value) { value ->
+                            RollingText(stat.value.asString()) { value ->
                                 Text(text = value, style = progressStyle, color = color)
                             }
-                            Text(text = " ${stat.label}", style = progressStyle, color = color)
+                            Text(text = " ${stat.label.asString()}", style = progressStyle, color = color)
                         }
                     }
                 }
@@ -307,7 +314,13 @@ private fun WeekDayCell(
     val innerShape = RoundedCornerShape(8.dp)
     val isInteractive = day.status != DayStatus.FUTURE
     val cellDescription =
-        "$habitName, ${shortWeekdayLabel(day.date.dayOfWeek)} ${day.date.day}, ${dayStatusLabel(day)}"
+        stringResource(
+            Res.string.day_description_habit,
+            habitName,
+            stringResource(day.date.dayOfWeek.shortLabel),
+            day.date.day,
+            dayStatusText(day).asString(),
+        )
 
     val todayRing =
         if (day.isToday) {

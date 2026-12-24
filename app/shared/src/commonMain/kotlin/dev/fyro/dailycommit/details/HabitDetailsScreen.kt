@@ -52,7 +52,14 @@ import dev.fyro.dailycommit.form.HabitDraft
 import dev.fyro.dailycommit.form.HabitFormSheet
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.reminders.ReminderAccess
+import dev.fyro.dailycommit.resources.Res
+import dev.fyro.dailycommit.resources.action_save_changes
+import dev.fyro.dailycommit.resources.details_edit
+import dev.fyro.dailycommit.resources.form_edit_title
+import dev.fyro.dailycommit.resources.today_title
+import dev.fyro.dailycommit.text.asString
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 
 private val DETAILS_MAX_WIDTH = 640.dp
 
@@ -98,7 +105,7 @@ fun HabitDetailsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    BackButton(destination = "Today", onClick = onBack)
+                    BackButton(destination = stringResource(Res.string.today_title), onClick = onBack)
                     EditButton(onClick = onEdit)
                 }
 
@@ -135,8 +142,8 @@ fun HabitDetailsScreen(
 
     if (isEditing) {
         HabitFormSheet(
-            title = "Edit habit",
-            submitLabel = "Save changes",
+            title = stringResource(Res.string.form_edit_title),
+            submitLabel = stringResource(Res.string.action_save_changes),
             onDismiss = onCancelEdit,
             onSubmit = onSaveChanges,
             initialDraft = remember(habit.id) { HabitDraft.of(habit) },
@@ -170,7 +177,7 @@ private fun EditButton(onClick: () -> Unit) {
             modifier = Modifier.size(DailyCommitTokens.IconSize.action),
         )
         Spacer(modifier = Modifier.width(8.dp))
-        Text(text = "Edit", style = DailyCommitTheme.typography.actionWide)
+        Text(text = stringResource(Res.string.details_edit), style = DailyCommitTheme.typography.actionWide)
     }
 }
 
@@ -201,7 +208,7 @@ private fun HabitDetailsTitle(
                 modifier = Modifier.semantics { heading() },
             )
             Text(
-                text = formatHabitTarget(habit),
+                text = formatHabitTarget(habit).asString(),
                 style = DailyCommitTheme.typography.body,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -258,7 +265,7 @@ private fun HabitStatCell(
     ) {
         // Keeps the labels in line when a long value shrinks.
         val valueHeight = with(LocalDensity.current) { style.lineHeight.toDp() }
-        RollingText(stat.value) { value ->
+        RollingText(stat.value.asString()) { value ->
             Text(
                 text = value,
                 style = style,
@@ -295,7 +302,7 @@ private fun HabitStatCell(
                 HabitStatKind.TODAY, HabitStatKind.THIS_WEEK, HabitStatKind.THIS_MONTH -> {}
             }
             Text(
-                text = stat.kind.label,
+                text = stringResource(stat.kind.label),
                 style = DailyCommitTheme.typography.label,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

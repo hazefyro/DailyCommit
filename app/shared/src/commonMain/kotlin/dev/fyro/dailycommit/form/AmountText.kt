@@ -2,8 +2,6 @@ package dev.fyro.dailycommit.form
 
 import dev.fyro.dailycommit.model.Fixed
 
-internal const val AMOUNT_ERROR = "Enter 0 or more, with up to 2 decimals"
-
 /** Null when a typed amount is not a number or is negative. */
 internal fun parseAmount(text: String): Fixed? = Fixed.parseOrNull(text)?.takeIf { it >= Fixed.ZERO }
 

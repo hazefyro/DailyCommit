@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.fyro.dailycommit.DailyCommitTheme
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun LicenseList(onOpenLicense: (License) -> Unit) {
@@ -40,7 +41,7 @@ internal fun LicenseList(onOpenLicense: (License) -> Unit) {
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        text = license.licenseName,
+                        text = stringResource(license.licenseName),
                         style = DailyCommitTheme.typography.label,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

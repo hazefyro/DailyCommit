@@ -39,6 +39,20 @@ import dev.fyro.dailycommit.components.HabitIconBadge
 import dev.fyro.dailycommit.components.SymbolTile
 import dev.fyro.dailycommit.components.destructiveColor
 import dev.fyro.dailycommit.components.toAccentColor
+import dev.fyro.dailycommit.resources.Res
+import dev.fyro.dailycommit.resources.archive_delete_habit
+import dev.fyro.dailycommit.resources.archive_description
+import dev.fyro.dailycommit.resources.archive_empty_message
+import dev.fyro.dailycommit.resources.archive_empty_title
+import dev.fyro.dailycommit.resources.archive_restore
+import dev.fyro.dailycommit.resources.archive_restore_habit
+import dev.fyro.dailycommit.resources.date_since
+import dev.fyro.dailycommit.text.UiText
+import dev.fyro.dailycommit.text.asString
+import dev.fyro.dailycommit.text.formatShortDate
+import dev.fyro.dailycommit.text.formatShortDateWithYear
+import dev.fyro.dailycommit.text.uiText
+import org.jetbrains.compose.resources.stringResource
 import kotlin.uuid.Uuid
 
 @Composable
@@ -57,7 +71,7 @@ internal fun ArchivedHabitsPage(
     } else {
         PageTitle(
             title = title,
-            description = "Restore a habit to bring it back to Today with its full history.",
+            description = stringResource(Res.string.archive_description),
         )
         Column(verticalArrangement = Arrangement.spacedBy(DailyCommitTokens.Layout.rowGap)) {
             habits.forEach { item ->
@@ -91,13 +105,13 @@ private fun EmptyArchive() {
     ) {
         SymbolTile(icon = DailyCommitIcons.Archive, tint = MaterialTheme.colorScheme.onSurface)
         Text(
-            text = "No archived habits",
+            text = stringResource(Res.string.archive_empty_title),
             style = DailyCommitTheme.typography.dialogTitle,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
         )
         Text(
-            text = "Archive a habit to hide it from Today and keep its history.",
+            text = stringResource(Res.string.archive_empty_message),
             style = DailyCommitTheme.typography.body,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -112,6 +126,7 @@ private fun ArchivedHabitCard(
     onRestore: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val restoreDescription = stringResource(Res.string.archive_restore_habit, item.habit.name)
     SettingsGroup {
         // The buttons move below the name when large text leaves too little room next to it.
         FlowRow(
@@ -140,10 +155,10 @@ private fun ArchivedHabitCard(
                     modifier =
                         Modifier
                             .heightIn(min = DailyCommitTokens.Layout.controlHeight)
-                            .semantics { contentDescription = "Restore ${item.habit.name}" },
+                            .semantics { contentDescription = restoreDescription },
                 ) {
                     Text(
-                        text = "Restore",
+                        text = stringResource(Res.string.archive_restore),
                         style = DailyCommitTheme.typography.action,
                         modifier = Modifier.clearAndSetSemantics {},
                     )
@@ -160,7 +175,7 @@ private fun ArchivedHabitCard(
                 ) {
                     Icon(
                         imageVector = DailyCommitIcons.Trash,
-                        contentDescription = "Delete ${item.habit.name}",
+                        contentDescription = stringResource(Res.string.archive_delete_habit, item.habit.name),
                         modifier = Modifier.size(DailyCommitTokens.IconSize.action),
                     )
                 }
@@ -168,6 +183,13 @@ private fun ArchivedHabitCard(
         }
     }
 }
+
+/** Such as "Since Dec 12", with the year only when it is not the current one. */
+internal fun formatArchivedSince(item: ArchivedHabitItem): UiText =
+    uiText(
+        Res.string.date_since,
+        if (item.isArchivedThisYear) formatShortDate(item.archivedOn) else formatShortDateWithYear(item.archivedOn),
+    )
 
 @Composable
 private fun HabitIdentity(
@@ -192,7 +214,7 @@ private fun HabitIdentity(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = item.archivedSince,
+                text = formatArchivedSince(item).asString(),
                 style = DailyCommitTheme.typography.progress,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

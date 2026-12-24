@@ -23,7 +23,29 @@ import dev.fyro.dailycommit.DailyCommitTheme
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitType
+import dev.fyro.dailycommit.resources.Res
+import dev.fyro.dailycommit.resources.action_cancel
+import dev.fyro.dailycommit.resources.commit_action
+import dev.fyro.dailycommit.resources.commit_amount
+import dev.fyro.dailycommit.resources.commit_amount_error
+import dev.fyro.dailycommit.resources.commit_amount_example
+import dev.fyro.dailycommit.resources.commit_amount_with_unit
+import dev.fyro.dailycommit.resources.commit_date
+import dev.fyro.dailycommit.resources.commit_logged
+import dev.fyro.dailycommit.resources.commit_logged_amount
+import dev.fyro.dailycommit.resources.commit_note
+import dev.fyro.dailycommit.resources.commit_note_example
+import dev.fyro.dailycommit.resources.commit_title
+import dev.fyro.dailycommit.resources.commit_undo
+import dev.fyro.dailycommit.text.UiText
+import dev.fyro.dailycommit.text.asString
+import dev.fyro.dailycommit.text.uiText
+import dev.fyro.dailycommit.today.TodayError
+import dev.fyro.dailycommit.today.message
+import dev.fyro.dailycommit.today.ofTarget
+import dev.fyro.dailycommit.today.withUnit
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun CommitEntryDialog(
@@ -33,7 +55,7 @@ fun CommitEntryDialog(
     onConfirm: (value: Fixed, note: String?) -> Unit,
     currentTotal: Fixed = Fixed.ZERO,
     onUndoLatest: (() -> Unit)? = null,
-    errorMessage: String? = null,
+    error: TodayError? = null,
 ) {
     val haptics = LocalHapticFeedback.current
     val defaultAmount =
@@ -52,7 +74,7 @@ fun CommitEntryDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Commit: ${habit.name}") },
+        title = { Text(stringResource(Res.string.commit_title, habit.name)) },
         text = {
             CommitEntryDialogContent(
                 habit = habit,
@@ -64,7 +86,7 @@ fun CommitEntryDialog(
                 noteText = noteText,
                 onNoteChange = { noteText = it },
                 onUndoLatest = onUndoLatest,
-                errorMessage = errorMessage,
+                error = error,
             )
         },
         confirmButton = {
@@ -80,12 +102,12 @@ fun CommitEntryDialog(
                     onConfirm(finalValue, normalizedNote)
                 },
             ) {
-                Text("Commit")
+                Text(stringResource(Res.string.commit_action))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(Res.string.action_cancel))
             }
         },
     )
@@ -102,9 +124,11 @@ private fun CommitEntryDialogContent(
     noteText: String,
     onNoteChange: (String) -> Unit,
     onUndoLatest: (() -> Unit)?,
-    errorMessage: String?,
+    error: TodayError?,
 ) {
-    val amountLabel = habit.unit?.let { "Amount ($it)" } ?: "Amount"
+    val amountLabel =
+        habit.unit?.let { stringResource(Res.string.commit_amount_with_unit, it) }
+            ?: stringResource(Res.string.commit_amount)
     val progressSummary = remember(habit, currentTotal) { formatLoggedProgress(habit, currentTotal) }
 
     Column(
@@ -112,14 +136,14 @@ private fun CommitEntryDialogContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            text = "Date: $date",
+            text = stringResource(Res.string.commit_date, date),
             style = DailyCommitTheme.typography.date,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         if (progressSummary != null) {
             Text(
-                text = progressSummary,
+                text = progressSummary.asString(),
                 style = DailyCommitTheme.typography.progress,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -130,13 +154,13 @@ private fun CommitEntryDialogContent(
                 value = amountText,
                 onValueChange = onAmountChange,
                 label = { Text(amountLabel) },
-                placeholder = { Text("e.g. 25") },
+                placeholder = { Text(stringResource(Res.string.commit_amount_example)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 isError = showAmountError,
                 supportingText =
                     if (showAmountError) {
-                        { Text("Enter a number greater than 0 (max 2 decimals)") }
+                        { Text(stringResource(Res.string.commit_amount_error)) }
                     } else {
                         null
                     },
@@ -147,15 +171,15 @@ private fun CommitEntryDialogContent(
         OutlinedTextField(
             value = noteText,
             onValueChange = onNoteChange,
-            label = { Text("Note (optional)") },
-            placeholder = { Text("Short commit message...") },
+            label = { Text(stringResource(Res.string.commit_note)) },
+            placeholder = { Text(stringResource(Res.string.commit_note_example)) },
             maxLines = 3,
             modifier = Modifier.fillMaxWidth(),
         )
 
-        if (errorMessage != null) {
+        if (error != null) {
             Text(
-                text = errorMessage,
+                text = stringResource(error.message),
                 style = DailyCommitTheme.typography.label,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -163,7 +187,7 @@ private fun CommitEntryDialogContent(
 
         if (onUndoLatest != null && currentTotal > Fixed.ZERO) {
             TextButton(onClick = onUndoLatest) {
-                Text("Undo latest entry")
+                Text(stringResource(Res.string.commit_undo))
             }
         }
     }
@@ -172,12 +196,10 @@ private fun CommitEntryDialogContent(
 private fun formatLoggedProgress(
     habit: Habit,
     currentTotal: Fixed,
-): String? {
-    if (currentTotal <= Fixed.ZERO) return null
-    val unitSuffix = habit.unit?.let { " $it" }.orEmpty()
-    return when {
-        habit.type == HabitType.BOOLEAN -> "Logged for this day"
-        habit.targetValue > Fixed.ZERO -> "Logged: $currentTotal / ${habit.targetValue}$unitSuffix"
-        else -> "Logged: $currentTotal$unitSuffix"
+): UiText? =
+    when {
+        currentTotal <= Fixed.ZERO -> null
+        habit.type == HabitType.BOOLEAN -> uiText(Res.string.commit_logged)
+        habit.targetValue > Fixed.ZERO -> uiText(Res.string.commit_logged_amount, habit.ofTarget(currentTotal))
+        else -> uiText(Res.string.commit_logged_amount, habit.withUnit(currentTotal))
     }
-}

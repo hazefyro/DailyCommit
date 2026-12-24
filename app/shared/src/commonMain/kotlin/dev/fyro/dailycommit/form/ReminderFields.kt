@@ -48,7 +48,18 @@ import dev.fyro.dailycommit.components.DialogButton
 import dev.fyro.dailycommit.components.destructiveColor
 import dev.fyro.dailycommit.reminders.ReminderAccess
 import dev.fyro.dailycommit.reminders.formatReminderTime
+import dev.fyro.dailycommit.resources.Res
+import dev.fyro.dailycommit.resources.action_cancel
+import dev.fyro.dailycommit.resources.reminder_blocked_action
+import dev.fyro.dailycommit.resources.reminder_blocked_message
+import dev.fyro.dailycommit.resources.reminder_blocked_title
+import dev.fyro.dailycommit.resources.reminder_time
+import dev.fyro.dailycommit.resources.reminder_time_action
+import dev.fyro.dailycommit.resources.reminder_time_title
+import dev.fyro.dailycommit.resources.reminder_title
+import dev.fyro.dailycommit.text.asString
 import kotlinx.datetime.LocalTime
+import org.jetbrains.compose.resources.stringResource
 
 private val ROW_HEIGHT = 52.dp
 private val ROW_PADDING = 14.dp
@@ -79,7 +90,7 @@ internal fun ReminderFields(
         if (draft.hasReminder) {
             GroupDivider()
             ReminderTimeRow(
-                time = formatReminderTime(draft.reminderTime, access.is24Hour),
+                time = formatReminderTime(draft.reminderTime, access.is24Hour).asString(),
                 onClick = { isPickingTime = true },
             )
             if (access.isBlocked) {
@@ -114,7 +125,7 @@ private fun ReminderSwitchRow(
             tint = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.size(DailyCommitTokens.IconSize.action),
         )
-        RowLabel("Reminder")
+        RowLabel(stringResource(Res.string.reminder_title))
         AppSwitch(isOn)
     }
 }
@@ -127,7 +138,7 @@ private fun ReminderTimeRow(
     ReminderRow(modifier = Modifier.clickable(role = Role.Button, onClick = onClick)) {
         // Aligns the label with the one above.
         Spacer(modifier = Modifier.width(DailyCommitTokens.IconSize.action))
-        RowLabel("Time")
+        RowLabel(stringResource(Res.string.reminder_time))
         Text(
             text = time,
             style = DailyCommitTheme.typography.progressWide,
@@ -161,12 +172,12 @@ private fun BlockedNotice(onOpenSettings: () -> Unit) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "Notifications are off",
+                    text = stringResource(Res.string.reminder_blocked_title),
                     style = DailyCommitTheme.typography.action,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "Allow them for DailyCommit to get this reminder.",
+                    text = stringResource(Res.string.reminder_blocked_message),
                     style = DailyCommitTheme.typography.label,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -182,7 +193,10 @@ private fun BlockedNotice(onOpenSettings: () -> Unit) {
                 border = BorderStroke(DailyCommitTokens.Layout.borderWidth, MaterialTheme.colorScheme.outline),
                 modifier = Modifier.heightIn(min = DailyCommitTokens.Layout.controlHeight),
             ) {
-                Text(text = "Open settings", style = DailyCommitTheme.typography.action)
+                Text(
+                    text = stringResource(Res.string.reminder_blocked_action),
+                    style = DailyCommitTheme.typography.action,
+                )
             }
         }
     }
@@ -205,7 +219,7 @@ private fun ReminderTimeDialog(
     // The picker with AM and PM needs almost the whole width of a small phone.
     AppDialog(onDismiss = onDismiss, margin = DailyCommitTokens.Layout.pageInset) {
         Text(
-            text = "Reminder time",
+            text = stringResource(Res.string.reminder_time_title),
             style = DailyCommitTheme.typography.dialogTitle,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.semantics { heading() },
@@ -240,13 +254,13 @@ private fun ReminderTimeDialog(
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             DialogButton(
-                label = "Set time",
+                label = stringResource(Res.string.reminder_time_action),
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 onClick = { onConfirm(LocalTime(state.hour, state.minute)) },
             )
             DialogButton(
-                label = "Cancel",
+                label = stringResource(Res.string.action_cancel),
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 onClick = onDismiss,

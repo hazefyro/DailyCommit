@@ -50,11 +50,27 @@ import dev.fyro.dailycommit.components.inert
 import dev.fyro.dailycommit.domain.DayStatus
 import dev.fyro.dailycommit.domain.HabitDayState
 import dev.fyro.dailycommit.model.HabitFrequency
-import dev.fyro.dailycommit.today.shortWeekdayLabel
+import dev.fyro.dailycommit.resources.Res
+import dev.fyro.dailycommit.resources.details_next_month
+import dev.fyro.dailycommit.resources.details_open_entry
+import dev.fyro.dailycommit.resources.details_previous_month
+import dev.fyro.dailycommit.resources.legend_complete
+import dev.fyro.dailycommit.resources.legend_missed
+import dev.fyro.dailycommit.resources.legend_partial
+import dev.fyro.dailycommit.resources.legend_today
+import dev.fyro.dailycommit.text.KnownTexts
+import dev.fyro.dailycommit.text.asString
+import dev.fyro.dailycommit.text.formatMonth
+import dev.fyro.dailycommit.text.label
+import dev.fyro.dailycommit.text.readTexts
+import dev.fyro.dailycommit.text.shortLabel
+import dev.fyro.dailycommit.text.using
+import dev.fyro.dailycommit.today.DAY_STATUS_TEXTS
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.isoDayNumber
+import org.jetbrains.compose.resources.stringResource
 
 private const val DAYS_IN_WEEK = 7
 private const val MONTH_CHANGE_MILLIS = 200
@@ -80,7 +96,7 @@ internal fun HabitMonthCard(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             MonthHeader(
-                title = formatMonth(uiState.month),
+                title = formatMonth(uiState.month).asString(),
                 canShowNextMonth = uiState.canShowNextMonth,
                 onShowPreviousMonth = onShowPreviousMonth,
                 onShowNextMonth = onShowNextMonth,
@@ -149,13 +165,13 @@ private fun MonthHeader(
         )
         MonthButton(
             icon = DailyCommitIcons.ChevronLeft,
-            label = "Previous month",
+            label = stringResource(Res.string.details_previous_month),
             enabled = true,
             onClick = onShowPreviousMonth,
         )
         MonthButton(
             icon = DailyCommitIcons.ChevronRight,
-            label = "Next month",
+            label = stringResource(Res.string.details_next_month),
             enabled = canShowNextMonth,
             onClick = onShowNextMonth,
         )
@@ -201,7 +217,7 @@ private fun WeekdayLabels() {
     ) {
         DayOfWeek.entries.forEach { dayOfWeek ->
             Text(
-                text = shortWeekdayLabel(dayOfWeek),
+                text = stringResource(dayOfWeek.shortLabel),
                 style = labelStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -230,6 +246,15 @@ private fun MonthGrid(
             .first()
             .date.dayOfWeek.isoDayNumber - 1
     val cells = List<HabitDayState?>(leadingBlanks) { null } + days
+    val texts =
+        readTexts(
+            DayOfWeek.entries.map { it.label } +
+                days
+                    .first()
+                    .date.month.label +
+                DAY_STATUS_TEXTS +
+                Res.string.details_open_entry,
+        )
 
     Column(verticalArrangement = Arrangement.spacedBy(DAY_CELL_GAP)) {
         cells.chunked(DAYS_IN_WEEK).forEach { week ->
@@ -244,6 +269,7 @@ private fun MonthGrid(
                     } else {
                         MonthDayCell(
                             day = day,
+                            texts = texts,
                             accentColor = accentColor,
                             onClick = { onOpenDay(day.date) },
                             modifier = Modifier.weight(1f),
@@ -258,10 +284,12 @@ private fun MonthGrid(
 @Composable
 private fun MonthDayCell(
     day: HabitDayState,
+    texts: KnownTexts,
     accentColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val description = formatDayDescription(day).using(texts).asString()
     val outerShape = RoundedCornerShape(10.dp)
     val innerShape = if (day.isToday) RoundedCornerShape(6.dp) else outerShape
     val textColor =
@@ -281,9 +309,14 @@ private fun MonthDayCell(
                     if (day.status == DayStatus.FUTURE) {
                         Modifier
                     } else {
-                        Modifier.clickable(onClickLabel = "Open entry", role = Role.Button, onClick = onClick)
+                        Modifier
+                            .clickable(
+                                onClickLabel = texts[Res.string.details_open_entry],
+                                role = Role.Button,
+                                onClick = onClick,
+                            )
                     },
-                ).semantics { contentDescription = formatDayDescription(day) }
+                ).semantics { contentDescription = description }
                 .then(
                     if (day.isToday) {
                         Modifier
@@ -364,9 +397,9 @@ private fun MonthLegend(
         horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        LegendItem("Complete") { Box(Modifier.fillMaxSize().background(accentColor)) }
+        LegendItem(stringResource(Res.string.legend_complete)) { Box(Modifier.fillMaxSize().background(accentColor)) }
         if (showPartial) {
-            LegendItem("Partial") {
+            LegendItem(stringResource(Res.string.legend_partial)) {
                 Box(
                     modifier = Modifier.fillMaxSize().background(dayBackground(DayStatus.PARTIAL, accentColor)),
                     contentAlignment = Alignment.BottomStart,
@@ -376,11 +409,13 @@ private fun MonthLegend(
             }
         }
         if (showMissed) {
-            LegendItem("Missed") {
+            LegendItem(stringResource(Res.string.legend_missed)) {
                 Box(Modifier.fillMaxSize().background(dayBackground(DayStatus.MISSED, accentColor)))
             }
         }
-        LegendItem("Today") { Box(Modifier.fillMaxSize().border(1.5.dp, accentColor, LEGEND_SHAPE)) }
+        LegendItem(stringResource(Res.string.legend_today)) {
+            Box(Modifier.fillMaxSize().border(1.5.dp, accentColor, LEGEND_SHAPE))
+        }
     }
 }
 

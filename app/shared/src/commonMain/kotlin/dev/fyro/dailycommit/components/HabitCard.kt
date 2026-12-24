@@ -47,6 +47,19 @@ import dev.fyro.dailycommit.DailyCommitTypography
 import dev.fyro.dailycommit.domain.StreakUnit
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitType
+import dev.fyro.dailycommit.resources.Res
+import dev.fyro.dailycommit.resources.quick_action_add_one
+import dev.fyro.dailycommit.resources.quick_action_commit
+import dev.fyro.dailycommit.resources.quick_action_done
+import dev.fyro.dailycommit.resources.quick_action_log
+import dev.fyro.dailycommit.resources.quick_action_open_entry
+import dev.fyro.dailycommit.resources.streak_length_days
+import dev.fyro.dailycommit.resources.streak_length_weeks
+import dev.fyro.dailycommit.text.UiText
+import dev.fyro.dailycommit.text.asString
+import dev.fyro.dailycommit.text.plainText
+import dev.fyro.dailycommit.text.uiText
+import dev.fyro.dailycommit.text.uiTextFor
 import dev.fyro.dailycommit.today.TodayHabitItem
 import dev.fyro.dailycommit.today.formatTodayAmount
 import kotlinx.datetime.LocalDate
@@ -60,14 +73,14 @@ internal fun HabitCard(
     onCommitToday: () -> Unit,
     onOpenDetails: () -> Unit,
     modifier: Modifier = Modifier,
-    commitButtonLabel: String? = null,
+    commitButtonLabel: UiText? = null,
     isDragging: Boolean = false,
 ) {
     val habit = item.habit
     val darkTheme = DailyCommitTheme.isDark
     val isWide = DailyCommitTheme.isWide
     val accentColor = remember(habit.color, darkTheme) { habit.color.toAccentColor(darkTheme) }
-    val amount = remember(habit, item.todayTotal) { formatTodayAmount(habit, item.todayTotal) }
+    val amount = remember(habit, item.todayTotal) { formatTodayAmount(habit, item.todayTotal) }?.asString()
     val stats = remember(item) { habitCardStats(item) }
     val heatmap =
         remember(habit, item.totals, today, item.isFullStreakWeek) {
@@ -106,10 +119,10 @@ internal fun HabitCard(
                 habit = habit,
                 subtitle = amount.takeUnless { isWide },
                 accentColor = accentColor,
-                actionLabel = commitButtonLabel ?: defaultActionLabel(habit.type, item.isActionDone),
+                actionLabel = (commitButtonLabel ?: defaultActionLabel(habit.type, item.isActionDone)).asString(),
                 actionIcon = defaultActionIcon(habit.type, item.isActionDone),
                 actionContentDescription =
-                    defaultActionContentDescription(habit.type, commitButtonLabel, item.isActionDone),
+                    defaultActionContentDescription(habit.type, commitButtonLabel, item.isActionDone)?.asString(),
                 isDone = item.isActionDone,
                 isWide = isWide,
                 typeScale = DailyCommitTheme.typography,
@@ -192,29 +205,30 @@ private fun HabitCardHeader(
 internal fun formatStreakLength(
     length: Int,
     unit: StreakUnit,
-): String =
+): UiText =
     when (unit) {
-        StreakUnit.DAYS -> "${length}d"
-        StreakUnit.WEEKS -> "${length}w"
+        StreakUnit.DAYS -> uiTextFor(length, Res.plurals.streak_length_days)
+        StreakUnit.WEEKS -> uiTextFor(length, Res.plurals.streak_length_weeks)
     }
 
 internal fun defaultActionLabel(
     type: HabitType,
     isDone: Boolean,
-): String =
-    when (type) {
-        HabitType.BOOLEAN -> if (isDone) "Done" else "Commit"
-        HabitType.COUNT -> if (isDone) "Done" else "1"
-        HabitType.MEASURABLE -> "Log"
+): UiText =
+    when {
+        type == HabitType.MEASURABLE -> uiText(Res.string.quick_action_log)
+        isDone -> uiText(Res.string.quick_action_done)
+        type == HabitType.COUNT -> plainText("1")
+        else -> uiText(Res.string.quick_action_commit)
     }
 
 internal fun defaultActionContentDescription(
     type: HabitType,
-    commitButtonLabel: String?,
+    commitButtonLabel: UiText?,
     isDone: Boolean,
-): String? =
+): UiText? =
     if (commitButtonLabel == null && type == HabitType.COUNT) {
-        if (isDone) "Done, open today's entry" else "Add 1"
+        uiText(if (isDone) Res.string.quick_action_open_entry else Res.string.quick_action_add_one)
     } else {
         null
     }

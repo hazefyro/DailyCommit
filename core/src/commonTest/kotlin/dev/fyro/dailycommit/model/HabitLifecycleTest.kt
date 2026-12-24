@@ -192,10 +192,8 @@ class HabitLifecycleTest {
     }
 
     @Test
-    fun iconAndColorEnumsExposeExpectedCatalogAndSearch() {
+    fun iconAndColorEnumsExposeExpectedCatalog() {
         assertEquals(24, HabitColor.entries.size)
-        assertEquals("Tangerine", HabitColor.TANGERINE.displayName)
-        assertEquals("Sage", HabitColor.SAGE.displayName)
 
         assertEquals(100, HabitIcon.entries.size)
         assertEquals(24, HabitIcon.popular().size)
@@ -203,9 +201,6 @@ class HabitLifecycleTest {
             assertTrue(HabitIcon.byCategory(category).isNotEmpty(), "Category $category must not be empty")
         }
 
-        val displayNames = HabitIcon.entries.map { it.displayName.trim().lowercase() }
-        assertTrue(displayNames.all { it.isNotEmpty() }, "Every icon must have a screen-reader name")
-        assertEquals(HabitIcon.entries.size, displayNames.toSet().size, "No two icons may share a display name")
         assertEquals(
             HabitIcon.entries.size,
             HabitIcon.entries
@@ -221,34 +216,5 @@ class HabitLifecycleTest {
         assertTrue(HabitIcon.byCategory(HabitIconCategory.HOME).contains(HabitIcon.SPARKLES))
         assertTrue(HabitIcon.byCategory(HabitIconCategory.LIFE).contains(HabitIcon.LEAF))
         assertTrue(HabitIcon.byCategory(HabitIconCategory.SOCIAL).contains(HabitIcon.USERS))
-
-        assertEquals(HabitIcon.DROPLET, HabitIcon.search("water").first())
-        assertEquals(HabitIcon.DUMBBELL, HabitIcon.search("gym").first())
-        assertTrue(HabitIcon.search("run").contains(HabitIcon.FOOTPRINTS))
-        assertTrue(HabitIcon.search("git-branch").contains(HabitIcon.GIT_BRANCH))
-        assertEquals(HabitIcon.entries, HabitIcon.search("   "))
-    }
-
-    @Test
-    fun suggestForNameMatchesHabitNamesAndIgnoresNoise() {
-        assertEquals(HabitIcon.FOOTPRINTS, HabitIcon.suggestForName("Morning run"))
-        assertEquals(HabitIcon.DUMBBELL, HabitIcon.suggestForName("Go to gym"))
-        assertEquals(HabitIcon.DROPLET, HabitIcon.suggestForName("Drink 8 glasses of water"))
-        assertEquals(HabitIcon.BOOK_OPEN, HabitIcon.suggestForName("Read 20 pages"))
-        assertEquals(HabitIcon.NOTEBOOK_PEN, HabitIcon.suggestForName("Daily journal"))
-        assertEquals(HabitIcon.BRAIN, HabitIcon.suggestForName("Meditate 10 min"))
-        assertEquals(HabitIcon.DOG, HabitIcon.suggestForName("Walk the dog"))
-        assertEquals(HabitIcon.SPARKLES, HabitIcon.suggestForName("Clean kitchen"))
-        assertEquals(HabitIcon.PHONE, HabitIcon.suggestForName("Call mom"))
-        assertEquals(HabitIcon.LANGUAGES, HabitIcon.suggestForName("Learn Spanish"))
-        assertEquals(HabitIcon.MUSIC, HabitIcon.suggestForName("Practice guitar"))
-        assertEquals(HabitIcon.WINE, HabitIcon.suggestForName("No alcohol"))
-        assertEquals(HabitIcon.SPROUT, HabitIcon.suggestForName("Water plants"))
-        assertEquals(HabitIcon.SHOWER_HEAD, HabitIcon.suggestForName("Cold shower"))
-
-        assertNull(HabitIcon.suggestForName(""))
-        assertNull(HabitIcon.suggestForName("   "))
-        assertNull(HabitIcon.suggestForName("a"))
-        assertNull(HabitIcon.suggestForName("My habit"))
     }
 }

@@ -62,6 +62,24 @@ import dev.fyro.dailycommit.components.toImageVector
 import dev.fyro.dailycommit.model.HabitColor
 import dev.fyro.dailycommit.model.HabitIcon
 import dev.fyro.dailycommit.model.HabitIconCategory
+import dev.fyro.dailycommit.model.HabitIconSearch
+import dev.fyro.dailycommit.resources.Res
+import dev.fyro.dailycommit.resources.amount_with_unit
+import dev.fyro.dailycommit.resources.appearance_back
+import dev.fyro.dailycommit.resources.appearance_color
+import dev.fyro.dailycommit.resources.appearance_done
+import dev.fyro.dailycommit.resources.appearance_popular
+import dev.fyro.dailycommit.resources.appearance_search
+import dev.fyro.dailycommit.resources.appearance_search_close
+import dev.fyro.dailycommit.resources.appearance_search_empty
+import dev.fyro.dailycommit.resources.appearance_title
+import dev.fyro.dailycommit.resources.form_new_title
+import dev.fyro.dailycommit.text.UiText
+import dev.fyro.dailycommit.text.asString
+import dev.fyro.dailycommit.text.label
+import dev.fyro.dailycommit.text.plainText
+import dev.fyro.dailycommit.text.uiText
+import org.jetbrains.compose.resources.stringResource
 
 private const val ICON_COLUMNS = 6
 private const val ICON_COLUMNS_WIDE = 8
@@ -75,6 +93,8 @@ private val ICON_GRID_HEIGHT = ICON_CELL_HEIGHT * VISIBLE_ICON_ROWS + ICON_GRID_
 @Composable
 internal fun HabitAppearanceStep(
     draft: HabitDraft,
+    /** Null until the names of the icons are loaded, which takes a moment. */
+    iconSearch: HabitIconSearch?,
     onCancel: () -> Unit,
     onDone: (icon: HabitIcon, color: HabitColor, iconChosen: Boolean) -> Unit,
 ) {
@@ -89,9 +109,9 @@ internal fun HabitAppearanceStep(
     val darkTheme = DailyCommitTheme.isDark
     val searchQuery = if (isSearching) query.text.toString() else null
     val icons =
-        remember(searchQuery, category) {
+        remember(searchQuery, category, iconSearch) {
             when {
-                searchQuery != null -> HabitIcon.search(searchQuery)
+                searchQuery != null -> iconSearch?.search(searchQuery) ?: HabitIcon.entries
                 else -> category?.let(HabitIcon::byCategory) ?: HabitIcon.popular()
             }
         }
@@ -100,14 +120,18 @@ internal fun HabitAppearanceStep(
         gridState.scrollToItem(0)
     }
 
-    SheetStep(title = "Icon and color", closeLabel = "Back without changes", onClose = onCancel) {
+    SheetStep(
+        title = stringResource(Res.string.appearance_title),
+        closeLabel = stringResource(Res.string.appearance_back),
+        onClose = onCancel,
+    ) {
         AppearanceSummary(
             draft = draft.copy(icon = icon, color = color),
-            title = draft.name.trim().ifEmpty { "New habit" },
+            title = draft.name.trim().ifEmpty { stringResource(Res.string.form_new_title) },
         ) {
             if (draft.hasTarget && draft.isTargetValid) {
                 Text(
-                    text = "${draft.targetText.trim()} ${draft.unit.trim()}".trim(),
+                    text = targetText(draft).asString(),
                     style = DailyCommitTheme.typography.progress,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -137,7 +161,7 @@ internal fun HabitAppearanceStep(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "No icons found. Try another word, such as run, gym or water.",
+                    text = stringResource(Res.string.appearance_search_empty),
                     style = DailyCommitTheme.typography.body,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -157,12 +181,21 @@ internal fun HabitAppearanceStep(
             )
         }
 
-        FormSection(label = "Color") {
+        FormSection(label = stringResource(Res.string.appearance_color)) {
             ColorGrid(selected = color, onSelect = { color = it })
         }
 
-        SheetPrimaryButton(label = "Done", onClick = { onDone(icon, color, iconPicked) })
+        SheetPrimaryButton(
+            label = stringResource(Res.string.appearance_done),
+            onClick = { onDone(icon, color, iconPicked) },
+        )
     }
+}
+
+private fun targetText(draft: HabitDraft): UiText {
+    val target = draft.targetText.trim()
+    val unit = draft.unit.trim()
+    return if (unit.isEmpty()) plainText(target) else uiText(Res.string.amount_with_unit, target, unit)
 }
 
 @Composable
@@ -198,7 +231,7 @@ private fun CategoryTabs(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = category?.displayName ?: "Popular",
+                        text = stringResource(category?.label ?: Res.string.appearance_popular),
                         style = DailyCommitTheme.typography.action,
                         color =
                             if (isSelected) {
@@ -231,8 +264,8 @@ private fun IconSearchField(
     ) {
         FormTextField(
             state = query,
-            label = "Search icons",
-            placeholder = "Search icons",
+            label = stringResource(Res.string.appearance_search),
+            placeholder = stringResource(Res.string.appearance_search),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             modifier = Modifier.weight(1f).focusRequester(focusRequester),
         )
@@ -257,7 +290,8 @@ private fun SearchToggle(
     ) {
         Icon(
             imageVector = if (isOpen) DailyCommitIcons.Close else DailyCommitIcons.Search,
-            contentDescription = if (isOpen) "Close search" else "Search icons",
+            contentDescription =
+                stringResource(if (isOpen) Res.string.appearance_search_close else Res.string.appearance_search),
             modifier = Modifier.size(DailyCommitTokens.IconSize.action),
         )
     }
@@ -282,6 +316,7 @@ private fun IconGrid(
     ) {
         items(items = icons, key = { it.name }) { icon ->
             val isSelected = icon == selected
+            val label = stringResource(icon.label)
             Box(
                 modifier =
                     Modifier
@@ -290,7 +325,7 @@ private fun IconGrid(
                         .clip(FORM_CONTROL_SHAPE)
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                         .then(if (isSelected) Modifier.border(2.dp, accentColor, FORM_CONTROL_SHAPE) else Modifier)
-                        .semantics { contentDescription = icon.displayName }
+                        .semantics { contentDescription = label }
                         .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(icon) }),
                 contentAlignment = Alignment.Center,
             ) {
@@ -314,12 +349,13 @@ private fun ColorGrid(
 
     ChoiceGrid(items = HabitColor.entries, columns = COLOR_COLUMNS, gap = 0.dp) { color, modifier ->
         val isSelected = color == selected
+        val label = stringResource(color.label)
         Box(
             modifier =
                 modifier
                     .height(DailyCommitTokens.Layout.controlHeight)
                     .clip(FORM_CONTROL_SHAPE)
-                    .semantics { contentDescription = color.displayName }
+                    .semantics { contentDescription = label }
                     .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(color) }),
             contentAlignment = Alignment.Center,
         ) {

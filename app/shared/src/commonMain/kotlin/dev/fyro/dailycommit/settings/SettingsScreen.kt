@@ -32,28 +32,50 @@ import dev.fyro.dailycommit.components.AppSnackbarHost
 import dev.fyro.dailycommit.components.BackButton
 import dev.fyro.dailycommit.components.DailyCommitIcons
 import dev.fyro.dailycommit.form.SegmentedChoice
+import dev.fyro.dailycommit.resources.Res
+import dev.fyro.dailycommit.resources.archive_title
+import dev.fyro.dailycommit.resources.licenses_title
+import dev.fyro.dailycommit.resources.settings_about
+import dev.fyro.dailycommit.resources.settings_data
+import dev.fyro.dailycommit.resources.settings_export
+import dev.fyro.dailycommit.resources.settings_habits
+import dev.fyro.dailycommit.resources.settings_import
+import dev.fyro.dailycommit.resources.settings_theme
+import dev.fyro.dailycommit.resources.settings_theme_system
+import dev.fyro.dailycommit.resources.settings_theme_true_black
+import dev.fyro.dailycommit.resources.settings_theme_white
+import dev.fyro.dailycommit.resources.settings_title
+import dev.fyro.dailycommit.resources.settings_version
+import dev.fyro.dailycommit.resources.today_title
+import dev.fyro.dailycommit.text.UiText
+import dev.fyro.dailycommit.text.asString
+import dev.fyro.dailycommit.text.load
+import dev.fyro.dailycommit.text.plainText
+import dev.fyro.dailycommit.text.uiText
 import dev.fyro.dailycommit.updates.UpdateUiState
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import kotlin.uuid.Uuid
 
 private val SETTINGS_MAX_WIDTH = 640.dp
 
-private val ThemeChoice.label: String
+private val ThemeChoice.label: StringResource
     get() =
         when (this) {
-            ThemeChoice.SYSTEM -> "System"
-            ThemeChoice.TRUE_BLACK -> "True Black"
-            ThemeChoice.WHITE -> "White"
+            ThemeChoice.SYSTEM -> Res.string.settings_theme_system
+            ThemeChoice.TRUE_BLACK -> Res.string.settings_theme_true_black
+            ThemeChoice.WHITE -> Res.string.settings_theme_white
         }
 
-private val SettingsPage?.title: String
+private val SettingsPage?.title: UiText
     get() =
         when (this) {
-            null -> "Today"
-            SettingsPage.Main -> "Settings"
-            SettingsPage.Archive -> "Archived habits"
-            SettingsPage.Licenses -> "Licenses"
-            is SettingsPage.LicenseText -> license.title
+            null -> uiText(Res.string.today_title)
+            SettingsPage.Main -> uiText(Res.string.settings_title)
+            SettingsPage.Archive -> uiText(Res.string.archive_title)
+            SettingsPage.Licenses -> uiText(Res.string.licenses_title)
+            is SettingsPage.LicenseText -> plainText(license.title)
         }
 
 @Composable
@@ -82,7 +104,7 @@ fun SettingsScreen(
         if (!uriHandler.tryOpen(url)) {
             snackbarHostState.currentSnackbarData?.dismiss()
             scope.launch {
-                snackbarHostState.showSnackbar(browserFailureMessage(url), duration = SnackbarDuration.Long)
+                snackbarHostState.showSnackbar(browserFailureText(url).load(), duration = SnackbarDuration.Long)
             }
         }
     }
@@ -97,7 +119,7 @@ fun SettingsScreen(
             SettingsPageFrame(page = shown, onBack = onBack) {
                 when (shown) {
                     SettingsPage.Main -> {
-                        PageTitle(shown.title)
+                        PageTitle(shown.title.asString())
                         MainSettings(uiState, appVersion, onSelectTheme, onOpenPage, openLink, dataActions) {
                             if (updateActions != null) UpdatesSection(updateState, updateActions, openLink)
                         }
@@ -105,7 +127,7 @@ fun SettingsScreen(
 
                     SettingsPage.Archive -> {
                         ArchivedHabitsPage(
-                            title = shown.title,
+                            title = shown.title.asString(),
                             habits = uiState.archivedHabits,
                             onRestore = onRestoreHabit,
                             onDelete = onDeleteHabit,
@@ -113,12 +135,12 @@ fun SettingsScreen(
                     }
 
                     SettingsPage.Licenses -> {
-                        PageTitle(shown.title)
+                        PageTitle(shown.title.asString())
                         LicenseList(onOpenLicense = { onOpenPage(SettingsPage.LicenseText(it)) })
                     }
 
                     is SettingsPage.LicenseText -> {
-                        PageTitle(shown.title, description = shown.license.licenseName)
+                        PageTitle(shown.title.asString(), description = stringResource(shown.license.licenseName))
                         LicenseTextContent(shown.license)
                     }
                 }
@@ -160,7 +182,7 @@ private fun SettingsPageFrame(
                         .padding(horizontal = DailyCommitTokens.Layout.pageInset),
             ) {
                 BackButton(
-                    destination = page.parent.title,
+                    destination = page.parent.title.asString(),
                     onClick = onBack,
                     modifier = Modifier.padding(top = if (DailyCommitTheme.isWide) 20.dp else 12.dp, bottom = 8.dp),
                 )
@@ -217,7 +239,7 @@ private fun MainSettings(
     dataActions: DataActions?,
     updatesSection: @Composable () -> Unit,
 ) {
-    SettingsSection(title = "Theme") {
+    SettingsSection(title = stringResource(Res.string.settings_theme)) {
         SegmentedChoice(
             options = ThemeChoice.entries,
             selected = uiState.theme,
@@ -226,36 +248,48 @@ private fun MainSettings(
             modifier = Modifier.fillMaxWidth(),
         )
     }
-    SettingsSection(title = "Habits") {
+    SettingsSection(title = stringResource(Res.string.settings_habits)) {
         SettingsGroup {
             SettingsRow(
                 icon = DailyCommitIcons.Archive,
-                label = "Archived habits",
+                label = stringResource(Res.string.archive_title),
                 value = uiState.archivedHabits.size.toString(),
                 onClick = { onOpenPage(SettingsPage.Archive) },
             )
         }
     }
     if (dataActions != null) {
-        SettingsSection(title = "Data") {
+        SettingsSection(title = stringResource(Res.string.settings_data)) {
             SettingsGroup {
-                SettingsRow(icon = DailyCommitIcons.Upload, label = "Export data", onClick = dataActions.onExport)
+                SettingsRow(
+                    icon = DailyCommitIcons.Upload,
+                    label = stringResource(Res.string.settings_export),
+                    onClick = dataActions.onExport,
+                )
                 SettingsDivider()
-                SettingsRow(icon = DailyCommitIcons.Download, label = "Import data", onClick = dataActions.onImport)
+                SettingsRow(
+                    icon = DailyCommitIcons.Download,
+                    label = stringResource(Res.string.settings_import),
+                    onClick = dataActions.onImport,
+                )
             }
         }
     }
     updatesSection()
-    SettingsSection(title = "About") {
+    SettingsSection(title = stringResource(Res.string.settings_about)) {
         SettingsGroup {
             if (appVersion != null) {
-                SettingsRow(icon = DailyCommitIcons.Info, label = "Version", value = appVersion)
+                SettingsRow(
+                    icon = DailyCommitIcons.Info,
+                    label = stringResource(Res.string.settings_version),
+                    value = appVersion,
+                )
                 SettingsDivider()
             }
             for (link in AboutLink.entries) {
                 SettingsRow(
                     icon = link.icon,
-                    label = link.label,
+                    label = stringResource(link.label),
                     value = link.value,
                     action = RowAction.OPEN_BROWSER,
                     onClick = { onOpenLink(link.url) },
@@ -264,7 +298,7 @@ private fun MainSettings(
             }
             SettingsRow(
                 icon = DailyCommitIcons.FileText,
-                label = "Licenses",
+                label = stringResource(Res.string.licenses_title),
                 onClick = { onOpenPage(SettingsPage.Licenses) },
             )
         }

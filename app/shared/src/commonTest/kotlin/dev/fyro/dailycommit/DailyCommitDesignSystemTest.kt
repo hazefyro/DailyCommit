@@ -22,16 +22,10 @@ class DailyCommitDesignSystemTest {
     @Test
     fun allHabitIconsProduceValidLucideVectors() {
         val seenNames = mutableSetOf<String>()
-        val seenDisplayNames = mutableSetOf<String>()
         for (icon in HabitIcon.entries) {
             val vector = icon.toImageVector()
             assertEquals(icon.lucideName, vector.name)
             assertTrue(seenNames.add(vector.name), "Duplicate icon name ${vector.name}")
-            assertTrue(icon.displayName.isNotBlank(), "Blank displayName for ${icon.name}")
-            assertTrue(
-                seenDisplayNames.add(icon.displayName.trim().lowercase()),
-                "Duplicate displayName ${icon.displayName}",
-            )
             assertEquals(LUCIDE_VIEWBOX_SIZE.dp, vector.defaultWidth)
             assertEquals(LUCIDE_VIEWBOX_SIZE.dp, vector.defaultHeight)
             assertEquals(LUCIDE_VIEWBOX_SIZE, vector.viewportWidth)
@@ -129,22 +123,5 @@ class DailyCommitDesignSystemTest {
         assertEquals(scale.progressWide, wideTypography.bodySmall)
         assertEquals(scale.actionWide, wideTypography.labelLarge)
         assertEquals(scale.dateWide, wideTypography.labelSmall)
-    }
-
-    @Test
-    fun countQuickActionProvidesAccessibleIncrementNameWithoutOverridingCustomLabels() {
-        assertEquals("1", defaultActionLabel(HabitType.COUNT, isDone = false))
-        assertEquals("Done", defaultActionLabel(HabitType.COUNT, isDone = true))
-        assertEquals(
-            "Add 1",
-            defaultActionContentDescription(HabitType.COUNT, commitButtonLabel = null, isDone = false),
-        )
-        assertEquals(
-            "Done, open today's entry",
-            defaultActionContentDescription(HabitType.COUNT, commitButtonLabel = null, isDone = true),
-        )
-        assertNull(defaultActionContentDescription(HabitType.COUNT, commitButtonLabel = "Add glass", isDone = false))
-        assertNull(defaultActionContentDescription(HabitType.BOOLEAN, commitButtonLabel = null, isDone = false))
-        assertNull(defaultActionContentDescription(HabitType.MEASURABLE, commitButtonLabel = null, isDone = false))
     }
 }

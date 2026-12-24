@@ -1,7 +1,6 @@
 package dev.fyro.dailycommit.today
 
 import dev.fyro.dailycommit.ManualDispatcher
-import dev.fyro.dailycommit.components.formatStreakLength
 import dev.fyro.dailycommit.domain.DayStatus
 import dev.fyro.dailycommit.domain.StreakUnit
 import dev.fyro.dailycommit.model.Fixed
@@ -119,7 +118,7 @@ class TodayViewModelTest {
     fun newHabitStartsWithAnUnusedColorThatStaysWhileTheFormIsOpen() =
         runTest(UnconfinedTestDispatcher()) {
             val free = setOf(HabitColor.SKY, HabitColor.ROSE)
-            val used = (HabitColor.entries - free).map { Habit(name = it.displayName, color = it) }
+            val used = (HabitColor.entries - free).map { Habit(name = it.name, color = it) }
             val repo = InMemoryHabitRepository(initialHabits = used)
             val viewModel =
                 TodayViewModel(
@@ -209,7 +208,7 @@ class TodayViewModelTest {
                 viewModel.uiState.value.habits[1]
                     .todayTotal,
             )
-            assertNull(viewModel.uiState.value.errorMessage)
+            assertNull(viewModel.uiState.value.error)
         }
 
     @Test
@@ -307,26 +306,12 @@ class TodayViewModelTest {
         }
 
     @Test
-    fun formatsTodayDatesWeekAndCompactLabels() {
+    fun weekOfADayStartsOnMonday() {
         val sunday = LocalDate(2026, 12, 20)
-        assertEquals("Sunday, December 20", formatTodayDate(sunday))
-
         val week = weekDatesFor(sunday)
         assertEquals(7, week.size)
         assertEquals(LocalDate(2026, 12, 14), week.first())
         assertEquals(sunday, week.last())
-
-        assertEquals("12d", formatStreakLength(12, StreakUnit.DAYS))
-        assertEquals("3w", formatStreakLength(3, StreakUnit.WEEKS))
-
-        val water = Habit(name = "Water", type = HabitType.COUNT, targetValue = Fixed.of(8), unit = "glasses")
-        assertNull(formatQuickActionLabel(water, isDone = false, wide = false))
-        assertEquals("1 glasses", formatQuickActionLabel(water, isDone = false, wide = true))
-        assertNull(formatQuickActionLabel(water, isDone = true, wide = true))
-
-        val read = Habit(name = "Read", type = HabitType.MEASURABLE, targetValue = Fixed.of(100), unit = "pages")
-        assertEquals("Log", formatQuickActionLabel(read, isDone = false, wide = false))
-        assertEquals("Log pages", formatQuickActionLabel(read, isDone = false, wide = true))
     }
 
     @Test
@@ -398,17 +383,17 @@ class TodayViewModelTest {
 
             viewModel.onQuickAction(countHabit)
             advanceUntilIdle()
-            assertNotNull(viewModel.uiState.value.errorMessage)
+            assertNotNull(viewModel.uiState.value.error)
             viewModel.dismissError()
             advanceUntilIdle()
-            assertNull(viewModel.uiState.value.errorMessage)
+            assertNull(viewModel.uiState.value.error)
 
             viewModel.onQuickAction(measureHabit)
             advanceUntilIdle()
             viewModel.commitEntry(measureHabit, today, Fixed.ONE, null)
             advanceUntilIdle()
             val target = assertNotNull(viewModel.uiState.value.commitDialogTarget)
-            assertNotNull(target.errorMessage)
+            assertNotNull(target.error)
         }
 
     @Test

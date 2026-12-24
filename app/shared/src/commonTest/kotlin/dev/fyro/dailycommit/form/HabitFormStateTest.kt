@@ -5,6 +5,8 @@ import androidx.compose.runtime.saveable.SaverScope
 import androidx.compose.ui.text.TextRange
 import dev.fyro.dailycommit.model.HabitColor
 import dev.fyro.dailycommit.model.HabitIcon
+import dev.fyro.dailycommit.model.HabitIconCategory
+import dev.fyro.dailycommit.model.HabitIconSearch
 import dev.fyro.dailycommit.model.HabitType
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,6 +15,12 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class HabitFormStateTest {
+    private val search =
+        HabitIconSearch(
+            names = HabitIcon.entries.associateWith { it.lucideName },
+            categoryNames = HabitIconCategory.entries.associateWith { it.name },
+        )
+
     @Test
     fun typedTextAndOtherChoicesShareOneDraft() {
         val state = HabitFormState(HabitDraft())
@@ -41,7 +49,7 @@ class HabitFormStateTest {
 
     @Test
     fun typingNameSuggestsIconUntilUserChoosesOne() {
-        val state = HabitFormState(HabitDraft())
+        val state = HabitFormState(HabitDraft()).apply { iconSearch = search }
         assertEquals(HabitIcon.TERMINAL, state.draft.icon)
 
         state.name.setTextAndPlaceCursorAtEnd("Morning run")
@@ -63,8 +71,19 @@ class HabitFormStateTest {
     }
 
     @Test
-    fun choosingIconBeforeTypingPreventsAutoSuggestionOverride() {
+    fun nameTypedBeforeTheIconNamesLoadGetsItsIconAfterwards() {
         val state = HabitFormState(HabitDraft())
+        state.name.setTextAndPlaceCursorAtEnd("Drink water")
+        assertEquals(HabitIcon.TERMINAL, state.draft.icon)
+
+        state.iconSearch = search
+
+        assertEquals(HabitIcon.DROPLET, state.draft.icon)
+    }
+
+    @Test
+    fun choosingIconBeforeTypingPreventsAutoSuggestionOverride() {
+        val state = HabitFormState(HabitDraft()).apply { iconSearch = search }
 
         state.chooseAppearance(icon = HabitIcon.MOON, color = HabitColor.COBALT, iconChosen = true)
         assertTrue(state.hasChosenIcon)
@@ -80,7 +99,7 @@ class HabitFormStateTest {
             HabitFormState(
                 initialDraft = HabitDraft(name = "Stretch", icon = HabitIcon.ACTIVITY),
                 hasChosenIcon = true,
-            )
+            ).apply { iconSearch = search }
 
         state.name.setTextAndPlaceCursorAtEnd("Drink water")
         assertEquals(HabitIcon.ACTIVITY, state.draft.icon)
@@ -97,6 +116,7 @@ class HabitFormStateTest {
 
         assertEquals(state.draft, restored.draft)
         assertFalse(restored.hasChosenIcon)
+        restored.iconSearch = search
         restored.name.setTextAndPlaceCursorAtEnd("Morning run")
         assertEquals(HabitIcon.FOOTPRINTS, restored.draft.icon)
 
@@ -106,6 +126,7 @@ class HabitFormStateTest {
         val restoredChosen = assertNotNull(HabitFormState.Saver.restore(assertNotNull(savedChosen)))
 
         assertTrue(restoredChosen.hasChosenIcon)
+        restoredChosen.iconSearch = search
         restoredChosen.name.setTextAndPlaceCursorAtEnd("Morning run")
         assertEquals(HabitIcon.MOON, restoredChosen.draft.icon)
     }

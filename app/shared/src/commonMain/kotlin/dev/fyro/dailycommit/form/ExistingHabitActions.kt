@@ -30,6 +30,10 @@ import dev.fyro.dailycommit.DailyCommitTokens
 import dev.fyro.dailycommit.components.DailyCommitIcons
 import dev.fyro.dailycommit.components.DeleteHabitDialog
 import dev.fyro.dailycommit.components.destructiveColor
+import dev.fyro.dailycommit.resources.Res
+import dev.fyro.dailycommit.resources.form_archive
+import dev.fyro.dailycommit.resources.form_delete
+import org.jetbrains.compose.resources.stringResource
 
 /** Actions that the form offers only for a habit that already exists. */
 class ExistingHabitActions(
@@ -52,7 +56,7 @@ internal fun ExistingHabitSection(actions: ExistingHabitActions) {
     ) {
         ActionRow(
             icon = DailyCommitIcons.Archive,
-            label = "Archive habit",
+            label = stringResource(Res.string.form_archive),
             color = MaterialTheme.colorScheme.onSurface,
             onClick = actions.onArchive,
         )
@@ -63,7 +67,7 @@ internal fun ExistingHabitSection(actions: ExistingHabitActions) {
         )
         ActionRow(
             icon = DailyCommitIcons.Trash,
-            label = "Delete habit",
+            label = stringResource(Res.string.form_delete),
             color = destructiveColor(),
             onClick = { isConfirmingDelete = true },
         )
