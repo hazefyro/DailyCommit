@@ -26,18 +26,23 @@ class ReminderProgressTest {
             val habit = Habit(name = "Read")
             val entry = HabitCompletion(habitId = habit.id, date = today)
             var historyReads = 0
+            var oneTimeReads = 0
             val stored = InMemoryHabitRepository(listOf(habit), listOf(entry))
             val repository =
                 object : HabitRepository by stored {
                     override fun observeDailyTotals(): Flow<Map<Uuid, DailyTotals>> =
                         stored.observeDailyTotals().onStart { historyReads++ }
+
+                    override suspend fun getDailyTotals(): Map<Uuid, DailyTotals> =
+                        stored.getDailyTotals().also { oneTimeReads++ }
                 }
             val seen = mutableListOf<ReminderProgress>()
             backgroundScope.launch { repository.observeReminderProgress().collect { seen += it } }
 
             repository.recordCompletion(habit.id, today)
             assertEquals(listOf(ReminderProgress(listOf(habit), emptyMap())), seen)
-            assertEquals(0, historyReads)
+            assertEquals(seen.last(), repository.getReminderProgress())
+            assertEquals(0, historyReads + oneTimeReads)
 
             val reminded = habit.edit(reminderTime = LocalTime(20, 0))
             repository.saveHabit(reminded)
@@ -47,6 +52,8 @@ class ReminderProgressTest {
                 seen.last(),
             )
             assertEquals(1, historyReads)
+            assertEquals(seen.last(), repository.getReminderProgress())
+            assertEquals(1, oneTimeReads)
 
             repository.archiveHabit(habit.id)
             assertEquals(emptyMap(), seen.last().totalsByHabit)

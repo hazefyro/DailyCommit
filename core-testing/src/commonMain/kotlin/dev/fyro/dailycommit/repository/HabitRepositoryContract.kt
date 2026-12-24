@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
@@ -377,6 +378,35 @@ abstract class HabitRepositoryContract {
             repository.recordCompletion(meditate.id, today, at = t1)
 
             assertEquals(listOf(first, second), repository.getCompletions(water.id, today))
+        }
+
+    @Test
+    fun ordersTheEntriesOfOneDayByCreationAfterAnImport() =
+        runTest {
+            val repository = repositoryWith(water)
+            val later = repository.recordCompletion(water.id, today, at = t2)
+            val earlier = HabitCompletion(habitId = water.id, date = today, createdAt = t1)
+
+            repository.importData(HabitData(listOf(water), listOf(earlier)))
+
+            assertEquals(listOf(earlier, later), repository.getCompletions(water.id, today))
+        }
+
+    @Test
+    fun readsTheLatestChangeWhileObserved() =
+        runTest {
+            val repository = repositoryWith(meditate, water)
+            backgroundScope.launch { repository.observeHabits().collect {} }
+            backgroundScope.launch { repository.observeDailyTotals().collect {} }
+            repository.observeDailyTotals().first()
+
+            repeat(20) {
+                val isDone = repository.toggleBooleanCompletion(meditate.id, today, at = t2)
+                val expected = if (isDone) mapOf(meditate.id to mapOf(today to Fixed.ONE)) else emptyMap()
+                assertEquals(expected, repository.getDailyTotals())
+            }
+            repository.deleteHabit(water.id, at = t2)
+            assertEquals(listOf(meditate), repository.getHabits())
         }
 
     @Test

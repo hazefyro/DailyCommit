@@ -7,9 +7,11 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.job
 import kotlinx.coroutines.plus
@@ -21,7 +23,7 @@ import kotlinx.coroutines.withContext
  * Runs this flow once in [scope] for all observers at the same time, and stops it when the last one leaves.
  *
  * Unlike `shareIn` with `WhileSubscribed`, an observer that comes after that never gets an old value: its
- * collection starts the flow again.
+ * collection starts the flow again. A failure reaches every observer, and the next one also starts again.
  */
 internal fun <T> Flow<T>.sharedWhileObserved(scope: CoroutineScope): Flow<T> {
     val source = conflate()
@@ -36,13 +38,15 @@ internal fun <T> Flow<T>.sharedWhileObserved(scope: CoroutineScope): Flow<T> {
                 run
             }
         try {
-            emitAll(run.values)
+            emitAll(run.values.map { it.getOrThrow() })
         } finally {
             withContext(NonCancellable) {
                 val isLast =
                     mutex.withLock {
                         run.observers--
-                        (run.observers == 0).also { if (it) active = null }
+                        val isLast = run.observers == 0
+                        if (active === run && (isLast || run.hasFailed)) active = null
+                        isLast
                     }
                 if (isLast) run.job.cancelAndJoin()
             }
@@ -55,6 +59,15 @@ private class SharedRun<T>(
     scope: CoroutineScope,
 ) {
     val job = Job(scope.coroutineContext.job)
-    val values: SharedFlow<T> = source.shareIn(scope + job, SharingStarted.Eagerly, replay = 1)
+
+    /** Failures are values here, because `shareIn` would not pass them on and leave the observers waiting. */
+    val values: SharedFlow<Result<T>> =
+        source
+            .map { Result.success(it) }
+            .catch { emit(Result.failure(it)) }
+            .shareIn(scope + job, SharingStarted.Eagerly, replay = 1)
     var observers = 0
+
+    val hasFailed: Boolean
+        get() = values.replayCache.lastOrNull()?.isFailure == true
 }

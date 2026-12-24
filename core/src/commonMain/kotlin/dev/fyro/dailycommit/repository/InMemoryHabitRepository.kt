@@ -60,13 +60,18 @@ class InMemoryHabitRepository(
             .map { completions -> completions.dailyTotalsByHabit() }
             .distinctUntilChanged()
 
+    override suspend fun getHabits(): List<Habit> = state.value.habits.filterNot(Habit::isDeleted)
+
+    override suspend fun getDailyTotals(): Map<Uuid, DailyTotals> = state.value.completions.dailyTotalsByHabit()
+
     override suspend fun getCompletions(
         habitId: Uuid,
         date: LocalDate,
     ): List<HabitCompletion> =
-        state.value.completions.filter { completion ->
-            completion.habitId == habitId && completion.date == date && completion.deletedAt == null
-        }
+        state.value.completions
+            .filter { completion ->
+                completion.habitId == habitId && completion.date == date && completion.deletedAt == null
+            }.sortedWith(compareBy(HabitCompletion::createdAt, HabitCompletion::id))
 
     override suspend fun getHabit(id: Uuid): Habit? =
         state.value.habits.firstOrNull { habit -> habit.id == id && !habit.isDeleted }

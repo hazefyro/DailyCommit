@@ -739,10 +739,12 @@ private val HABIT_ICON_PATHS: Map<HabitIcon, List<String>> =
     )
 
 /** Parsing the paths takes time, so each icon waits until it is first shown. */
-internal val habitIconVectors: Map<HabitIcon, Lazy<ImageVector>> =
+internal fun lazyHabitIconVectors(): Map<HabitIcon, Lazy<ImageVector>> =
     HabitIcon.entries.associateWith { icon ->
         lazy { lucideIcon(icon.lucideName, *HABIT_ICON_PATHS.getValue(icon).toTypedArray()) }
     }
+
+private val habitIconVectors = lazyHabitIconVectors()
 
 /**
  * Resolves a [HabitIcon] token to its Lucide [ImageVector].

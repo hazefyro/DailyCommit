@@ -58,7 +58,7 @@ A Baseline Profile tells Android which code to compile when the app is installed
 - `just baseline-profile` records it again. Do that after larger changes to the start or to the Today screen, and before a release.
 - `just benchmark` measures a cold start and scrolling, with and without the profile. Compare the results from before and after a change on the same device.
 
-Both need a connected device or emulator and take several minutes. They install a separate app, `dev.fyro.dailycommit.benchmark`, and remove it afterwards, so your own data is safe. On an emulator, add `emulator`, as in `just benchmark emulator`. Its numbers are only good for comparisons, because it does not run like a phone. If the run fails with `UiAutomationService already registered`, another tool is controlling the device.
+Both need a connected device or emulator and take several minutes. Measuring works from Android 9, and recording the profile from Android 13 (or from Android 9 on a rooted device). They install a separate app, `dev.fyro.dailycommit.benchmark`, and remove it afterwards, so your own data is safe. On an emulator, add `emulator`, as in `just benchmark emulator`. Its numbers are only good for comparisons, because it does not run like a phone. If the run fails with `UiAutomationService already registered`, another tool is controlling the device.
 
 ## Releasing
 

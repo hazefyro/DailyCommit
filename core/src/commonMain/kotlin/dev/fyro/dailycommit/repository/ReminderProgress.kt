@@ -19,6 +19,13 @@ data class ReminderProgress(
     val totalsByHabit: Map<Uuid, DailyTotals>,
 )
 
+/** Reads the current state, while the first value of [observeReminderProgress] can be from before the latest change. */
+suspend fun HabitRepository.getReminderProgress(): ReminderProgress {
+    val habits = getHabits()
+    val needsHistory = habits.any { it.hasActiveReminder }
+    return ReminderProgress(habits, if (needsHistory) getDailyTotals() else emptyMap())
+}
+
 /** Reads no history while no habit has a reminder, because then nothing depends on it. */
 @OptIn(ExperimentalCoroutinesApi::class)
 fun HabitRepository.observeReminderProgress(): Flow<ReminderProgress> =

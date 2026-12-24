@@ -2,19 +2,21 @@ package dev.fyro.dailycommit.components
 
 import dev.fyro.dailycommit.model.HabitIcon
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class HabitIconsTest {
     @Test
     fun showingAnIconDoesNotParseTheOthers() {
-        for (icon in HabitIcon.entries) {
-            val others = habitIconVectors - icon
-            val parsedBefore = others.count { it.value.isInitialized() }
+        val vectors = lazyHabitIconVectors()
+        assertTrue(vectors.values.none { it.isInitialized() })
 
-            icon.toImageVector()
+        assertTrue(
+            vectors
+                .getValue(HabitIcon.TERMINAL)
+                .value.root.size > 0,
+        )
 
-            assertTrue(habitIconVectors.getValue(icon).isInitialized())
-            assertTrue(others.count { it.value.isInitialized() } == parsedBefore, "$icon parsed other icons")
-        }
+        assertEquals(setOf(HabitIcon.TERMINAL), vectors.filterValues { it.isInitialized() }.keys)
     }
 }

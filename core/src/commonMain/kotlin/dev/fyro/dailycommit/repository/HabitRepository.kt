@@ -29,7 +29,13 @@ interface HabitRepository {
      */
     fun observeDailyTotals(): Flow<Map<Uuid, DailyTotals>>
 
-    /** Returns the non-deleted completions of [habitId] on [date], in the order in which they were added. */
+    /** Returns what [observeHabits] emits, always with the latest change. */
+    suspend fun getHabits(): List<Habit>
+
+    /** Returns what [observeDailyTotals] emits, always with the latest change. */
+    suspend fun getDailyTotals(): Map<Uuid, DailyTotals>
+
+    /** Returns the non-deleted completions of [habitId] on [date], the earliest created first. */
     suspend fun getCompletions(
         habitId: Uuid,
         date: LocalDate,

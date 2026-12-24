@@ -6,9 +6,9 @@ import dev.fyro.dailycommit.domain.needsReminder
 import dev.fyro.dailycommit.domain.nextReminders
 import dev.fyro.dailycommit.repository.HabitRepository
 import dev.fyro.dailycommit.repository.ReminderProgress
+import dev.fyro.dailycommit.repository.getReminderProgress
 import dev.fyro.dailycommit.repository.observeReminderProgress
 import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.TimeZoneContext
@@ -38,7 +38,7 @@ class HabitReminders(
     suspend fun followChanges() = repository.observeReminderProgress().conflate().collect(::update)
 
     /** Shows the reminders that are due and sets the alarm for the next one. */
-    suspend fun update() = update(repository.observeReminderProgress().first())
+    suspend fun update() = update(repository.getReminderProgress())
 
     private suspend fun update(progress: ReminderProgress) =
         mutex.withLock {

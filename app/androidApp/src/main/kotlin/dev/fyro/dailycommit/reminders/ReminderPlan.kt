@@ -1,7 +1,7 @@
 package dev.fyro.dailycommit.reminders
 
+import android.annotation.SuppressLint
 import android.content.Context
-import androidx.core.content.edit
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -21,14 +21,17 @@ internal class ReminderPlan(
             }
         }
 
+    /** False after a failed write, when [read] already returns the new plan although the file does not have it. */
+    private var isSaved = true
+
     /** Waits for the file, because the process of an alarm can end right after it. */
+    @SuppressLint("ApplySharedPref", "UseKtx") // The extension for this hides whether the file was written.
     fun write(reminders: Map<Uuid, Instant>) {
-        if (reminders == read()) return
-        preferences.edit(commit = true) {
-            clear()
-            for ([habitId, time] in reminders) {
-                putLong(habitId.toString(), time.toEpochMilliseconds())
-            }
+        if (isSaved && reminders == read()) return
+        val editor = preferences.edit().clear()
+        for ([habitId, time] in reminders) {
+            editor.putLong(habitId.toString(), time.toEpochMilliseconds())
         }
+        isSaved = editor.commit()
     }
 }

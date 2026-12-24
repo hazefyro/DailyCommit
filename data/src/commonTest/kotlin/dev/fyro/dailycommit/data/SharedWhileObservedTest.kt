@@ -48,6 +48,30 @@ class SharedWhileObservedTest {
         }
 
     @Test
+    fun failureReachesEveryObserverAndTheNextOneStartsAgain() =
+        runTest {
+            var fails = true
+            val shared =
+                flow {
+                    emit(1)
+                    source.first { it == 1 }
+                    if (fails) error("Broken")
+                    emit(2)
+                }.sharedWhileObserved(backgroundScope)
+            val seen = List(2) { mutableListOf<Int>() }
+            val failures = seen.map { values -> async { runCatching { shared.collect { values += it } } } }
+            runCurrent()
+
+            source.value = 1
+
+            assertEquals(List(2) { "Broken" }, failures.awaitAll().map { it.exceptionOrNull()?.message })
+            assertEquals(List(2) { listOf(1) }, seen)
+
+            fails = false
+            assertEquals(2, shared.first { it == 2 })
+        }
+
+    @Test
     fun observerThatComesLaterNeverGetsAnOldValue() =
         runTest {
             val shared = source.sharedWhileObserved(CoroutineScope(Dispatchers.Default))

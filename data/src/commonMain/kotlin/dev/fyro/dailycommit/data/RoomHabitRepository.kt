@@ -57,6 +57,10 @@ internal class RoomHabitRepository(
 
     override fun observeDailyTotals(): Flow<Map<Uuid, DailyTotals>> = dailyTotals
 
+    override suspend fun getHabits(): List<Habit> = dao.findHabits().map(HabitEntity::toHabit)
+
+    override suspend fun getDailyTotals(): Map<Uuid, DailyTotals> = dao.findDailyTotals().toDailyTotals()
+
     override suspend fun getCompletions(
         habitId: Uuid,
         date: LocalDate,
