@@ -101,8 +101,8 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Run Android host tests and build debug APK
-        run: ./gradlew :core:testAndroidHostTest :app:shared:testAndroidHostTest :app:androidApp:assembleDebug --stacktrace
+      - name: Run Android host tests and build debug and release APKs
+        run: ./gradlew :core:testAndroidHostTest :app:shared:testAndroidHostTest :app:androidApp:assembleDebug :app:androidApp:assembleRelease --stacktrace
 
   web:
     name: Web (Wasm) Build & Tests
