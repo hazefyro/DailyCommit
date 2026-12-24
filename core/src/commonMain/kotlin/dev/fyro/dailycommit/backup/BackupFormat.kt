@@ -10,7 +10,7 @@ import kotlin.time.Instant
  * Raise it with every change to the file that an older app cannot read, such as a new field, icon
  * or color. The current app must still read all older versions.
  */
-private const val FORMAT_VERSION = 1
+private const val FORMAT_VERSION = 2
 
 // Calculations with weeks and streaks fail at the far ends of LocalDate.
 private val SUPPORTED_YEARS = 1..9999

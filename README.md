@@ -30,6 +30,7 @@ version over it. Your data stays on the phone.
 - **Daily summary:** how many of today's habits are done.
 - **Your own style:** pick an icon and a color for each habit. The palette is checked
   against WCAG contrast rules in light and dark mode.
+- **Reminders (Android):** get a reminder at a time you choose, unless the goal is already met.
 - **Archive:** hide habits you no longer track without losing their history.
 
 ## Platforms

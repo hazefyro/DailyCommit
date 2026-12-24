@@ -76,7 +76,7 @@ class BackupViewModelTest {
                 mapOf(
                     null to BackupMessage.READ_FAILED,
                     text.dropLast(5) to BackupMessage.DAMAGED,
-                    text.replace("\"formatVersion\":1", "\"formatVersion\":99") to BackupMessage.NEWER_FORMAT,
+                    text.replace("\"formatVersion\":2", "\"formatVersion\":99") to BackupMessage.NEWER_FORMAT,
                 )
 
             for ((content, message) in expected) {

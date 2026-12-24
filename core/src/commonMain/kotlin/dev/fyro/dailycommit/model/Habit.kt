@@ -1,5 +1,6 @@
 package dev.fyro.dailycommit.model
 
+import kotlinx.datetime.LocalTime
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -20,6 +21,8 @@ data class Habit(
     val description: String? = null,
     val icon: HabitIcon = HabitIcon.TERMINAL,
     val color: HabitColor = HabitColor.EMERALD,
+    /** When to remind about the habit, in the time zone of the device. Null for no reminder. */
+    val reminderTime: LocalTime? = null,
     val sortOrder: Int = 0,
     @Required
     val createdAt: Instant = Clock.System.now(),
@@ -70,6 +73,7 @@ data class Habit(
         frequency: HabitFrequency = this.frequency,
         icon: HabitIcon = this.icon,
         color: HabitColor = this.color,
+        reminderTime: LocalTime? = this.reminderTime,
         sortOrder: Int = this.sortOrder,
         at: Instant = Clock.System.now(),
     ): Habit {
@@ -84,6 +88,7 @@ data class Habit(
             frequency = frequency,
             icon = icon,
             color = color,
+            reminderTime = reminderTime,
             sortOrder = sortOrder,
             updatedAt = at.asUpdateAfter(updatedAt),
         )

@@ -8,6 +8,7 @@ import dev.fyro.dailycommit.model.HabitFrequency
 import dev.fyro.dailycommit.model.HabitIcon
 import dev.fyro.dailycommit.model.HabitType
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -45,7 +46,7 @@ class BackupFormatTest {
         )
     private val data = HabitData(listOf(habit), listOf(entry))
 
-    /** A file from version 1. If this text has to change, raise the format version and keep reading this one. */
+    /** A file from version 1, which had no reminders. */
     private val versionOne =
         """{"formatVersion":1,"exportedAt":"2026-12-24T10:00:00Z",""" +
             """"habits":[{"id":"0193d0e4-7c2a-7b3c-8f12-3a4b5c6d7e8f","name":"Run","type":"MEASURABLE",""" +
@@ -57,10 +58,24 @@ class BackupFormatTest {
             """"note":"Zażółć \"gęślą\" 🏃","createdAt":"2026-12-20T08:00:00.123456789Z",""" +
             """"updatedAt":"2026-12-21T09:30:00Z","deletedAt":"2026-12-21T09:30:00Z"}]}"""
 
+    private val dataWithReminder = data.copy(habits = listOf(habit.copy(reminderTime = LocalTime(7, 30))))
+
+    /** A file from version 2. If this text has to change, raise the format version and keep reading this one. */
+    private val versionTwo =
+        versionOne
+            .replace(""""formatVersion":1""", """"formatVersion":2""")
+            .replace(""""color":"TANGERINE",""", """"color":"TANGERINE","reminderTime":"07:30",""")
+
     @Test
-    fun writesAndReadsVersionOne() {
-        assertEquals(versionOne, data.toBackupText(exportedAt))
+    fun readsVersionOne() {
         assertEquals(BackupContent.Valid(data), readBackup(versionOne))
+    }
+
+    @Test
+    fun writesAndReadsVersionTwo() {
+        assertEquals(versionTwo, dataWithReminder.toBackupText(exportedAt))
+        assertEquals(BackupContent.Valid(dataWithReminder), readBackup(versionTwo))
+        assertEquals(BackupContent.Valid(data), readBackup(data.toBackupText(exportedAt)))
     }
 
     @Test
@@ -70,10 +85,10 @@ class BackupFormatTest {
 
     @Test
     fun recognizesANewerFormatWithUnknownContent() {
-        assertEquals(BackupContent.NewerFormat, readBackup("""{"formatVersion":2,"habits":"moved"}"""))
+        assertEquals(BackupContent.NewerFormat, readBackup("""{"formatVersion":3,"habits":"moved"}"""))
         assertEquals(
             BackupContent.NewerFormat,
-            readBackup(versionOne.replace(""""formatVersion":1""", """"formatVersion":2""")),
+            readBackup(versionTwo.replace(""""formatVersion":2""", """"formatVersion":3""")),
         )
     }
 
@@ -91,6 +106,7 @@ class BackupFormatTest {
                 "habit without update time" to versionOne.replaceFirst(""""updatedAt":"2026-12-21T09:30:00Z",""", ""),
                 "blank name" to versionOne.replace("\"Run\"", "\" \""),
                 "unknown icon" to versionOne.replace("FOOTPRINTS", "ROCKET"),
+                "invalid reminder" to versionTwo.replace("07:30", "24:30"),
                 "invalid date" to versionOne.replace("\"2026-12-20\"", "\"2026-02-30\""),
                 "zero entry" to versionOne.replace("\"valueRaw\":350", "\"valueRaw\":0"),
                 "repeated habit" to HabitData(listOf(habit, habit)).toBackupText(exportedAt),

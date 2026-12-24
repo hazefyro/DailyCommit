@@ -65,6 +65,7 @@ import dev.fyro.dailycommit.domain.DailySummary
 import dev.fyro.dailycommit.form.HabitFormSheet
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitColor
+import dev.fyro.dailycommit.reminders.ReminderAccess
 import kotlinx.datetime.LocalDate
 import kotlin.uuid.Uuid
 import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
@@ -89,6 +90,7 @@ fun TodayScreen(
     archivedHabitId: Uuid? = null,
     onUndoArchive: () -> Unit = {},
     onDismissArchived: () -> Unit = {},
+    reminderAccess: ReminderAccess? = null,
 ) {
     val isWide = DailyCommitTheme.isWide
     val horizontalInset = if (isWide) 24.dp else DailyCommitTokens.Layout.pageInset
@@ -192,6 +194,7 @@ fun TodayScreen(
             submitLabel = "Create habit",
             onDismiss = onDismissCreateDialog,
             onSubmit = { draft -> onCreateHabit(draft.toHabit()) },
+            reminderAccess = reminderAccess,
         )
     }
 }

@@ -1,5 +1,6 @@
 package dev.fyro.dailycommit.data
 
+import androidx.room3.AutoMigration
 import androidx.room3.ConstructedBy
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
@@ -11,7 +12,14 @@ import kotlinx.coroutines.IO
 
 internal const val DATABASE_NAME = "dailycommit.db"
 
-@Database(entities = [HabitEntity::class, CompletionEntity::class], version = 1)
+@Database(
+    entities = [HabitEntity::class, CompletionEntity::class],
+    version = 2,
+    autoMigrations = [
+        // Adds habits.reminderTime.
+        AutoMigration(from = 1, to = 2),
+    ],
+)
 @ConstructedBy(DailyCommitDatabaseConstructor::class)
 internal abstract class DailyCommitDatabase : RoomDatabase() {
     abstract fun habitDao(): HabitDao
