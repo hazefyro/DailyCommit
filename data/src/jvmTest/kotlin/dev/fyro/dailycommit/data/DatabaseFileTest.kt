@@ -11,11 +11,13 @@ import dev.fyro.dailycommit.model.HabitType
 import dev.fyro.dailycommit.model.activeHabits
 import dev.fyro.dailycommit.repository.HabitRepository
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import java.nio.file.Files
@@ -104,6 +106,22 @@ class DatabaseFileTest {
             assertEquals(listOf(third.id, first.id, second.id), active.map(Habit::id))
             assertEquals(listOf(0, 1, 2), active.map(Habit::sortOrder))
         }
+    }
+
+    @Test
+    fun savesAChangeWhoseScreenWasClosed() {
+        val habits = List(20) { Habit(name = "Habit $it", sortOrder = it, createdAt = t1) }
+        val first = HabitDatabase(directory)
+        runBlocking {
+            for (habit in habits) {
+                val screen = launch(start = CoroutineStart.UNDISPATCHED) { first.repository.saveHabit(habit) }
+                screen.cancel()
+            }
+            first.finishWrites()
+        }
+
+        val second = HabitDatabase(directory)
+        assertEquals(habits, runBlocking { second.repository.getHabits() })
     }
 
     @Test
