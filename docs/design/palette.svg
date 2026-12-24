@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 766" font-family="Geist, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 1102" font-family="Geist, sans-serif">
   <title>DailyCommit habit colors in True Black and White</title>
   <desc>Each row pairs a HabitColor key with its design name and hexadecimal values.</desc>
   <g transform="translate(0 0)" fill="#FAFAFB">
-    <rect width="460" height="766" fill="#000000"/>
+    <rect width="460" height="1102" fill="#000000"/>
     <text x="24" y="40" font-weight="700" font-size="24">True Black</text>
     <path d="M24 60H436" stroke="#28282C"/>
     <g transform="translate(24 76)" font-size="16">
@@ -13,113 +13,169 @@
       <text x="412" y="22" text-anchor="end" font-family="monospace">#FF9EA7</text>
     </g>
     <g transform="translate(24 118)" font-size="16">
+      <rect width="36" height="32" rx="9" fill="#FF9F88"/>
+      <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="22" font-family="monospace" font-weight="600">FLAME</text>
+      <text x="196" y="22" fill="#BFC0CA">Flame</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#FF9F88</text>
+    </g>
+    <g transform="translate(24 160)" font-size="16">
       <rect width="36" height="32" rx="9" fill="#FFA26D"/>
       <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="52" y="22" font-family="monospace" font-weight="600">TANGERINE</text>
       <text x="196" y="22" fill="#BFC0CA">Tangerine</text>
       <text x="412" y="22" text-anchor="end" font-family="monospace">#FFA26D</text>
     </g>
-    <g transform="translate(24 160)" font-size="16">
+    <g transform="translate(24 202)" font-size="16">
       <rect width="36" height="32" rx="9" fill="#FFCC58"/>
       <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="52" y="22" font-family="monospace" font-weight="600">AMBER</text>
       <text x="196" y="22" fill="#BFC0CA">Honey</text>
       <text x="412" y="22" text-anchor="end" font-family="monospace">#FFCC58</text>
     </g>
-    <g transform="translate(24 202)" font-size="16">
+    <g transform="translate(24 244)" font-size="16">
+      <rect width="36" height="32" rx="9" fill="#E4D645"/>
+      <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="22" font-family="monospace" font-weight="600">GOLD</text>
+      <text x="196" y="22" fill="#BFC0CA">Gold</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#E4D645</text>
+    </g>
+    <g transform="translate(24 286)" font-size="16">
       <rect width="36" height="32" rx="9" fill="#B1DD59"/>
       <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="52" y="22" font-family="monospace" font-weight="600">LIME</text>
       <text x="196" y="22" fill="#BFC0CA">Lime</text>
       <text x="412" y="22" text-anchor="end" font-family="monospace">#B1DD59</text>
     </g>
-    <g transform="translate(24 244)" font-size="16">
+    <g transform="translate(24 328)" font-size="16">
+      <rect width="36" height="32" rx="9" fill="#7BDC72"/>
+      <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="22" font-family="monospace" font-weight="600">FOREST</text>
+      <text x="196" y="22" fill="#BFC0CA">Forest</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#7BDC72</text>
+    </g>
+    <g transform="translate(24 370)" font-size="16">
       <rect width="36" height="32" rx="9" fill="#50DE97"/>
       <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="52" y="22" font-family="monospace" font-weight="600">EMERALD</text>
       <text x="196" y="22" fill="#BFC0CA">Mint</text>
       <text x="412" y="22" text-anchor="end" font-family="monospace">#50DE97</text>
     </g>
-    <g transform="translate(24 286)" font-size="16">
+    <g transform="translate(24 412)" font-size="16">
+      <rect width="36" height="32" rx="9" fill="#2EE0C5"/>
+      <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="22" font-family="monospace" font-weight="600">JADE</text>
+      <text x="196" y="22" fill="#BFC0CA">Jade</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#2EE0C5</text>
+    </g>
+    <g transform="translate(24 454)" font-size="16">
       <rect width="36" height="32" rx="9" fill="#44D7DE"/>
       <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="52" y="22" font-family="monospace" font-weight="600">TEAL</text>
       <text x="196" y="22" fill="#BFC0CA">Lagoon</text>
       <text x="412" y="22" text-anchor="end" font-family="monospace">#44D7DE</text>
     </g>
-    <g transform="translate(24 328)" font-size="16">
+    <g transform="translate(24 496)" font-size="16">
       <rect width="36" height="32" rx="9" fill="#64D5FF"/>
       <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="52" y="22" font-family="monospace" font-weight="600">SKY</text>
       <text x="196" y="22" fill="#BFC0CA">Azure</text>
       <text x="412" y="22" text-anchor="end" font-family="monospace">#64D5FF</text>
     </g>
-    <g transform="translate(24 370)" font-size="16">
+    <g transform="translate(24 538)" font-size="16">
       <rect width="36" height="32" rx="9" fill="#76BFFF"/>
       <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="52" y="22" font-family="monospace" font-weight="600">BLUE</text>
       <text x="196" y="22" fill="#BFC0CA">Sky</text>
       <text x="412" y="22" text-anchor="end" font-family="monospace">#76BFFF</text>
     </g>
-    <g transform="translate(24 412)" font-size="16">
-      <rect width="36" height="32" rx="9" fill="#EDAA8F"/>
-      <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="52" y="22" font-family="monospace" font-weight="600">TERRACOTTA</text>
-      <text x="196" y="22" fill="#BFC0CA">Clay</text>
-      <text x="412" y="22" text-anchor="end" font-family="monospace">#EDAA8F</text>
-    </g>
-    <g transform="translate(24 454)" font-size="16">
-      <rect width="36" height="32" rx="9" fill="#E6C28A"/>
-      <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="52" y="22" font-family="monospace" font-weight="600">SAND</text>
-      <text x="196" y="22" fill="#BFC0CA">Sand</text>
-      <text x="412" y="22" text-anchor="end" font-family="monospace">#E6C28A</text>
-    </g>
-    <g transform="translate(24 496)" font-size="16">
-      <rect width="36" height="32" rx="9" fill="#FF9DB4"/>
-      <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="52" y="22" font-family="monospace" font-weight="600">ROSE</text>
-      <text x="196" y="22" fill="#BFC0CA">Berry</text>
-      <text x="412" y="22" text-anchor="end" font-family="monospace">#FF9DB4</text>
-    </g>
-    <g transform="translate(24 538)" font-size="16">
-      <rect width="36" height="32" rx="9" fill="#F49FD4"/>
-      <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="52" y="22" font-family="monospace" font-weight="600">ORCHID</text>
-      <text x="196" y="22" fill="#BFC0CA">Orchid</text>
-      <text x="412" y="22" text-anchor="end" font-family="monospace">#F49FD4</text>
-    </g>
     <g transform="translate(24 580)" font-size="16">
-      <rect width="36" height="32" rx="9" fill="#E0A1FF"/>
+      <rect width="36" height="32" rx="9" fill="#94BAFF"/>
       <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="52" y="22" font-family="monospace" font-weight="600">VIOLET</text>
-      <text x="196" y="22" fill="#BFC0CA">Lilac</text>
-      <text x="412" y="22" text-anchor="end" font-family="monospace">#E0A1FF</text>
+      <text x="52" y="22" font-family="monospace" font-weight="600">COBALT</text>
+      <text x="196" y="22" fill="#BFC0CA">Cobalt</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#94BAFF</text>
     </g>
     <g transform="translate(24 622)" font-size="16">
-      <rect width="36" height="32" rx="9" fill="#C2AEFF"/>
-      <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="52" y="22" font-family="monospace" font-weight="600">LAVENDER</text>
-      <text x="196" y="22" fill="#BFC0CA">Iris</text>
-      <text x="412" y="22" text-anchor="end" font-family="monospace">#C2AEFF</text>
-    </g>
-    <g transform="translate(24 664)" font-size="16">
       <rect width="36" height="32" rx="9" fill="#A9B5FF"/>
       <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="52" y="22" font-family="monospace" font-weight="600">INDIGO</text>
       <text x="196" y="22" fill="#BFC0CA">Indigo</text>
       <text x="412" y="22" text-anchor="end" font-family="monospace">#A9B5FF</text>
     </g>
+    <g transform="translate(24 664)" font-size="16">
+      <rect width="36" height="32" rx="9" fill="#C2AEFF"/>
+      <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="22" font-family="monospace" font-weight="600">LAVENDER</text>
+      <text x="196" y="22" fill="#BFC0CA">Iris</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#C2AEFF</text>
+    </g>
     <g transform="translate(24 706)" font-size="16">
+      <rect width="36" height="32" rx="9" fill="#E0A1FF"/>
+      <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="22" font-family="monospace" font-weight="600">VIOLET</text>
+      <text x="196" y="22" fill="#BFC0CA">Lilac</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#E0A1FF</text>
+    </g>
+    <g transform="translate(24 748)" font-size="16">
+      <rect width="36" height="32" rx="9" fill="#F29FED"/>
+      <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="22" font-family="monospace" font-weight="600">FUCHSIA</text>
+      <text x="196" y="22" fill="#BFC0CA">Fuchsia</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#F29FED</text>
+    </g>
+    <g transform="translate(24 790)" font-size="16">
+      <rect width="36" height="32" rx="9" fill="#F49FD4"/>
+      <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="22" font-family="monospace" font-weight="600">ORCHID</text>
+      <text x="196" y="22" fill="#BFC0CA">Orchid</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#F49FD4</text>
+    </g>
+    <g transform="translate(24 832)" font-size="16">
+      <rect width="36" height="32" rx="9" fill="#FF9DB4"/>
+      <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="22" font-family="monospace" font-weight="600">ROSE</text>
+      <text x="196" y="22" fill="#BFC0CA">Berry</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#FF9DB4</text>
+    </g>
+    <g transform="translate(24 874)" font-size="16">
+      <rect width="36" height="32" rx="9" fill="#EDAA8F"/>
+      <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="22" font-family="monospace" font-weight="600">TERRACOTTA</text>
+      <text x="196" y="22" fill="#BFC0CA">Clay</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#EDAA8F</text>
+    </g>
+    <g transform="translate(24 916)" font-size="16">
+      <rect width="36" height="32" rx="9" fill="#E6C28A"/>
+      <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="22" font-family="monospace" font-weight="600">SAND</text>
+      <text x="196" y="22" fill="#BFC0CA">Sand</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#E6C28A</text>
+    </g>
+    <g transform="translate(24 958)" font-size="16">
+      <rect width="36" height="32" rx="9" fill="#A5CDAA"/>
+      <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="22" font-family="monospace" font-weight="600">SAGE</text>
+      <text x="196" y="22" fill="#BFC0CA">Sage</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#A5CDAA</text>
+    </g>
+    <g transform="translate(24 1000)" font-size="16">
       <rect width="36" height="32" rx="9" fill="#ADBBCD"/>
       <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="52" y="22" font-family="monospace" font-weight="600">SLATE</text>
       <text x="196" y="22" fill="#BFC0CA">Slate</text>
       <text x="412" y="22" text-anchor="end" font-family="monospace">#ADBBCD</text>
     </g>
+    <g transform="translate(24 1042)" font-size="16">
+      <rect width="36" height="32" rx="9" fill="#C5C0BA"/>
+      <path d="M11 16l5 5 9-10" fill="none" stroke="#101012" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="22" font-family="monospace" font-weight="600">STONE</text>
+      <text x="196" y="22" fill="#BFC0CA">Stone</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#C5C0BA</text>
+    </g>
   </g>
   <g transform="translate(460 0)" fill="#141417">
-    <rect width="460" height="766" fill="#FFFFFF"/>
+    <rect width="460" height="1102" fill="#FFFFFF"/>
     <text x="24" y="40" font-weight="700" font-size="24">White</text>
     <path d="M24 60H436" stroke="#E1E2E6"/>
     <g transform="translate(24 76)" font-size="16">
@@ -130,109 +186,165 @@
       <text x="412" y="22" text-anchor="end" font-family="monospace">#881E2D</text>
     </g>
     <g transform="translate(24 118)" font-size="16">
+      <rect width="36" height="32" rx="9" fill="#86220B"/>
+      <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="22" font-family="monospace" font-weight="600">FLAME</text>
+      <text x="196" y="22" fill="#484A54">Flame</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#86220B</text>
+    </g>
+    <g transform="translate(24 160)" font-size="16">
       <rect width="36" height="32" rx="9" fill="#7A3106"/>
       <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="52" y="22" font-family="monospace" font-weight="600">TANGERINE</text>
       <text x="196" y="22" fill="#484A54">Tangerine</text>
       <text x="412" y="22" text-anchor="end" font-family="monospace">#7A3106</text>
     </g>
-    <g transform="translate(24 160)" font-size="16">
+    <g transform="translate(24 202)" font-size="16">
       <rect width="36" height="32" rx="9" fill="#644100"/>
       <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="52" y="22" font-family="monospace" font-weight="600">AMBER</text>
       <text x="196" y="22" fill="#484A54">Honey</text>
       <text x="412" y="22" text-anchor="end" font-family="monospace">#644100</text>
     </g>
-    <g transform="translate(24 202)" font-size="16">
+    <g transform="translate(24 244)" font-size="16">
+      <rect width="36" height="32" rx="9" fill="#504800"/>
+      <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="22" font-family="monospace" font-weight="600">GOLD</text>
+      <text x="196" y="22" fill="#484A54">Gold</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#504800</text>
+    </g>
+    <g transform="translate(24 286)" font-size="16">
       <rect width="36" height="32" rx="9" fill="#3C4E01"/>
       <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="52" y="22" font-family="monospace" font-weight="600">LIME</text>
       <text x="196" y="22" fill="#484A54">Lime</text>
       <text x="412" y="22" text-anchor="end" font-family="monospace">#3C4E01</text>
     </g>
-    <g transform="translate(24 244)" font-size="16">
+    <g transform="translate(24 328)" font-size="16">
+      <rect width="36" height="32" rx="9" fill="#1A5315"/>
+      <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="22" font-family="monospace" font-weight="600">FOREST</text>
+      <text x="196" y="22" fill="#484A54">Forest</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#1A5315</text>
+    </g>
+    <g transform="translate(24 370)" font-size="16">
       <rect width="36" height="32" rx="9" fill="#005332"/>
       <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="52" y="22" font-family="monospace" font-weight="600">EMERALD</text>
       <text x="196" y="22" fill="#484A54">Mint</text>
       <text x="412" y="22" text-anchor="end" font-family="monospace">#005332</text>
     </g>
-    <g transform="translate(24 286)" font-size="16">
+    <g transform="translate(24 412)" font-size="16">
+      <rect width="36" height="32" rx="9" fill="#005246"/>
+      <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="22" font-family="monospace" font-weight="600">JADE</text>
+      <text x="196" y="22" fill="#484A54">Jade</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#005246</text>
+    </g>
+    <g transform="translate(24 454)" font-size="16">
       <rect width="36" height="32" rx="9" fill="#005056"/>
       <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="52" y="22" font-family="monospace" font-weight="600">TEAL</text>
       <text x="196" y="22" fill="#484A54">Lagoon</text>
       <text x="412" y="22" text-anchor="end" font-family="monospace">#005056</text>
     </g>
-    <g transform="translate(24 328)" font-size="16">
+    <g transform="translate(24 496)" font-size="16">
       <rect width="36" height="32" rx="9" fill="#004D6A"/>
       <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="52" y="22" font-family="monospace" font-weight="600">SKY</text>
       <text x="196" y="22" fill="#484A54">Azure</text>
       <text x="412" y="22" text-anchor="end" font-family="monospace">#004D6A</text>
     </g>
-    <g transform="translate(24 370)" font-size="16">
+    <g transform="translate(24 538)" font-size="16">
       <rect width="36" height="32" rx="9" fill="#05478C"/>
       <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="52" y="22" font-family="monospace" font-weight="600">BLUE</text>
       <text x="196" y="22" fill="#484A54">Sky</text>
       <text x="412" y="22" text-anchor="end" font-family="monospace">#05478C</text>
     </g>
-    <g transform="translate(24 412)" font-size="16">
-      <rect width="36" height="32" rx="9" fill="#753525"/>
-      <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="52" y="22" font-family="monospace" font-weight="600">TERRACOTTA</text>
-      <text x="196" y="22" fill="#484A54">Clay</text>
-      <text x="412" y="22" text-anchor="end" font-family="monospace">#753525</text>
-    </g>
-    <g transform="translate(24 454)" font-size="16">
-      <rect width="36" height="32" rx="9" fill="#5D4322"/>
-      <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="52" y="22" font-family="monospace" font-weight="600">SAND</text>
-      <text x="196" y="22" fill="#484A54">Sand</text>
-      <text x="412" y="22" text-anchor="end" font-family="monospace">#5D4322</text>
-    </g>
-    <g transform="translate(24 496)" font-size="16">
-      <rect width="36" height="32" rx="9" fill="#881941"/>
-      <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="52" y="22" font-family="monospace" font-weight="600">ROSE</text>
-      <text x="196" y="22" fill="#484A54">Berry</text>
-      <text x="412" y="22" text-anchor="end" font-family="monospace">#881941</text>
-    </g>
-    <g transform="translate(24 538)" font-size="16">
-      <rect width="36" height="32" rx="9" fill="#801D5D"/>
-      <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="52" y="22" font-family="monospace" font-weight="600">ORCHID</text>
-      <text x="196" y="22" fill="#484A54">Orchid</text>
-      <text x="412" y="22" text-anchor="end" font-family="monospace">#801D5D</text>
-    </g>
     <g transform="translate(24 580)" font-size="16">
-      <rect width="36" height="32" rx="9" fill="#692E7C"/>
+      <rect width="36" height="32" rx="9" fill="#16419A"/>
       <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="52" y="22" font-family="monospace" font-weight="600">VIOLET</text>
-      <text x="196" y="22" fill="#484A54">Lilac</text>
-      <text x="412" y="22" text-anchor="end" font-family="monospace">#692E7C</text>
+      <text x="52" y="22" font-family="monospace" font-weight="600">COBALT</text>
+      <text x="196" y="22" fill="#484A54">Cobalt</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#16419A</text>
     </g>
     <g transform="translate(24 622)" font-size="16">
-      <rect width="36" height="32" rx="9" fill="#573295"/>
-      <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="52" y="22" font-family="monospace" font-weight="600">LAVENDER</text>
-      <text x="196" y="22" fill="#484A54">Iris</text>
-      <text x="412" y="22" text-anchor="end" font-family="monospace">#573295</text>
-    </g>
-    <g transform="translate(24 664)" font-size="16">
       <rect width="36" height="32" rx="9" fill="#383C9D"/>
       <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="52" y="22" font-family="monospace" font-weight="600">INDIGO</text>
       <text x="196" y="22" fill="#484A54">Indigo</text>
       <text x="412" y="22" text-anchor="end" font-family="monospace">#383C9D</text>
     </g>
+    <g transform="translate(24 664)" font-size="16">
+      <rect width="36" height="32" rx="9" fill="#573295"/>
+      <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="22" font-family="monospace" font-weight="600">LAVENDER</text>
+      <text x="196" y="22" fill="#484A54">Iris</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#573295</text>
+    </g>
     <g transform="translate(24 706)" font-size="16">
+      <rect width="36" height="32" rx="9" fill="#692E7C"/>
+      <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="22" font-family="monospace" font-weight="600">VIOLET</text>
+      <text x="196" y="22" fill="#484A54">Lilac</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#692E7C</text>
+    </g>
+    <g transform="translate(24 748)" font-size="16">
+      <rect width="36" height="32" rx="9" fill="#771C76"/>
+      <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="22" font-family="monospace" font-weight="600">FUCHSIA</text>
+      <text x="196" y="22" fill="#484A54">Fuchsia</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#771C76</text>
+    </g>
+    <g transform="translate(24 790)" font-size="16">
+      <rect width="36" height="32" rx="9" fill="#801D5D"/>
+      <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="22" font-family="monospace" font-weight="600">ORCHID</text>
+      <text x="196" y="22" fill="#484A54">Orchid</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#801D5D</text>
+    </g>
+    <g transform="translate(24 832)" font-size="16">
+      <rect width="36" height="32" rx="9" fill="#881941"/>
+      <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="22" font-family="monospace" font-weight="600">ROSE</text>
+      <text x="196" y="22" fill="#484A54">Berry</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#881941</text>
+    </g>
+    <g transform="translate(24 874)" font-size="16">
+      <rect width="36" height="32" rx="9" fill="#753525"/>
+      <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="22" font-family="monospace" font-weight="600">TERRACOTTA</text>
+      <text x="196" y="22" fill="#484A54">Clay</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#753525</text>
+    </g>
+    <g transform="translate(24 916)" font-size="16">
+      <rect width="36" height="32" rx="9" fill="#5D4322"/>
+      <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="22" font-family="monospace" font-weight="600">SAND</text>
+      <text x="196" y="22" fill="#484A54">Sand</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#5D4322</text>
+    </g>
+    <g transform="translate(24 958)" font-size="16">
+      <rect width="36" height="32" rx="9" fill="#2E4E33"/>
+      <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="22" font-family="monospace" font-weight="600">SAGE</text>
+      <text x="196" y="22" fill="#484A54">Sage</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#2E4E33</text>
+    </g>
+    <g transform="translate(24 1000)" font-size="16">
       <rect width="36" height="32" rx="9" fill="#3D4958"/>
       <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="52" y="22" font-family="monospace" font-weight="600">SLATE</text>
       <text x="196" y="22" fill="#484A54">Slate</text>
       <text x="412" y="22" text-anchor="end" font-family="monospace">#3D4958</text>
+    </g>
+    <g transform="translate(24 1042)" font-size="16">
+      <rect width="36" height="32" rx="9" fill="#4B4742"/>
+      <path d="M11 16l5 5 9-10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="22" font-family="monospace" font-weight="600">STONE</text>
+      <text x="196" y="22" fill="#484A54">Stone</text>
+      <text x="412" y="22" text-anchor="end" font-family="monospace">#4B4742</text>
     </g>
   </g>
 </svg>
