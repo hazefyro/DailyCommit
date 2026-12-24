@@ -10,6 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -31,6 +32,10 @@ class HabitActionsTest {
         assertNull(habit.dailyTotals(afterSecondToggle)[today])
         assertNull(habit.lastCompletionAt(afterSecondToggle, today))
         assertEquals(t2, afterSecondToggle.single().deletedAt)
+
+        val afterThirdToggle = afterSecondToggle.toggleBooleanCompletion(habit, today, at = t3)
+        assertEquals(t3, habit.lastCompletionAt(afterThirdToggle, today))
+        assertEquals(afterFirstToggle.single().id, afterThirdToggle.single().id)
     }
 
     @Test
@@ -71,6 +76,35 @@ class HabitActionsTest {
         assertEquals("Fixed", replaced.last().note)
         assertEquals(replaced.take(3), replaced.replaceDay(water, today, Fixed.ZERO, at = t3).take(3))
         assertEquals(setOf(yesterday), water.dailyTotals(replaced.replaceDay(water, today, Fixed.ZERO, at = t3)).keys)
+    }
+
+    @Test
+    fun correctingADayAgainUpdatesTheSameEntry() {
+        val water = Habit(name = "Drink Water", type = HabitType.COUNT, targetValue = Fixed.of(8), unit = "glasses")
+        val empty = emptyList<HabitCompletion>()
+        val corrected = empty.replaceDay(water, today, Fixed.of(4), note = "First", at = t1)
+        val cleared = corrected.replaceDay(water, today, Fixed.ZERO, at = t2)
+        val restored = cleared.replaceDay(water, today, Fixed.of(6), at = t3)
+
+        assertEquals(corrected.single().id, cleared.single().id)
+        assertEquals(t2, cleared.single().deletedAt)
+        assertEquals(corrected.single().id, restored.single().id)
+        assertEquals(mapOf(today to Fixed.of(6)), water.dailyTotals(restored))
+        assertEquals(cleared, cleared.replaceDay(water, today, Fixed.ZERO, at = t3))
+        assertEquals(empty, empty.replaceDay(water, today, Fixed.ZERO, at = t1))
+    }
+
+    @Test
+    fun changesAreLaterThanTheReplacedVersionWhenTheClockIsBehind() {
+        val water = Habit(name = "Drink Water", type = HabitType.COUNT, targetValue = Fixed.of(8), unit = "glasses")
+        val logged = emptyList<HabitCompletion>().recordCompletion(water, today, at = t3)
+        assertEquals(t3 + 1.nanoseconds, logged.undoLatestCompletion(water, today, at = t1).single().updatedAt)
+
+        val corrected = logged.replaceDay(water, today, Fixed.of(4), at = t1)
+        assertEquals(listOf(t3 + 1.nanoseconds, t1), corrected.map { it.updatedAt })
+
+        val again = corrected.replaceDay(water, today, Fixed.of(5), at = t1)
+        assertEquals(t1 + 1.nanoseconds, again.last().updatedAt)
     }
 
     @Test

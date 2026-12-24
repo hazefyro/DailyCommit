@@ -127,10 +127,18 @@ class DailyCommitDesignSystemTest {
 
     @Test
     fun countQuickActionProvidesAccessibleIncrementNameWithoutOverridingCustomLabels() {
-        assertEquals("1", defaultActionLabel(HabitType.COUNT, isGoalReachedToday = false))
-        assertEquals("Add 1", defaultActionContentDescription(HabitType.COUNT, commitButtonLabel = null))
-        assertNull(defaultActionContentDescription(HabitType.COUNT, commitButtonLabel = "Add glass"))
-        assertNull(defaultActionContentDescription(HabitType.BOOLEAN, commitButtonLabel = null))
-        assertNull(defaultActionContentDescription(HabitType.MEASURABLE, commitButtonLabel = null))
+        assertEquals("1", defaultActionLabel(HabitType.COUNT, isDone = false))
+        assertEquals("Done", defaultActionLabel(HabitType.COUNT, isDone = true))
+        assertEquals(
+            "Add 1",
+            defaultActionContentDescription(HabitType.COUNT, commitButtonLabel = null, isDone = false),
+        )
+        assertEquals(
+            "Done, open today's entry",
+            defaultActionContentDescription(HabitType.COUNT, commitButtonLabel = null, isDone = true),
+        )
+        assertNull(defaultActionContentDescription(HabitType.COUNT, commitButtonLabel = "Add glass", isDone = false))
+        assertNull(defaultActionContentDescription(HabitType.BOOLEAN, commitButtonLabel = null, isDone = false))
+        assertNull(defaultActionContentDescription(HabitType.MEASURABLE, commitButtonLabel = null, isDone = false))
     }
 }

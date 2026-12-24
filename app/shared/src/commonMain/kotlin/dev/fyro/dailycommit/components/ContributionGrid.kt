@@ -39,8 +39,7 @@ internal const val GOAL_WEEK_ALPHA = 0.28f
 
 private data class GridColors(
     val accent: Color,
-    val outline: Color,
-    val dotOnGoalWeek: Color,
+    val empty: Color,
     val label: Color,
 )
 
@@ -79,8 +78,7 @@ internal fun ContributionGrid(
     val colors =
         GridColors(
             accent = accentColor,
-            outline = MaterialTheme.colorScheme.outline,
-            dotOnGoalWeek = MaterialTheme.colorScheme.onSurfaceVariant,
+            empty = MaterialTheme.colorScheme.surfaceVariant,
             label = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
@@ -207,16 +205,9 @@ private fun DrawScope.drawWeek(
                 drawRoundRect(progressColor(day.progress, colors.accent), origin, cell, CornerRadius(radius))
             }
 
-            day.mark == HeatmapMark.EMPTY -> {
-                drawOutline(colors.outline, origin, geometry.cell, radius, width = 1.dp.toPx())
-            }
-
-            day.mark == HeatmapMark.DOT -> {
-                drawCircle(
-                    color = if (week.isGoalMet) colors.dotOnGoalWeek else colors.outline,
-                    radius = 1.5.dp.toPx(),
-                    center = origin + Offset(geometry.cell / 2, geometry.cell / 2),
-                )
+            // The tinted column is already the background of a week that met its goal
+            day.mark == HeatmapMark.EMPTY && !week.isGoalMet -> {
+                drawRoundRect(colors.empty, origin, cell, CornerRadius(radius))
             }
         }
     }

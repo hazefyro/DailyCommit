@@ -159,6 +159,15 @@ class TodayViewModelTest {
             assertEquals(Fixed.of(2), afterTwo.todayTotal)
             assertTrue(afterTwo.isCompletedToday)
             assertEquals(1, viewModel.uiState.value.summary.completedCount)
+
+            viewModel.onQuickAction(countHabit)
+            advanceUntilIdle()
+            assertEquals(
+                Fixed.of(2),
+                viewModel.uiState.value.habits[1]
+                    .todayTotal,
+            )
+            assertNull(viewModel.uiState.value.errorMessage)
         }
 
     @Test
@@ -266,12 +275,13 @@ class TodayViewModelTest {
         assertEquals("3w", formatStreakLength(3, StreakUnit.WEEKS))
 
         val water = Habit(name = "Water", type = HabitType.COUNT, targetValue = Fixed.of(8), unit = "glasses")
-        assertNull(formatQuickActionLabel(water, isCompletedToday = false, wide = false))
-        assertEquals("1 glasses", formatQuickActionLabel(water, isCompletedToday = false, wide = true))
+        assertNull(formatQuickActionLabel(water, isDone = false, wide = false))
+        assertEquals("1 glasses", formatQuickActionLabel(water, isDone = false, wide = true))
+        assertNull(formatQuickActionLabel(water, isDone = true, wide = true))
 
         val read = Habit(name = "Read", type = HabitType.MEASURABLE, targetValue = Fixed.of(100), unit = "pages")
-        assertEquals("Log", formatQuickActionLabel(read, isCompletedToday = false, wide = false))
-        assertEquals("Log pages", formatQuickActionLabel(read, isCompletedToday = false, wide = true))
+        assertEquals("Log", formatQuickActionLabel(read, isDone = false, wide = false))
+        assertEquals("Log pages", formatQuickActionLabel(read, isDone = false, wide = true))
     }
 
     @Test
@@ -316,7 +326,8 @@ class TodayViewModelTest {
                 Habit(
                     name = "Steps",
                     type = HabitType.COUNT,
-                    targetValue = Fixed.of(100),
+                    // With a target, the quick action would stop there and never overflow.
+                    targetValue = Fixed.ZERO,
                     sortOrder = 0,
                 )
             val measureHabit = Habit(name = "Read", type = HabitType.MEASURABLE, sortOrder = 1)

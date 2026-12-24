@@ -60,8 +60,8 @@ internal fun HabitCard(
     val amount = remember(habit, item.todayTotal) { formatTodayAmount(habit, item.todayTotal) }
     val stats = remember(item) { habitCardStats(item) }
     val heatmap =
-        remember(habit, item.completions, item.trackedSince, today) {
-            { weekCount: Int -> habit.heatmap(item.completions, item.trackedSince, today, weekCount) }
+        remember(habit, item.completions, today) {
+            { weekCount: Int -> habit.heatmap(item.completions, today, weekCount) }
         }
 
     val cardPadding = if (isWide) DailyCommitTokens.Layout.cardPaddingWide else DailyCommitTokens.Layout.cardPadding
@@ -96,10 +96,11 @@ internal fun HabitCard(
                 habit = habit,
                 subtitle = amount.takeUnless { isWide },
                 accentColor = accentColor,
-                actionLabel = commitButtonLabel ?: defaultActionLabel(habit.type, item.isCompletedToday),
-                actionIcon = defaultActionIcon(habit.type),
-                actionContentDescription = defaultActionContentDescription(habit.type, commitButtonLabel),
-                isCompletedBoolean = habit.type == HabitType.BOOLEAN && item.isCompletedToday,
+                actionLabel = commitButtonLabel ?: defaultActionLabel(habit.type, item.isActionDone),
+                actionIcon = defaultActionIcon(habit.type, item.isActionDone),
+                actionContentDescription =
+                    defaultActionContentDescription(habit.type, commitButtonLabel, item.isActionDone),
+                isDone = item.isActionDone,
                 isWide = isWide,
                 typeScale = DailyCommitTheme.typography,
                 onCommitToday = onCommitToday,
@@ -126,7 +127,7 @@ private fun HabitCardHeader(
     actionLabel: String,
     actionIcon: ImageVector,
     actionContentDescription: String?,
-    isCompletedBoolean: Boolean,
+    isDone: Boolean,
     isWide: Boolean,
     typeScale: DailyCommitTypography,
     onCommitToday: () -> Unit,
@@ -170,7 +171,7 @@ private fun HabitCardHeader(
             label = actionLabel,
             icon = actionIcon,
             contentDescription = actionContentDescription,
-            isCompletedBoolean = isCompletedBoolean,
+            isDone = isDone,
             accentColor = accentColor,
             textStyle = actionStyle,
             onClick = onCommitToday,
@@ -189,36 +190,36 @@ internal fun formatStreakLength(
 
 internal fun defaultActionLabel(
     type: HabitType,
-    isGoalReachedToday: Boolean,
+    isDone: Boolean,
 ): String =
     when (type) {
-        HabitType.BOOLEAN -> if (isGoalReachedToday) "Done" else "Commit"
-        HabitType.COUNT -> "1"
+        HabitType.BOOLEAN -> if (isDone) "Done" else "Commit"
+        HabitType.COUNT -> if (isDone) "Done" else "1"
         HabitType.MEASURABLE -> "Log"
     }
 
 internal fun defaultActionContentDescription(
     type: HabitType,
     commitButtonLabel: String?,
+    isDone: Boolean,
 ): String? =
     if (commitButtonLabel == null && type == HabitType.COUNT) {
-        "Add 1"
+        if (isDone) "Done, open today's entry" else "Add 1"
     } else {
         null
     }
 
-internal fun defaultActionIcon(type: HabitType): ImageVector =
-    when (type) {
-        HabitType.BOOLEAN -> DailyCommitIcons.Check
-        HabitType.COUNT, HabitType.MEASURABLE -> DailyCommitIcons.Plus
-    }
+internal fun defaultActionIcon(
+    type: HabitType,
+    isDone: Boolean,
+): ImageVector = if (isDone || type == HabitType.BOOLEAN) DailyCommitIcons.Check else DailyCommitIcons.Plus
 
 @Composable
 internal fun QuickActionButton(
     label: String,
     icon: ImageVector,
     contentDescription: String?,
-    isCompletedBoolean: Boolean,
+    isDone: Boolean,
     accentColor: Color,
     textStyle: TextStyle,
     onClick: () -> Unit,
@@ -240,7 +241,7 @@ internal fun QuickActionButton(
             Modifier
         }
 
-    if (isCompletedBoolean) {
+    if (isDone) {
         OutlinedButton(
             onClick = onClick,
             shape = buttonShape,

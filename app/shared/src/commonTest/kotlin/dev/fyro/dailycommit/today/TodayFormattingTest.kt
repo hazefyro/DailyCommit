@@ -12,7 +12,9 @@ import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class TodayFormattingTest {
@@ -51,24 +53,27 @@ class TodayFormattingTest {
     }
 
     @Test
+    fun onlyCheckInsAndCountsAtTheirTargetShowTheActionAsDone() {
+        val water = Habit(name = "Water", type = HabitType.COUNT, targetValue = Fixed.of(2))
+        val coffee = Habit(name = "Coffee", type = HabitType.COUNT, targetValue = Fixed.ZERO)
+        val pages = Habit(name = "Read", type = HabitType.MEASURABLE, targetValue = Fixed.ONE)
+        val checkIn = Habit(name = "Meditate")
+
+        assertEquals(listOf(false, true, true), listOf(1, 2, 3).map { item(water, *IntArray(it) { 23 }).isActionDone })
+        assertFalse(item(coffee, 23).isActionDone)
+        assertFalse(item(pages, 23).isActionDone)
+        assertTrue(item(checkIn, 23).isActionDone)
+        // Tapping it again clears the check-in and must not open the day.
+        assertFalse(item(checkIn, 23).isCountGoalMet)
+    }
+
+    @Test
     fun amountKeepsItsUnit() {
         val water = Habit(name = "Water", type = HabitType.COUNT, targetValue = Fixed.of(8), unit = "glasses")
 
         assertEquals("5 / 8 glasses", formatTodayAmount(water, Fixed.of(5)))
         assertEquals("5 glasses today", formatTodayAmount(water.copy(targetValue = Fixed.ZERO), Fixed.of(5)))
         assertNull(formatTodayAmount(Habit(name = "Read"), Fixed.ONE))
-    }
-
-    @Test
-    fun trackingStartsAtCreationInTheLocalTimeZoneOrAtAnEarlierEntry() {
-        val habit = Habit(name = "Read", createdAt = Instant.parse("2026-12-20T23:30:00Z"))
-
-        assertEquals(LocalDate(2026, 12, 20), item(habit).trackedSince)
-        assertEquals(
-            LocalDate(2026, 12, 21),
-            buildTodayHabitItem(habit, emptyList(), today, UtcOffset(hours = 2).asTimeZone()).trackedSince,
-        )
-        assertEquals(LocalDate(2026, 12, 3), item(habit, 3).trackedSince)
     }
 
     @Test

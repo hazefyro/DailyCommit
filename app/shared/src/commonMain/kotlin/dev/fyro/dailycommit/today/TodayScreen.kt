@@ -492,13 +492,16 @@ private fun TodayHabitsList(
     modifier: Modifier = Modifier,
 ) {
     val canDrag = uiState.habits.size >= 2
+    val runQuickAction = { item: TodayHabitItem ->
+        if (item.isCountGoalMet) onOpenDay(item.habit, uiState.today) else onQuickAction(item.habit)
+    }
 
     if (uiState.layoutMode == TodayLayoutMode.CARDS && isWide) {
         WideHabitCardsGrid(
             uiState = uiState,
             itemGap = itemGap,
             canDrag = canDrag,
-            onQuickAction = onQuickAction,
+            onQuickAction = runQuickAction,
             onOpenDetails = onOpenDetails,
             reorderCallbacks = reorderCallbacks,
             restoredHabitId = restoredHabitId,
@@ -580,7 +583,7 @@ private fun TodayHabitsList(
                 item = item,
                 today = uiState.today,
                 isDragging = isDragging,
-                onQuickAction = { if (!dragState.isDragging) onQuickAction(item.habit) },
+                onQuickAction = { if (!dragState.isDragging) runQuickAction(item) },
                 onOpenDetails = { if (!dragState.isDragging) onOpenDetails(item.habit) },
                 onOpenDay = { date -> if (!dragState.isDragging) onOpenDay(item.habit, date) },
                 reorderActions = reorderActions,
@@ -612,7 +615,7 @@ private fun TodayHabitListItem(
                 commitButtonLabel =
                     formatQuickActionLabel(
                         habit = item.habit,
-                        isCompletedToday = item.isCompletedToday,
+                        isDone = item.isActionDone,
                         wide = false,
                     ),
                 isDragging = isDragging,
@@ -649,7 +652,7 @@ private fun WideHabitCardsGrid(
     uiState: TodayUiState,
     itemGap: Dp,
     canDrag: Boolean,
-    onQuickAction: (Habit) -> Unit,
+    onQuickAction: (TodayHabitItem) -> Unit,
     onOpenDetails: (Habit) -> Unit,
     reorderCallbacks: TodayReorderCallbacks,
     restoredHabitId: Uuid?,
@@ -704,12 +707,12 @@ private fun WideHabitCardsGrid(
             HabitCard(
                 item = item,
                 today = uiState.today,
-                onCommitToday = { if (!dragState.isDragging) onQuickAction(item.habit) },
+                onCommitToday = { if (!dragState.isDragging) onQuickAction(item) },
                 onOpenDetails = { if (!dragState.isDragging) onOpenDetails(item.habit) },
                 commitButtonLabel =
                     formatQuickActionLabel(
                         habit = item.habit,
-                        isCompletedToday = item.isCompletedToday,
+                        isDone = item.isActionDone,
                         wide = true,
                     ),
                 isDragging = isDragging,

@@ -1,6 +1,7 @@
 package dev.fyro.dailycommit.repository
 
 import dev.fyro.dailycommit.backup.HabitData
+import dev.fyro.dailycommit.backup.changesFrom
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
@@ -27,7 +28,10 @@ interface HabitRepository {
     /** Returns a non-deleted habit by [id], or null if missing or soft-deleted. */
     suspend fun getHabit(id: Uuid): Habit?
 
-    /** Inserts a new habit or replaces an existing habit with the same [Habit.id]. */
+    /**
+     * Inserts a new habit or replaces an existing habit with the same [Habit.id], as described in
+     * [Habit.replacing]. A deleted habit stays deleted.
+     */
     suspend fun saveHabit(habit: Habit)
 
     /** Soft-archives an active habit if present. */
@@ -62,6 +66,18 @@ interface HabitRepository {
         note: String? = null,
         at: Instant = Clock.System.now(),
     ): HabitCompletion
+
+    /**
+     * Adds one to a [dev.fyro.dailycommit.model.HabitType.COUNT] habit on [date], unless its daily target is
+     * already met. The check and the change are one operation, so quick repeated calls cannot pass the target.
+     *
+     * @return true if an entry was added, false if the target was already met.
+     */
+    suspend fun addOneTowardGoal(
+        habitId: Uuid,
+        date: LocalDate,
+        at: Instant = Clock.System.now(),
+    ): Boolean
 
     /**
      * Toggles the completion state of a [dev.fyro.dailycommit.model.HabitType.BOOLEAN] habit on [date].
@@ -101,8 +117,8 @@ interface HabitRepository {
     suspend fun exportData(): HabitData
 
     /**
-     * Merges [data] by ID in one operation. For a record that already exists, the later
-     * [Habit.updatedAt] or [HabitCompletion.updatedAt] wins, so importing the same data again changes nothing.
+     * Merges [data] by ID in one operation, with the rules of [changesFrom]. Importing the same data again
+     * changes nothing.
      */
     suspend fun importData(data: HabitData)
 }

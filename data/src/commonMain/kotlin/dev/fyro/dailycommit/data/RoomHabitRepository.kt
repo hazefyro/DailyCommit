@@ -4,6 +4,7 @@ import androidx.room3.withReadTransaction
 import androidx.room3.withWriteTransaction
 import dev.fyro.dailycommit.backup.HabitData
 import dev.fyro.dailycommit.backup.changesFrom
+import dev.fyro.dailycommit.domain.addOneTowardGoal
 import dev.fyro.dailycommit.domain.recordCompletion
 import dev.fyro.dailycommit.domain.reorderHabits
 import dev.fyro.dailycommit.domain.replaceDay
@@ -51,7 +52,11 @@ internal class RoomHabitRepository(
     override suspend fun getHabit(id: Uuid): Habit? =
         dao.findHabit(id.toString())?.toHabit()?.takeUnless(Habit::isDeleted)
 
-    override suspend fun saveHabit(habit: Habit) = dao.upsertHabit(habit.toEntity())
+    override suspend fun saveHabit(habit: Habit) =
+        database.withWriteTransaction {
+            val stored = dao.findHabit(habit.id.toString())?.toHabit()
+            dao.upsertHabit(habit.replacing(stored).toEntity())
+        }
 
     override suspend fun archiveHabit(
         id: Uuid,
@@ -92,6 +97,16 @@ internal class RoomHabitRepository(
             .updateDay(habitId, date) { habit ->
                 recordCompletion(habit = habit, date = date, value = value, note = note, at = at)
             }.single()
+
+    override suspend fun addOneTowardGoal(
+        habitId: Uuid,
+        date: LocalDate,
+        at: Instant,
+    ): Boolean =
+        database
+            .updateDay(habitId, date) { habit ->
+                addOneTowardGoal(habit = habit, date = date, at = at)
+            }.isNotEmpty()
 
     override suspend fun toggleBooleanCompletion(
         habitId: Uuid,

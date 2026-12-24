@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -23,6 +24,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -41,6 +43,7 @@ abstract class HabitRepositoryContract {
     private val water =
         Habit(name = "Water", type = HabitType.COUNT, targetValue = Fixed.of(8), unit = "glasses", createdAt = t2)
 
+    /** Every call must return a repository with its own data. */
     protected abstract fun createEmptyRepository(): HabitRepository
 
     private suspend fun repositoryWith(vararg habits: Habit): HabitRepository =
@@ -128,7 +131,7 @@ abstract class HabitRepositoryContract {
         runTest {
             val read = Habit(name = "Read", sortOrder = 0, createdAt = t1)
             val run = Habit(name = "Run", sortOrder = 1, createdAt = t2)
-            val code = Habit(name = "Code", sortOrder = 2, createdAt = t3)
+            val code = Habit(name = "Code", sortOrder = 2, createdAt = t2)
             val repository = repositoryWith(read, run, code)
 
             repository.reorderHabits(listOf(read.id, code.id, run.id), at = t3)
@@ -140,6 +143,22 @@ abstract class HabitRepositoryContract {
             assertEquals(t1, active[0].updatedAt)
             assertEquals(t3, active[1].updatedAt)
             assertEquals(t3, active[2].updatedAt)
+        }
+
+    @Test
+    fun reorderWinsOverPreviousVersionWhenClockIsBehind() =
+        runTest {
+            val read = Habit(name = "Read", sortOrder = 0, createdAt = t3)
+            val run = Habit(name = "Run", sortOrder = 1, createdAt = t3)
+            val repository = repositoryWith(read, run)
+            val before = repository.exportData()
+
+            repository.reorderHabits(listOf(run.id, read.id), at = t1)
+            repository.importData(before)
+
+            val active = repository.observeHabits().first().activeHabits()
+            assertEquals(listOf(run.id, read.id), active.map(Habit::id))
+            assertTrue(active.all { it.updatedAt > t3 })
         }
 
     @Test
@@ -318,6 +337,39 @@ abstract class HabitRepositoryContract {
         }
 
     @Test
+    fun addingOneStopsAtTheDailyTarget() =
+        runTest {
+            val coffee = Habit(name = "Coffee", type = HabitType.COUNT, targetValue = Fixed.ZERO, createdAt = t1)
+            val repository = repositoryWith(meditate, water, coffee)
+            repository.recordCompletion(water.id, today, value = Fixed.of(7), at = t1)
+
+            assertTrue(repository.addOneTowardGoal(water.id, today, at = t2))
+            val atTarget = repository.exportData()
+            assertFalse(repository.addOneTowardGoal(water.id, today, at = t3))
+            assertSameRecords(atTarget, repository.exportData())
+
+            assertTrue(repository.addOneTowardGoal(water.id, yesterday, at = t3))
+            repeat(3) { assertTrue(repository.addOneTowardGoal(coffee.id, today, at = t3)) }
+            // Going over the target on purpose still works.
+            repository.recordCompletion(water.id, today, at = t3)
+            assertFailsWith<IllegalArgumentException> { repository.addOneTowardGoal(meditate.id, today, at = t3) }
+        }
+
+    @Test
+    fun concurrentAddsDoNotPassTheDailyTarget() =
+        runTest {
+            val repository = repositoryWith(water)
+
+            val results =
+                withContext(Dispatchers.Default) {
+                    List(20) { async { repository.addOneTowardGoal(water.id, today, at = t3) } }.awaitAll()
+                }
+
+            assertEquals(8, results.count { it })
+            assertEquals(8, repository.observeCompletions().first().size)
+        }
+
+    @Test
     fun concurrentTogglesDoNotOverwriteEachOther() =
         runTest {
             val repository = repositoryWith(meditate)
@@ -396,6 +448,69 @@ abstract class HabitRepositoryContract {
             assertEquals(setOf(water.id to today), repository.completedDays())
             assertEquals(water, repository.getHabit(water.id))
         }
+
+    @Test
+    fun savingKeepsADeletedHabitDeleted() =
+        runTest {
+            val repository = repositoryWith(meditate)
+            repository.deleteHabit(meditate.id, at = t2)
+            val deleted = repository.exportData()
+
+            repository.saveHabit(meditate.edit(name = "Meditate daily", at = t3))
+
+            assertEquals(deleted, repository.exportData())
+        }
+
+    /** The devices use few moments and days, so clocks run backwards and updates often have the same time. */
+    @Test
+    fun devicesAgreeAfterRandomOfflineChanges() =
+        runTest {
+            repeat(20) { seed ->
+                val random = Random(seed)
+                val phone = repositoryWith(meditate, water)
+                val computer = createEmptyRepository().apply { importData(phone.exportData()) }
+
+                repeat(4) {
+                    for (device in listOf(phone, computer)) repeat(6) { device.changeAnything(random) }
+                    val phoneData = phone.exportData()
+                    val computerData = computer.exportData()
+                    phone.importData(computerData)
+                    computer.importData(phoneData)
+
+                    val merged = phone.exportData()
+                    assertSameRecords(merged, computer.exportData())
+
+                    for (data in listOf(phoneData, computerData, merged)) phone.importData(data)
+                    assertSameRecords(merged, phone.exportData())
+                }
+            }
+        }
+
+    private suspend fun HabitRepository.changeAnything(random: Random) {
+        val at = t1 + random.nextInt(5).minutes
+        val day = if (random.nextBoolean()) today else yesterday
+        val habit = getHabit(if (random.nextBoolean()) meditate.id else water.id) ?: return
+        when (random.nextInt(24)) {
+            0 -> deleteHabit(habit.id, at)
+            1 -> archiveHabit(habit.id, at)
+            in 2..4 -> saveHabit(habit.edit(name = "Name ${random.nextInt(3)}", at = at))
+            else -> if (habit.isArchived) unarchiveHabit(habit.id, at) else changeDay(habit, day, at, random)
+        }
+    }
+
+    private suspend fun HabitRepository.changeDay(
+        habit: Habit,
+        day: LocalDate,
+        at: Instant,
+        random: Random,
+    ) {
+        when (random.nextInt(4)) {
+            0 -> recordCompletion(habit.id, day, at = at)
+            1 -> undoLatestCompletion(habit.id, day, at)
+            2 -> replaceDay(habit.id, day, total = Fixed.of(random.nextInt(4)), at = at)
+            else -> if (habit.type == HabitType.BOOLEAN) toggleBooleanCompletion(habit.id, day, at)
+        }
+    }
 
     private fun assertSameRecords(
         expected: HabitData,

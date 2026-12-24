@@ -17,6 +17,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -82,7 +83,8 @@ class HabitEditorViewModelTest {
             editor.undoArchive()
             assertNull(details.uiState.value)
             assertEquals(HabitEditorUiState(), editor.uiState.value)
-            assertEquals(water.copy(updatedAt = now), repository.getHabit(water.id))
+            // Archived and restored at the same moment, but every change still has a later update time
+            assertEquals(water.copy(updatedAt = now + 1.nanoseconds), repository.getHabit(water.id))
             assertEquals(listOf(entry), repository.observeCompletions().first())
         }
 

@@ -17,30 +17,22 @@ class HabitHeatmapTest {
     private val today = LocalDate(2026, 12, 23)
 
     @Test
-    fun dailyDaysAreEmptyOnlySinceTheHabitStarted() {
+    fun everyPastDayWithoutAnEntryIsEmpty() {
         val habit = Habit(name = "Read")
-        val grid = habit.grid(listOf(entry(habit, 18)), trackedSince = LocalDate(2026, 12, 17))
+        val grid = habit.grid(listOf(entry(habit, 18)))
 
         assertEquals(LocalDate(2026, 12, 14), grid.weeks.first().monday)
-        assertEquals("...EXEE", grid.marks(0))
-        assertEquals("EEE    ", grid.marks(1))
+        assertEquals("....X..", grid.marks(0))
+        assertEquals("...    ", grid.marks(1))
         assertTrue(grid.weeks.none { it.isGoalMet })
+        assertEquals("Last 2 weeks: 1 day with an entry", grid.description())
     }
 
     @Test
-    fun brandNewHabitHasOnlyDotsBeforeToday() {
-        val grid = Habit(name = "Read").grid(emptyList(), trackedSince = today)
-
-        assertEquals(".......", grid.marks(0))
-        assertEquals("..E    ", grid.marks(1))
-        assertEquals("Last 2 weeks: 0 days with an entry", grid.description())
-    }
-
-    @Test
-    fun weeklyGoalMarksTheWholeWeekAndMissesNothing() {
+    fun weeklyGoalMarksTheWholeWeek() {
         val habit = Habit(name = "Gym", frequency = HabitFrequency.Weekly(3))
         val entries = listOf(14, 16, 19, 21, 22).map { entry(habit, it) }
-        val grid = habit.grid(entries, trackedSince = LocalDate(2026, 1, 1))
+        val grid = habit.grid(entries)
 
         assertEquals("X.X..X.", grid.marks(0))
         assertTrue(grid.weeks[0].isGoalMet)
@@ -59,16 +51,16 @@ class HabitHeatmapTest {
                 frequency = HabitFrequency.Weekly(2),
             )
         val entries = listOf(entry(habit, 14, value = 4), entry(habit, 15, value = 1))
-        val week = habit.grid(entries, trackedSince = LocalDate(2026, 1, 1)).weeks.first()
+        val week = habit.grid(entries).weeks.first()
 
         assertEquals(listOf(1.0, 0.25), week.days.take(2).map { it.progress })
         assertFalse(week.isGoalMet)
     }
 
     @Test
-    fun habitWithoutGoalHasEntriesAndDots() {
+    fun habitWithoutGoalHasNoGoalWeeks() {
         val habit = Habit(name = "Swim", frequency = HabitFrequency.None)
-        val grid = habit.grid((14..20).map { entry(habit, it) }, trackedSince = LocalDate(2026, 1, 1))
+        val grid = habit.grid((14..20).map { entry(habit, it) })
 
         assertEquals("XXXXXXX", grid.marks(0))
         assertEquals("...    ", grid.marks(1))
@@ -82,10 +74,7 @@ class HabitHeatmapTest {
         assertEquals(1, weeksThatFit(0.dp, cell = 11.dp, gap = 2.7.dp))
     }
 
-    private fun Habit.grid(
-        completions: List<HabitCompletion>,
-        trackedSince: LocalDate,
-    ) = heatmap(completions, trackedSince, today, weekCount = 2)
+    private fun Habit.grid(completions: List<HabitCompletion>) = heatmap(completions, today, weekCount = 2)
 
     private fun HabitHeatmap.marks(week: Int): String =
         weeks[week]
@@ -93,8 +82,7 @@ class HabitHeatmapTest {
             .map { day ->
                 when (day.mark) {
                     HeatmapMark.ENTRY -> 'X'
-                    HeatmapMark.EMPTY -> 'E'
-                    HeatmapMark.DOT -> '.'
+                    HeatmapMark.EMPTY -> '.'
                     HeatmapMark.FUTURE -> ' '
                 }
             }.joinToString("")

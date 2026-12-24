@@ -6,6 +6,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Instant
 
 class HabitLifecycleTest {
@@ -59,6 +60,30 @@ class HabitLifecycleTest {
         assertFailsWith<IllegalArgumentException> {
             deleted.edit(name = "Renamed", at = t3)
         }
+    }
+
+    @Test
+    fun changesAreLaterThanTheReplacedVersionWhenTheClockIsBehind() {
+        val active = Habit(name = "Read", createdAt = t0, updatedAt = t3)
+        val archived = active.archive(t1)
+
+        val changes = listOf(active.edit(name = "Write", at = t1), archived, archived.unarchive(t1), active.delete(t1))
+
+        assertEquals(listOf(1, 1, 2, 1).map { t3 + it.nanoseconds }, changes.map { it.updatedAt })
+        assertEquals(t1, archived.archivedAt)
+    }
+
+    @Test
+    fun replacingKeepsDeletedHabitsAndIsAlwaysLater() {
+        val habit = Habit(name = "Read", createdAt = t0)
+        val edited = habit.edit(name = "Write", at = t1)
+        val deleted = habit.delete(t0)
+
+        assertEquals(habit, habit.replacing(null))
+        assertEquals(habit, habit.replacing(habit))
+        assertEquals(edited, edited.replacing(habit))
+        assertEquals(edited.copy(updatedAt = t2 + 1.nanoseconds), edited.replacing(habit.archive(t2)))
+        assertEquals(deleted, edited.replacing(deleted))
     }
 
     @Test

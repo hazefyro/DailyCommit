@@ -4,9 +4,11 @@ import androidx.compose.runtime.Immutable
 import dev.fyro.dailycommit.domain.DailySummary
 import dev.fyro.dailycommit.domain.HabitDayState
 import dev.fyro.dailycommit.domain.HabitStreak
+import dev.fyro.dailycommit.domain.isCountGoalMet
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
+import dev.fyro.dailycommit.model.HabitType
 import kotlinx.datetime.LocalDate
 
 enum class TodayLayoutMode {
@@ -31,11 +33,21 @@ data class TodayHabitItem(
     val isCompletedToday: Boolean,
     val streak: HabitStreak?,
     val weekDays: List<HabitDayState>,
-    /** Days before this one could not have been missed. */
-    val trackedSince: LocalDate,
     val completedThisWeek: Int,
     val completedThisMonth: Int,
-)
+) {
+    /** A count that reached its target. Its quick action opens the day instead of adding one more. */
+    val isCountGoalMet: Boolean get() = habit.isCountGoalMet(todayTotal)
+
+    /** Whether the quick action says that the habit is done. An amount can always be logged again. */
+    val isActionDone: Boolean
+        get() =
+            when (habit.type) {
+                HabitType.BOOLEAN -> isCompletedToday
+                HabitType.COUNT -> isCountGoalMet
+                HabitType.MEASURABLE -> false
+            }
+}
 
 @Immutable
 data class TodayUiState(
