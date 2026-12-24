@@ -74,7 +74,7 @@ class MainActivity : ComponentActivity() {
             }
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { isDark },
-            // Android 9 and older use these colors. Android 7 always has light icons, so it always uses black.
+            // Android 9 and older use these colors.
             navigationBarStyle = SystemBarStyle.auto(Color.WHITE, Color.BLACK) { isDark },
         )
         window.setBackgroundDrawableResource(

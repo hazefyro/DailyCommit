@@ -10,7 +10,7 @@ so every day you show up adds another green square.
 ## Download
 
 Get the Android app from the [latest release](https://github.com/hazefyro/DailyCommit/releases/latest):
-download the `.apk` file and open it on a phone with Android 7.0 or newer. To update, install a newer
+download the `.apk` file and open it on a phone with Android 8.0 or newer. To update, install a newer
 version over it. Your data stays on the phone.
 
 > [!NOTE]
