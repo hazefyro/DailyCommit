@@ -555,6 +555,7 @@ internal fun Modifier.longPressDragGrid(
 internal fun Modifier.habitReorderActions(
     index: Int,
     totalCount: Int,
+    labels: ReorderLabels,
     onMoveHabit: (fromIndex: Int, toIndex: Int) -> Unit,
 ): Modifier {
     if (totalCount < 2) return this
@@ -562,10 +563,10 @@ internal fun Modifier.habitReorderActions(
         customActions =
             buildList {
                 if (index > 0) {
-                    add(moveAction("Move up") { onMoveHabit(index, index - 1) })
+                    add(moveAction(labels.moveUp) { onMoveHabit(index, index - 1) })
                 }
                 if (index < totalCount - 1) {
-                    add(moveAction("Move down") { onMoveHabit(index, index + 1) })
+                    add(moveAction(labels.moveDown) { onMoveHabit(index, index + 1) })
                 }
             }
     }

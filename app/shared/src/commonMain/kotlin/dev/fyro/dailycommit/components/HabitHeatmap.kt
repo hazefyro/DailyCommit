@@ -5,6 +5,15 @@ import dev.fyro.dailycommit.domain.DailyTotals
 import dev.fyro.dailycommit.domain.isWeeklyGoalMet
 import dev.fyro.dailycommit.domain.progressOf
 import dev.fyro.dailycommit.model.Habit
+import dev.fyro.dailycommit.resources.Res
+import dev.fyro.dailycommit.resources.grid_days
+import dev.fyro.dailycommit.resources.grid_description
+import dev.fyro.dailycommit.resources.grid_description_with_goal
+import dev.fyro.dailycommit.resources.grid_goals
+import dev.fyro.dailycommit.resources.grid_weeks
+import dev.fyro.dailycommit.text.UiText
+import dev.fyro.dailycommit.text.uiText
+import dev.fyro.dailycommit.text.uiTextFor
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
@@ -73,16 +82,15 @@ internal fun Habit.heatmap(
     return HabitHeatmap(today = today, weeks = weeks, isFullStreakWeek = isFullStreakWeek)
 }
 
-/** Spoken summary, because the grid itself is only drawn. */
-internal fun HabitHeatmap.description(): String {
+/** Spoken summary of the grid, because it is only drawn. */
+internal fun HabitHeatmap.description(): UiText {
     val entries = weeks.sumOf { week -> week.days.count { it.mark == HeatmapMark.ENTRY } }
     val goalWeeks = weeks.count { it.isGoalMet }
-    val days = if (entries == 1) "1 day with an entry" else "$entries days with an entry"
-    val goals =
-        when (goalWeeks) {
-            0 -> ""
-            1 -> ", weekly goal met once"
-            else -> ", weekly goal met $goalWeeks times"
-        }
-    return "Last ${weeks.size} weeks: $days$goals"
+    val period = uiTextFor(weeks.size, Res.plurals.grid_weeks)
+    val days = uiTextFor(entries, Res.plurals.grid_days)
+    return if (goalWeeks == 0) {
+        uiText(Res.string.grid_description, period, days)
+    } else {
+        uiText(Res.string.grid_description_with_goal, period, days, uiTextFor(goalWeeks, Res.plurals.grid_goals))
+    }
 }

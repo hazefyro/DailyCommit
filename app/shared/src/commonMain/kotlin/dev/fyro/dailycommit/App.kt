@@ -48,6 +48,7 @@ import dev.fyro.dailycommit.settings.SettingsViewModel
 import dev.fyro.dailycommit.settings.ThemeChoice
 import dev.fyro.dailycommit.settings.dataActionsOf
 import dev.fyro.dailycommit.settings.updateActionsOf
+import dev.fyro.dailycommit.text.PreloadTextEffect
 import dev.fyro.dailycommit.today.TodayLayoutMode
 import dev.fyro.dailycommit.today.TodayReorderCallbacks
 import dev.fyro.dailycommit.today.TodayScreen
@@ -204,6 +205,7 @@ fun App(
             delay(millisUntilNextMidnight(today))
             refreshDate()
         }
+        PreloadTextEffect()
     }
 
     // Keeps the scroll position of Today while another screen is open.

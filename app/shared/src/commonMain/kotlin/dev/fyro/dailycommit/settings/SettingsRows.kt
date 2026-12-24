@@ -30,6 +30,9 @@ import dev.fyro.dailycommit.DailyCommitTheme
 import dev.fyro.dailycommit.DailyCommitTokens
 import dev.fyro.dailycommit.components.AppSwitch
 import dev.fyro.dailycommit.components.DailyCommitIcons
+import dev.fyro.dailycommit.resources.Res
+import dev.fyro.dailycommit.resources.settings_open_browser
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun SettingsSection(
@@ -91,7 +94,14 @@ internal fun SettingsRow(
         modifier =
             if (onClick != null) {
                 modifier.clickable(
-                    onClickLabel = if (action == RowAction.OPEN_BROWSER) "Open in the browser" else null,
+                    onClickLabel =
+                        if (action ==
+                            RowAction.OPEN_BROWSER
+                        ) {
+                            stringResource(Res.string.settings_open_browser)
+                        } else {
+                            null
+                        },
                     role = Role.Button,
                     onClick = onClick,
                 )

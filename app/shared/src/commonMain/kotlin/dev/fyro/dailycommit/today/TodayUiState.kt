@@ -20,12 +20,17 @@ enum class TodayLayoutMode {
     COMPACT,
 }
 
+/** What went wrong with the last action of the user. */
+enum class TodayError {
+    ENTRY_NOT_SAVED,
+}
+
 @Immutable
 data class CommitDialogTarget(
     val habit: Habit,
     val date: LocalDate,
     val currentTotal: Fixed = Fixed.ZERO,
-    val errorMessage: String? = null,
+    val error: TodayError? = null,
 )
 
 @Immutable
@@ -70,7 +75,7 @@ data class TodayUiState(
     /** The color that the form for a new habit starts with. */
     val newHabitColor: HabitColor = HabitColor.EMERALD,
     val commitDialogTarget: CommitDialogTarget? = null,
-    val errorMessage: String? = null,
+    val error: TodayError? = null,
     /** True until the repository delivers its first data. */
     val isLoading: Boolean = false,
 ) {

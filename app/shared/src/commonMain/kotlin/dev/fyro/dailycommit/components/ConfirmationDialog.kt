@@ -35,6 +35,12 @@ import androidx.compose.ui.window.DialogProperties
 import dev.fyro.dailycommit.DailyCommitTheme
 import dev.fyro.dailycommit.DailyCommitTokens
 import dev.fyro.dailycommit.model.HabitColor
+import dev.fyro.dailycommit.resources.Res
+import dev.fyro.dailycommit.resources.action_cancel
+import dev.fyro.dailycommit.resources.delete_action
+import dev.fyro.dailycommit.resources.delete_message
+import dev.fyro.dailycommit.resources.delete_title
+import org.jetbrains.compose.resources.stringResource
 
 /** The accent of actions that destroy data. */
 @Composable
@@ -48,9 +54,9 @@ internal fun DeleteHabitDialog(
 ) {
     ConfirmationDialog(
         icon = DailyCommitIcons.Trash,
-        title = "Delete $habitName?",
-        message = "This removes the habit and all its check-ins. You can’t undo this.",
-        confirmLabel = "Delete habit",
+        title = stringResource(Res.string.delete_title, habitName),
+        message = stringResource(Res.string.delete_message),
+        confirmLabel = stringResource(Res.string.delete_action),
         onConfirm = onConfirm,
         onDismiss = onDismiss,
         iconColor = destructiveColor(),
@@ -98,7 +104,7 @@ internal fun ConfirmationDialog(
                 onClick = onConfirm,
             )
             DialogButton(
-                label = "Cancel",
+                label = stringResource(Res.string.action_cancel),
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 onClick = onDismiss,

@@ -18,6 +18,7 @@ import androidx.lifecycle.lifecycleScope
 import dev.fyro.dailycommit.reminders.rememberReminderAccess
 import dev.fyro.dailycommit.reminders.reminderHabitId
 import dev.fyro.dailycommit.settings.ThemeChoice
+import dev.fyro.dailycommit.text.preloadText
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -31,6 +32,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) readHabitToOpen(intent)
         val app = application as DailyCommitApplication
+        // Runs next to the start of the activity, so that the first screen waits less for its text.
+        app.scope.launch { preloadText() }
         val versionName = packageManager.getPackageInfo(packageName, 0).versionName
         val releaseSource = GitHubReleaseSource()
 

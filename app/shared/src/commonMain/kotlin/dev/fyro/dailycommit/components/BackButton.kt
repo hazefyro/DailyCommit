@@ -20,6 +20,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.fyro.dailycommit.DailyCommitTheme
 import dev.fyro.dailycommit.DailyCommitTokens
+import dev.fyro.dailycommit.resources.Res
+import dev.fyro.dailycommit.resources.action_back_to
+import org.jetbrains.compose.resources.stringResource
 
 /** Names the screen that opens next, for example "Today". */
 @Composable
@@ -28,6 +31,7 @@ internal fun BackButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val description = stringResource(Res.string.action_back_to, destination)
     TextButton(
         onClick = onClick,
         shape = RoundedCornerShape(DailyCommitTokens.Radius.control),
@@ -38,7 +42,7 @@ internal fun BackButton(
             modifier
                 .offset(x = (-12).dp)
                 .heightIn(min = DailyCommitTokens.Layout.controlHeight)
-                .semantics { contentDescription = "Back to $destination" },
+                .semantics { contentDescription = description },
     ) {
         Icon(
             imageVector = DailyCommitIcons.ArrowLeft,

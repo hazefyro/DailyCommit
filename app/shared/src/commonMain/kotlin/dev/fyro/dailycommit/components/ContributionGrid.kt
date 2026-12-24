@@ -33,13 +33,27 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.fyro.dailycommit.DailyCommitTheme
 import dev.fyro.dailycommit.DailyCommitTokens
-import dev.fyro.dailycommit.today.shortMonthLabel
+import dev.fyro.dailycommit.resources.Res
+import dev.fyro.dailycommit.resources.weekday_friday_letter
+import dev.fyro.dailycommit.resources.weekday_monday_letter
+import dev.fyro.dailycommit.resources.weekday_sunday_letter
+import dev.fyro.dailycommit.resources.weekday_wednesday_letter
+import dev.fyro.dailycommit.text.asString
+import dev.fyro.dailycommit.text.shortLabel
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Month
 import kotlinx.datetime.isoDayNumber
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-private val WEEKDAY_LABELS = listOf(0 to "M", 2 to "W", 4 to "F", 6 to "S")
+private val WEEKDAY_LABELS =
+    listOf(
+        0 to Res.string.weekday_monday_letter,
+        2 to Res.string.weekday_wednesday_letter,
+        4 to Res.string.weekday_friday_letter,
+        6 to Res.string.weekday_sunday_letter,
+    )
 private val WEEKDAY_LABEL_WIDTH = 26.dp
 private val LABEL_GAP = 6.dp
 
@@ -98,6 +112,9 @@ internal fun ContributionGrid(
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
     val labelStyle = DailyCommitTheme.typography.gridLabel
+    val weekdayNames =
+        if (showLabels) WEEKDAY_LABELS.map { (day, letter) -> day to stringResource(letter) } else emptyList()
+    val monthNames = if (showLabels) Month.entries.map { stringResource(it.shortLabel) } else emptyList()
     val colors =
         GridColors(
             accent = accentColor,
@@ -108,14 +125,8 @@ internal fun ContributionGrid(
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val weekdayLabels =
-            remember(showLabels, textMeasurer, labelStyle) {
-                if (showLabels) {
-                    WEEKDAY_LABELS.map { (day, text) ->
-                        day to textMeasurer.measure(text, labelStyle)
-                    }
-                } else {
-                    emptyList()
-                }
+            remember(weekdayNames, textMeasurer, labelStyle) {
+                weekdayNames.map { (day, text) -> day to textMeasurer.measure(text, labelStyle) }
             }
         val left = with(density) { gridStart(weekdayLabels) }
         val gridWidth = with(density) { maxWidth.toPx() } - left
@@ -137,14 +148,15 @@ internal fun ContributionGrid(
                 }
             }
         val monthLabels =
-            remember(grid, geometry, showLabels, textMeasurer, labelStyle) {
+            remember(grid, geometry, monthNames, textMeasurer, labelStyle) {
                 if (showLabels) {
-                    monthLabels(grid, geometry, textMeasurer, labelStyle, constraints.maxWidth)
+                    monthLabels(grid, geometry, monthNames, textMeasurer, labelStyle, constraints.maxWidth)
                 } else {
                     emptyList()
                 }
             }
 
+        val description = remember(grid) { grid.description() }.asString()
         val previousGrid = remember { Ref<HabitHeatmap>() }
         val motion = remember(grid) { grid.motionSince(previousGrid.value) }
         val clock = remember(grid) { Animatable(0f) }
@@ -158,7 +170,7 @@ internal fun ContributionGrid(
                 Modifier
                     .fillMaxWidth()
                     .height(with(density) { geometry.height.toDp() })
-                    .semantics { contentDescription = grid.description() },
+                    .semantics { contentDescription = description },
         ) {
             monthLabels.forEach { (x, text) -> drawText(text, colors.label, Offset(x, 0f)) }
             weekdayLabels.forEach { (day, text) ->
@@ -196,6 +208,7 @@ internal fun weeksThatFit(
 private fun monthLabels(
     grid: HabitHeatmap,
     geometry: GridGeometry,
+    monthNames: List<String>,
     textMeasurer: TextMeasurer,
     style: TextStyle,
     maxWidth: Int,
@@ -207,7 +220,7 @@ private fun monthLabels(
     for (index in grid.weeks.indices.reversed()) {
         val days = grid.weeks[index].days
         val labeledDay = days.firstOrNull { it.date.day == 1 } ?: days.first().takeIf { index == 0 } ?: continue
-        val text = textMeasurer.measure(shortMonthLabel(labeledDay.date.month), style)
+        val text = textMeasurer.measure(monthNames[labeledDay.date.month.ordinal], style)
         val x = minOf(geometry.x(index), (maxWidth - text.size.width).toFloat())
         if (x + text.size.width + minGap <= limit) {
             labels += x to text

@@ -37,6 +37,7 @@ import dev.fyro.dailycommit.DailyCommitTheme
 import dev.fyro.dailycommit.DailyCommitTokens
 import dev.fyro.dailycommit.domain.HabitStatistics
 import dev.fyro.dailycommit.domain.StatisticsBar
+import dev.fyro.dailycommit.text.asString
 
 private const val LABELS_THAT_FIT = 6
 private const val NUMBERS_THAT_FIT = 12
@@ -78,9 +79,11 @@ internal fun HabitStatisticsChart(
             // Counted from the current bar, which always has its label.
             val age = bars.lastIndex - index
             key(statistics.period, bar.start) {
+                val description =
+                    if (bar.daysCounted > 0) formatBarDescription(bar, statistics.barSize).asString() else null
                 ChartColumn(
                     bar = bar,
-                    label = formatBarLabel(bar, statistics.barSize).takeIf { age % labelStep == 0 },
+                    label = if (age % labelStep == 0) formatBarLabel(bar, statistics.barSize).asString() else null,
                     labelSlots = labelStep,
                     showNumber = age % numberStep == 0,
                     scale = scale,
@@ -91,9 +94,7 @@ internal fun HabitStatisticsChart(
                     growth = { motion.barGrowth(index) },
                     modifier =
                         Modifier.weight(1f).clearAndSetSemantics {
-                            if (bar.daysCounted > 0) {
-                                contentDescription = formatBarDescription(bar, statistics.barSize)
-                            }
+                            if (description != null) contentDescription = description
                         },
                 )
             }

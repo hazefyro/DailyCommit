@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import dev.fyro.dailycommit.DailyCommitTheme
 import dev.fyro.dailycommit.domain.StatisticsPeriod
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 private const val LABEL_COLOR_MILLIS = 150
@@ -81,6 +82,7 @@ private fun PeriodOption(
     onSelect: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val description = stringResource(period.description)
     val color =
         animateColorAsState(
             targetValue =
@@ -93,11 +95,11 @@ private fun PeriodOption(
                 .heightIn(min = 38.dp)
                 .clip(THUMB_SHAPE)
                 .selectable(selected = isSelected, role = Role.RadioButton, onClick = onSelect)
-                .semantics { contentDescription = period.description },
+                .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         BasicText(
-            text = period.label,
+            text = stringResource(period.label),
             style = DailyCommitTheme.typography.action,
             color = { color.value },
             maxLines = 1,

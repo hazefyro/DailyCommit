@@ -9,8 +9,20 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import dev.fyro.dailycommit.components.DailyCommitIcons
+import dev.fyro.dailycommit.resources.Res
+import dev.fyro.dailycommit.resources.updates_automatic
+import dev.fyro.dailycommit.resources.updates_available
+import dev.fyro.dailycommit.resources.updates_check
+import dev.fyro.dailycommit.resources.updates_checking
+import dev.fyro.dailycommit.resources.updates_failed
+import dev.fyro.dailycommit.resources.updates_title
+import dev.fyro.dailycommit.resources.updates_up_to_date
 import dev.fyro.dailycommit.updates.LATEST_RELEASE_PAGE
+import dev.fyro.dailycommit.updates.UpdateMessage
 import dev.fyro.dailycommit.updates.UpdateUiState
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun UpdatesSection(
@@ -18,12 +30,12 @@ internal fun UpdatesSection(
     actions: UpdateActions,
     onOpenLink: (String) -> Unit,
 ) {
-    SettingsSection(title = "Updates") {
+    SettingsSection(title = stringResource(Res.string.updates_title)) {
         SettingsGroup {
             if (state.availableVersion != null) {
                 SettingsRow(
                     icon = DailyCommitIcons.Download,
-                    label = "Version ${state.availableVersion} is available",
+                    label = stringResource(Res.string.updates_available, state.availableVersion),
                     action = RowAction.OPEN_BROWSER,
                     // Says it aloud when the row shows up after "Check now".
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -33,21 +45,28 @@ internal fun UpdatesSection(
             }
             SettingsSwitchRow(
                 icon = DailyCommitIcons.Refresh,
-                label = "Check once a day",
+                label = stringResource(Res.string.updates_automatic),
                 isOn = state.isAutomatic,
                 onChange = actions.onSetAutomatic,
             )
             SettingsDivider()
             SettingsRow(
                 icon = DailyCommitIcons.Search,
-                label = "Check now",
-                value = if (state.isChecking) "Checking…" else null,
+                label = stringResource(Res.string.updates_check),
+                value = if (state.isChecking) stringResource(Res.string.updates_checking) else null,
                 action = RowAction.RUN,
                 onClick = actions.onCheckNow,
             )
         }
     }
 }
+
+internal val UpdateMessage.text: StringResource
+    get() =
+        when (this) {
+            UpdateMessage.UP_TO_DATE -> Res.string.updates_up_to_date
+            UpdateMessage.FAILED -> Res.string.updates_failed
+        }
 
 /** Tells how a check that the user asked for went. */
 @Composable
@@ -58,7 +77,7 @@ internal fun UpdateFeedback(
 ) {
     LaunchedEffect(state.message) {
         val message = state.message ?: return@LaunchedEffect
-        snackbarHostState.showSnackbar(message.text, duration = SnackbarDuration.Long)
+        snackbarHostState.showSnackbar(getString(message.text), duration = SnackbarDuration.Long)
         actions.onDismissMessage()
     }
 }

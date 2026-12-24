@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.archivedHabits
 import dev.fyro.dailycommit.repository.HabitRepository
-import dev.fyro.dailycommit.today.shortMonthLabel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -15,6 +14,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
@@ -48,8 +48,8 @@ sealed interface SettingsPage {
 @Immutable
 data class ArchivedHabitItem(
     val habit: Habit,
-    /** For example "Since Dec 12". */
-    val archivedSince: String,
+    val archivedOn: LocalDate,
+    val isArchivedThisYear: Boolean,
 )
 
 @Immutable
@@ -75,24 +75,24 @@ class SettingsViewModel(
             SettingsUiState(
                 page = page,
                 theme = settings.theme,
-                archivedHabits =
-                    habits.archivedHabits().map { habit ->
-                        ArchivedHabitItem(
-                            habit = habit,
-                            archivedSince =
-                                formatArchivedSince(
-                                    archivedAt = habit.archivedAt ?: habit.updatedAt,
-                                    now = clock.now(),
-                                    timeZone = timeZoneProvider(),
-                                ),
-                        )
-                    },
+                archivedHabits = habits.archivedHabits().map(::toArchivedItem),
             )
         }.stateIn(
             scope = actionScope,
             started = SharingStarted.Eagerly,
             initialValue = SettingsUiState(theme = store.settings.value.theme),
         )
+
+    private fun toArchivedItem(habit: Habit): ArchivedHabitItem {
+        val timeZone = timeZoneProvider()
+        val archivedOn = (habit.archivedAt ?: habit.updatedAt).toLocalDateTime(timeZone).date
+        val today = clock.now().toLocalDateTime(timeZone).date
+        return ArchivedHabitItem(
+            habit = habit,
+            archivedOn = archivedOn,
+            isArchivedThisYear = archivedOn.year == today.year,
+        )
+    }
 
     fun open(page: SettingsPage = SettingsPage.Main) {
         this.page.value = page
@@ -115,15 +115,4 @@ class SettingsViewModel(
     fun delete(habitId: Uuid) {
         actionScope.launch { repository.deleteHabit(habitId, at = clock.now()) }
     }
-}
-
-/** Adds the year only when it is not the current one. */
-internal fun formatArchivedSince(
-    archivedAt: Instant,
-    now: Instant,
-    timeZone: TimeZone,
-): String {
-    val date = archivedAt.toLocalDateTime(timeZone).date
-    val label = "Since ${shortMonthLabel(date.month)} ${date.day}"
-    return if (date.year == now.toLocalDateTime(timeZone).year) label else "$label, ${date.year}"
 }

@@ -43,6 +43,27 @@ Planned work and the roadmap are tracked in [GitHub Issues](https://github.com/h
    - iOS Simulator tests (macOS): `just test-ios` (or `./gradlew :data:iosSimulatorArm64Test :app:shared:iosSimulatorArm64Test`)
 5. Open a pull request against `main` with a clear title (Conventional Commits style such as `feat:`, `fix:`, or `chore:` is preferred) and describe what changed and how it was tested.
 
+## Text and translations
+
+Everything the user reads is in `app/shared/src/commonMain/composeResources/values/strings.xml`, including text for screen readers and notifications. The app follows the language of the system.
+
+To add text:
+
+- Give it a name that starts with its screen, such as `settings_theme`, and add a comment when a translator could not know what a placeholder holds.
+- Write whole sentences with numbered placeholders, such as `%1$s of %2$d`, so that a translation can change the order. Do not join pieces of text in code.
+- Use `<plurals>` for everything that depends on a number, even if the English forms are the same.
+- Read it with `stringResource` in a composable. Functions outside of one return a `UiText` (`uiText`, `uiTextFor`), and view models return a state or an error, not text.
+- Names such as DailyCommit, Geist and GitHub stay in code, and so do messages of `require`, which users never see.
+
+To add a language, for example German:
+
+1. Copy `values/strings.xml` to `values-de/strings.xml` and translate it. Add the plural forms that the language needs, such as `few` and `many`.
+2. Add `<locale android:name="de" />` to `app/androidApp/src/main/res/xml/locales_config.xml`.
+3. Translate `reminder_channel_name` in `app/androidApp/src/main/res/values-de/strings.xml`. Android shows it in the system settings.
+4. Run `just test`. `TranslationsTest` finds missing texts, wrong placeholders and a missing entry in `locales_config.xml`.
+
+Tests that compare English text belong in `jvmTest`, because Android host tests and web tests cannot read the resources.
+
 ## Changing the database
 
 Room writes the schema of each database version to `data/schemas`. Commit these files and never edit them by hand. After a version has been released, any change to an entity needs a higher `version` in `DailyCommitDatabase` and a migration, so that people keep their data.

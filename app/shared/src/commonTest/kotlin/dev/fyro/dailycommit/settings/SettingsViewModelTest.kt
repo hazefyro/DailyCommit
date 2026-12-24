@@ -42,8 +42,8 @@ class SettingsViewModelTest {
 
             assertEquals(
                 listOf(
-                    ArchivedHabitItem(spanish, "Since Dec 12"),
-                    ArchivedHabitItem(walk, "Since Oct 3, 2025"),
+                    ArchivedHabitItem(spanish, LocalDate(2026, 12, 12), isArchivedThisYear = true),
+                    ArchivedHabitItem(walk, LocalDate(2025, 10, 3), isArchivedThisYear = false),
                 ),
                 viewModel.uiState.value.archivedHabits,
             )

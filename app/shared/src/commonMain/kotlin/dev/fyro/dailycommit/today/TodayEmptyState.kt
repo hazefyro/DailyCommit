@@ -37,6 +37,11 @@ import dev.fyro.dailycommit.components.HabitIconBadge
 import dev.fyro.dailycommit.components.toAccentColor
 import dev.fyro.dailycommit.model.HabitColor
 import dev.fyro.dailycommit.model.HabitIcon
+import dev.fyro.dailycommit.resources.Res
+import dev.fyro.dailycommit.resources.today_empty_action
+import dev.fyro.dailycommit.resources.today_empty_message
+import dev.fyro.dailycommit.resources.today_empty_title
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 
 private const val HERO_COLS = 15
@@ -78,7 +83,7 @@ internal fun TodayEmptyState(
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "Start with one habit",
+            text = stringResource(Res.string.today_empty_title),
             style = DailyCommitTheme.typography.detailTitle,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
@@ -87,7 +92,7 @@ internal fun TodayEmptyState(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "Each square represents one day.",
+            text = stringResource(Res.string.today_empty_message),
             style = DailyCommitTheme.typography.body,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -113,7 +118,7 @@ internal fun TodayEmptyState(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Create first habit",
+                text = stringResource(Res.string.today_empty_action),
                 style =
                     if (DailyCommitTheme.isWide) {
                         DailyCommitTheme.typography.actionWide

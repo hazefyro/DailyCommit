@@ -119,17 +119,6 @@ class BackupViewModelTest {
             assertEquals(BackupMessage.DAMAGED, importing.nextMessage())
         }
 
-    @Test
-    fun describesOnlyWhatChanges() {
-        val expected =
-            mapOf(
-                ImportSummary(addedHabits = 2, addedEntries = 1) to "Adds 2 habits and 1 entry.",
-                ImportSummary(changedEntries = 3) to "Updates 3 entries.",
-                ImportSummary(1, 1, 5, 2) to "Adds 1 habit and 5 entries. Updates 1 habit and 2 entries.",
-            )
-        for ((summary, text) in expected) assertEquals(text, summary.describe())
-    }
-
     private fun TestScope.viewModel(repository: HabitRepository) =
         BackupViewModel(repository = repository, scope = backgroundScope)
 

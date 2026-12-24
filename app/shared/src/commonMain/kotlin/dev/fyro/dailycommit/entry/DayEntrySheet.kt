@@ -57,7 +57,6 @@ import dev.fyro.dailycommit.components.toAccentColor
 import dev.fyro.dailycommit.details.formatHabitTarget
 import dev.fyro.dailycommit.details.hasDailyAmount
 import dev.fyro.dailycommit.domain.isGoalMet
-import dev.fyro.dailycommit.form.AMOUNT_ERROR
 import dev.fyro.dailycommit.form.FORM_CONTROL_SHAPE
 import dev.fyro.dailycommit.form.FormInput
 import dev.fyro.dailycommit.form.FormSection
@@ -74,8 +73,33 @@ import dev.fyro.dailycommit.form.staysAboveKeyboard
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitType
-import dev.fyro.dailycommit.today.formatTodayDate
+import dev.fyro.dailycommit.resources.Res
+import dev.fyro.dailycommit.resources.action_cancel
+import dev.fyro.dailycommit.resources.action_close
+import dev.fyro.dailycommit.resources.action_save_changes
+import dev.fyro.dailycommit.resources.entry_check_in
+import dev.fyro.dailycommit.resources.entry_check_in_done
+import dev.fyro.dailycommit.resources.entry_check_in_not_done
+import dev.fyro.dailycommit.resources.entry_clear
+import dev.fyro.dailycommit.resources.entry_decrease
+import dev.fyro.dailycommit.resources.entry_increase
+import dev.fyro.dailycommit.resources.entry_note
+import dev.fyro.dailycommit.resources.entry_note_not_saved
+import dev.fyro.dailycommit.resources.entry_note_spoken
+import dev.fyro.dailycommit.resources.entry_set_to_goal
+import dev.fyro.dailycommit.resources.entry_switch_off
+import dev.fyro.dailycommit.resources.entry_switch_on
+import dev.fyro.dailycommit.resources.entry_total
+import dev.fyro.dailycommit.resources.entry_total_complete
+import dev.fyro.dailycommit.resources.entry_total_none
+import dev.fyro.dailycommit.resources.entry_total_partial
+import dev.fyro.dailycommit.resources.entry_total_with_unit
+import dev.fyro.dailycommit.resources.form_amount_error
+import dev.fyro.dailycommit.text.asString
+import dev.fyro.dailycommit.text.formatFullDate
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 private val STEP_BUTTON_SIZE = 48.dp
 private val STEP_BUTTON_RADIUS = 14.dp
@@ -99,7 +123,7 @@ fun DayEntrySheet(
         FormSheet(onDismiss = onDismiss) { close ->
             DayEntryForm(
                 entry = entry,
-                title = formatTodayDate(entry.date, today),
+                title = formatFullDate(entry.date, today).asString(),
                 amount = amount,
                 note = note,
                 onClose = close,
@@ -127,14 +151,20 @@ private fun DayEntryForm(
 
     SheetStep(
         title = title,
-        closeLabel = "Close",
+        closeLabel = stringResource(Res.string.action_close),
         onClose = onClose,
         titleStyle = DailyCommitTheme.typography.dialogTitle,
     ) {
         HabitRow(habit)
 
         if (habit.type == HabitType.BOOLEAN) {
-            EntryCard(label = "Check-in", status = if (total == Fixed.ZERO) "Not done" else "Done") {
+            EntryCard(
+                label = stringResource(Res.string.entry_check_in),
+                status =
+                    stringResource(
+                        if (total == Fixed.ZERO) Res.string.entry_check_in_not_done else Res.string.entry_check_in_done,
+                    ),
+            ) {
                 DoneSwitch(
                     isDone = total != Fixed.ZERO,
                     accentColor = habit.color.toAccentColor(DailyCommitTheme.isDark),
@@ -142,10 +172,10 @@ private fun DayEntryForm(
                 )
             }
         } else {
-            val error = if (showErrors && total == null) AMOUNT_ERROR else null
+            val error = if (showErrors && total == null) stringResource(Res.string.form_amount_error) else null
             EntryCard(
-                label = "Daily total",
-                status = total?.let { totalStatus(habit, it) }.orEmpty(),
+                label = stringResource(Res.string.entry_total),
+                status = total?.let { stringResource(totalStatus(habit, it)) }.orEmpty(),
                 modifier = Modifier.staysAboveKeyboard(errorText = error),
             ) {
                 AmountRow(amount = amount, unit = habit.unit, errorText = error, focus = amountFocus)
@@ -162,16 +192,16 @@ private fun DayEntryForm(
             }
         }
 
-        FormSection(label = "Note (optional)") {
+        FormSection(label = stringResource(Res.string.entry_note)) {
             FormTextField(
                 state = note,
-                label = "Note, optional",
+                label = stringResource(Res.string.entry_note_spoken),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 multiLine = true,
             )
             if (total == Fixed.ZERO && note.text.isNotBlank()) {
                 Text(
-                    text = "The note is saved only together with an entry.",
+                    text = stringResource(Res.string.entry_note_not_saved),
                     style = DailyCommitTheme.typography.label,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -210,7 +240,7 @@ private fun HabitRow(habit: Habit) {
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = formatHabitTarget(habit),
+                text = formatHabitTarget(habit).asString(),
                 style = DailyCommitTheme.typography.label,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -278,7 +308,7 @@ private fun DoneSwitch(
             )
         }
         Text(
-            text = if (isDone) "Completed" else "Mark complete",
+            text = stringResource(if (isDone) Res.string.entry_switch_on else Res.string.entry_switch_off),
             style = DailyCommitTheme.typography.actionWide,
             color = contentColor,
         )
@@ -303,7 +333,7 @@ private fun AmountRow(
     ) {
         StepButton(
             icon = DailyCommitIcons.Minus,
-            label = "Decrease daily total",
+            label = stringResource(Res.string.entry_decrease),
             enabled = canDecreaseAmount(text),
             onClick = { amount.setTextAndPlaceCursorAtEnd(decreaseAmount(text)) },
             size = STEP_BUTTON_SIZE,
@@ -321,7 +351,9 @@ private fun AmountRow(
         ) {
             FormInput(
                 state = amount,
-                label = listOfNotNull("Daily total", unit).joinToString(", "),
+                label =
+                    unit?.let { stringResource(Res.string.entry_total_with_unit, it) }
+                        ?: stringResource(Res.string.entry_total),
                 textStyle = textStyle.copy(textAlign = TextAlign.End),
                 placeholder = "0",
                 errorText = errorText,
@@ -345,7 +377,7 @@ private fun AmountRow(
         }
         StepButton(
             icon = DailyCommitIcons.Plus,
-            label = "Increase daily total",
+            label = stringResource(Res.string.entry_increase),
             enabled = true,
             onClick = { amount.setTextAndPlaceCursorAtEnd(increaseAmount(text)) },
             size = STEP_BUTTON_SIZE,
@@ -361,14 +393,14 @@ private fun QuickAmounts(
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         QuickAmountButton(
-            label = "Clear",
+            label = stringResource(Res.string.entry_clear),
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             onClick = { onSelect(Fixed.ZERO) },
             modifier = Modifier.weight(1f),
         )
         if (habit.hasDailyAmount) {
             QuickAmountButton(
-                label = "Set to goal",
+                label = stringResource(Res.string.entry_set_to_goal),
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 onClick = { onSelect(habit.targetValue) },
                 modifier = Modifier.weight(1f),
@@ -416,18 +448,23 @@ private fun Actions(
             contentPadding = PaddingValues(horizontal = 8.dp),
             modifier = Modifier.weight(1f).heightIn(min = DailyCommitTokens.Layout.primaryActionHeight),
         ) {
-            Text(text = "Cancel", style = DailyCommitTheme.typography.actionWide)
+            Text(text = stringResource(Res.string.action_cancel), style = DailyCommitTheme.typography.actionWide)
         }
-        SheetPrimaryButton(label = "Save changes", onClick = onSave, icon = null, modifier = Modifier.weight(2f))
+        SheetPrimaryButton(
+            label = stringResource(Res.string.action_save_changes),
+            onClick = onSave,
+            icon = null,
+            modifier = Modifier.weight(2f),
+        )
     }
 }
 
 private fun totalStatus(
     habit: Habit,
     total: Fixed,
-): String =
+): StringResource =
     when {
-        total == Fixed.ZERO -> "No entry"
-        habit.isGoalMet(total) -> "Complete"
-        else -> "Partial"
+        total == Fixed.ZERO -> Res.string.entry_total_none
+        habit.isGoalMet(total) -> Res.string.entry_total_complete
+        else -> Res.string.entry_total_partial
     }

@@ -54,7 +54,7 @@ private data class DialogSelection(
     val habitId: Uuid,
     val date: LocalDate,
     val generation: Long,
-    val errorMessage: String? = null,
+    val error: TodayError? = null,
 )
 
 /** The order shown while a habit is dragged and until the new order is saved. */
@@ -70,7 +70,7 @@ private data class LocalTodayState(
     val commitSelection: DialogSelection? = null,
     val orderDraft: HabitOrderDraft? = null,
     val nextGeneration: Long = 1L,
-    val errorMessage: String? = null,
+    val error: TodayError? = null,
 )
 
 /** Everything on the screen that depends on the history of the habits. */
@@ -192,10 +192,8 @@ class TodayViewModel(
                             date = today,
                             at = clock.now(),
                         )
-                    } catch (e: IllegalArgumentException) {
-                        localState.update {
-                            it.copy(errorMessage = e.message ?: "Unable to record entry.")
-                        }
+                    } catch (_: IllegalArgumentException) {
+                        localState.update { it.copy(error = TodayError.ENTRY_NOT_SAVED) }
                     }
                 }
             }
@@ -246,10 +244,9 @@ class TodayViewModel(
                 localState.update { state ->
                     clearCommitSelectionIfMatching(state, requestGeneration)
                 }
-            } catch (e: IllegalArgumentException) {
-                val message = e.message ?: "Unable to record entry."
+            } catch (_: IllegalArgumentException) {
                 localState.update { state ->
-                    applyCommitError(state, requestGeneration, message)
+                    applyCommitError(state, requestGeneration, TodayError.ENTRY_NOT_SAVED)
                 }
             }
         }
@@ -273,7 +270,7 @@ class TodayViewModel(
     }
 
     fun dismissError() {
-        localState.update { it.copy(errorMessage = null) }
+        localState.update { it.copy(error = null) }
     }
 
     fun startDragging() {
@@ -361,12 +358,12 @@ private fun clearCommitSelectionIfMatching(
 private fun applyCommitError(
     state: LocalTodayState,
     requestGeneration: Long?,
-    message: String,
+    error: TodayError,
 ): LocalTodayState =
     if (requestGeneration != null && state.commitSelection?.generation == requestGeneration) {
-        state.copy(commitSelection = state.commitSelection.copy(errorMessage = message))
+        state.copy(commitSelection = state.commitSelection.copy(error = error))
     } else {
-        state.copy(errorMessage = message)
+        state.copy(error = error)
     }
 
 /** Keeps the items of [previous] whose habit and entries did not change, so that only the others are calculated. */
@@ -414,7 +411,7 @@ private fun buildTodayUiState(
                 habit = item.habit,
                 date = selection.date,
                 currentTotal = item.totals[selection.date] ?: Fixed.ZERO,
-                errorMessage = selection.errorMessage,
+                error = selection.error,
             )
         }
 
@@ -427,7 +424,7 @@ private fun buildTodayUiState(
         isCreateDialogOpen = local.createDialogGeneration != null,
         newHabitColor = local.newHabitColor,
         commitDialogTarget = commitDialogTarget,
-        errorMessage = local.errorMessage,
+        error = local.error,
     )
 }
 

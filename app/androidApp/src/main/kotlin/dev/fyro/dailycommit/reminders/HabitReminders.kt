@@ -53,7 +53,7 @@ class HabitReminders(
                 .dueReminders(plan.read(), totalsByHabit, now, timeZone)
                 .forEach { habit ->
                     val totals = totalsByHabit[habit.id].orEmpty()
-                    notifications.show(habit, formatReminderText(habit, totals, today))
+                    notifications.show(habit, loadReminderText(habit, totals, today))
                 }
 
             val next = habits.nextReminders(now, timeZone)

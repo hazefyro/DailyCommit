@@ -21,16 +21,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.time.Clock
 
-enum class BackupMessage(
-    val text: String,
-) {
-    EXPORTED("Data exported."),
-    EXPORT_FAILED("The file could not be saved. Try another folder."),
-    IMPORTED("Data imported."),
-    UP_TO_DATE("Nothing to import. Your data is already up to date."),
-    READ_FAILED("The file could not be opened. Nothing was changed."),
-    DAMAGED("This file is damaged or is not a DailyCommit export. Nothing was changed."),
-    NEWER_FORMAT("This file needs a newer version of DailyCommit. Update the app first. Nothing was changed."),
+enum class BackupMessage {
+    EXPORTED,
+    EXPORT_FAILED,
+    IMPORTED,
+    UP_TO_DATE,
+    READ_FAILED,
+    DAMAGED,
+    NEWER_FORMAT,
 }
 
 @Immutable
@@ -124,19 +122,3 @@ class BackupViewModel(
         _uiState.update { it.copy(message = message) }
     }
 }
-
-/** For example "Adds 2 habits and 1 entry. Updates 3 entries." */
-internal fun ImportSummary.describe(): String =
-    listOfNotNull(
-        describeRecords(addedHabits, addedEntries)?.let { "Adds $it." },
-        describeRecords(changedHabits, changedEntries)?.let { "Updates $it." },
-    ).joinToString(" ")
-
-private fun describeRecords(
-    habits: Int,
-    entries: Int,
-): String? =
-    listOfNotNull(
-        habits.takeIf { it > 0 }?.let { if (it == 1) "1 habit" else "$it habits" },
-        entries.takeIf { it > 0 }?.let { if (it == 1) "1 entry" else "$it entries" },
-    ).joinToString(" and ").ifEmpty { null }

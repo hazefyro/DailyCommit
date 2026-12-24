@@ -14,6 +14,8 @@ import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import dev.fyro.dailycommit.DailyCommitTheme
+import dev.fyro.dailycommit.text.read
+import dev.fyro.dailycommit.text.uiText
 import dev.fyro.dailycommit.updates.UpdateMessage
 import dev.fyro.dailycommit.updates.UpdateUiState
 import kotlinx.coroutines.Dispatchers
@@ -89,9 +91,9 @@ class SettingsScreenTest {
             listOf(IllegalArgumentException(), UnsupportedOperationException(), IOException())
         for ((failure, link) in failures.zip(AboutLink.entries)) {
             openUri = { throw failure }
-            tap(link.label)
+            tap(uiText(link.label).read())
 
-            assertEquals(listOf(browserFailureMessage(link.url)), texts().filter { "could not be opened" in it })
+            assertEquals(listOf(browserFailureText(link.url).read()), texts().filter { "could not be opened" in it })
         }
     }
 
@@ -122,7 +124,7 @@ class SettingsScreenTest {
         updateState = UpdateUiState(message = UpdateMessage.UP_TO_DATE)
         draw()
 
-        assertTrue(UpdateMessage.UP_TO_DATE.text in texts())
+        assertTrue(uiText(UpdateMessage.UP_TO_DATE.text).read() in texts())
     }
 
     private fun tap(

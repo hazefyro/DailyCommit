@@ -28,6 +28,13 @@ import dev.fyro.dailycommit.domain.HabitStatistics
 import dev.fyro.dailycommit.domain.StatisticsPeriod
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitFrequency
+import dev.fyro.dailycommit.resources.Res
+import dev.fyro.dailycommit.resources.date_range
+import dev.fyro.dailycommit.resources.date_since
+import dev.fyro.dailycommit.text.asString
+import dev.fyro.dailycommit.text.formatShortDate
+import dev.fyro.dailycommit.text.formatShortDateWithYear
+import org.jetbrains.compose.resources.stringResource
 
 /** How regular the habit was in a period that the user chooses. */
 @Composable
@@ -49,7 +56,7 @@ internal fun HabitStatisticsCard(
                 onSelect = onSelectPeriod,
                 modifier = Modifier.padding(bottom = 20.dp),
             )
-            CardTitle(statisticsTitle(habit.frequency))
+            CardTitle(stringResource(statisticsTitle(habit.frequency)))
             StatisticsShare(
                 habit = habit,
                 statistics = statistics,
@@ -66,9 +73,14 @@ internal fun HabitStatisticsCard(
                 modifier = Modifier.textEntrance(motion),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                CardTitle(chartTitle(habit.frequency, statistics.barSize))
+                CardTitle(chartTitle(habit.frequency, statistics.barSize).asString())
                 Text(
-                    text = "${formatShortDate(statistics.start)} – ${formatShortDate(statistics.end)}",
+                    text =
+                        stringResource(
+                            Res.string.date_range,
+                            formatShortDateWithYear(statistics.start).asString(),
+                            formatShortDateWithYear(statistics.end).asString(),
+                        ),
                     style = DailyCommitTheme.typography.progress,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -108,7 +120,7 @@ private fun StatisticsShare(
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RollingText(formatPercent(statistics)) { percent ->
+        RollingText(formatPercent(statistics).asString()) { percent ->
             Text(
                 text = percent,
                 style = DailyCommitTheme.typography.share,
@@ -118,8 +130,10 @@ private fun StatisticsShare(
             )
         }
         Column(modifier = Modifier.weight(1f).textEntrance(motion)) {
-            SupportingText(formatShare(statistics, habit.frequency))
-            SupportingText("Since ${formatShortDate(statistics.trackedFrom)}")
+            SupportingText(formatShare(statistics, habit.frequency).asString())
+            SupportingText(
+                stringResource(Res.string.date_since, formatShortDateWithYear(statistics.trackedFrom).asString()),
+            )
         }
     }
 }
@@ -155,7 +169,7 @@ private fun StatisticsTotals(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SupportingText(label, modifier = Modifier.weight(1f))
+                SupportingText(label.asString(), modifier = Modifier.weight(1f))
                 RollingText(value) { shown ->
                     Text(
                         text = shown,

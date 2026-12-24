@@ -99,6 +99,12 @@ composeCompiler {
     stabilityConfigurationFiles.add(layout.projectDirectory.file("compose-stability.conf"))
 }
 
+tasks.named<Test>("jvmTest") {
+    // The tests expect the English text.
+    systemProperty("user.language", "en")
+    inputs.file(rootProject.file("app/androidApp/src/main/res/xml/locales_config.xml"))
+}
+
 compose.resources {
     packageOfResClass = "dev.fyro.dailycommit.resources"
 }

@@ -9,6 +9,28 @@ import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitFrequency
 import dev.fyro.dailycommit.model.HabitType
+import dev.fyro.dailycommit.resources.Res
+import dev.fyro.dailycommit.resources.amount_of_goal
+import dev.fyro.dailycommit.resources.amount_of_goal_with_unit
+import dev.fyro.dailycommit.resources.amount_today
+import dev.fyro.dailycommit.resources.amount_with_unit
+import dev.fyro.dailycommit.resources.day_completed
+import dev.fyro.dailycommit.resources.day_missed
+import dev.fyro.dailycommit.resources.day_no_entry
+import dev.fyro.dailycommit.resources.day_partial
+import dev.fyro.dailycommit.resources.day_upcoming
+import dev.fyro.dailycommit.resources.quick_action_commit
+import dev.fyro.dailycommit.resources.quick_action_done
+import dev.fyro.dailycommit.resources.quick_action_log
+import dev.fyro.dailycommit.resources.quick_action_log_unit
+import dev.fyro.dailycommit.resources.streak_days
+import dev.fyro.dailycommit.resources.today_entry_failed
+import dev.fyro.dailycommit.resources.today_status_completed
+import dev.fyro.dailycommit.resources.today_status_not_done
+import dev.fyro.dailycommit.text.UiText
+import dev.fyro.dailycommit.text.plainText
+import dev.fyro.dailycommit.text.uiText
+import dev.fyro.dailycommit.text.uiTextFor
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -16,6 +38,7 @@ import kotlinx.datetime.Month
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+import org.jetbrains.compose.resources.StringResource
 
 private const val DAYS_IN_WEEK = 7
 
@@ -24,57 +47,53 @@ internal fun weekDatesFor(today: LocalDate): List<LocalDate> {
     return List(DAYS_IN_WEEK) { offset -> monday.plus(offset, DateTimeUnit.DAY) }
 }
 
-/** Adds the year when [date] is not in the year of [today]. */
-internal fun formatTodayDate(
-    date: LocalDate,
-    today: LocalDate = date,
-): String {
-    val day = "${fullWeekdayLabel(date.dayOfWeek)}, ${fullMonthLabel(date.month)} ${date.day}"
-    return if (date.year == today.year) day else "$day, ${date.year}"
-}
+internal val TodayError.message: StringResource
+    get() =
+        when (this) {
+            TodayError.ENTRY_NOT_SAVED -> Res.string.today_entry_failed
+        }
 
-internal fun shortWeekdayLabel(dayOfWeek: DayOfWeek): String =
-    when (dayOfWeek) {
-        DayOfWeek.MONDAY -> "Mon"
-        DayOfWeek.TUESDAY -> "Tue"
-        DayOfWeek.WEDNESDAY -> "Wed"
-        DayOfWeek.THURSDAY -> "Thu"
-        DayOfWeek.FRIDAY -> "Fri"
-        DayOfWeek.SATURDAY -> "Sat"
-        DayOfWeek.SUNDAY -> "Sun"
-    }
+/** The texts of [dayStatusText] that do not depend on the amount. */
+internal val DAY_STATUS_TEXTS: List<StringResource> =
+    listOf(Res.string.day_completed, Res.string.day_missed, Res.string.day_no_entry, Res.string.day_upcoming)
 
-internal fun dayStatusLabel(day: HabitDayState): String =
+/** The state of a day as a part of a longer description. */
+internal fun dayStatusText(day: HabitDayState): UiText =
     when (day.status) {
-        DayStatus.COMPLETE -> "completed"
-        DayStatus.PARTIAL -> "partial, ${day.total}"
-        DayStatus.MISSED -> "missed"
-        DayStatus.REST -> "no entry"
-        DayStatus.FUTURE -> "upcoming"
+        DayStatus.COMPLETE -> uiText(Res.string.day_completed)
+        DayStatus.PARTIAL -> uiText(Res.string.day_partial, day.total)
+        DayStatus.MISSED -> uiText(Res.string.day_missed)
+        DayStatus.REST -> uiText(Res.string.day_no_entry)
+        DayStatus.FUTURE -> uiText(Res.string.day_upcoming)
     }
+
+internal fun Habit.withUnit(value: Fixed): UiText =
+    unit?.let { uiText(Res.string.amount_with_unit, value, it) } ?: plainText(value.toString())
+
+internal fun Habit.ofTarget(value: Fixed): UiText =
+    unit?.let { uiText(Res.string.amount_of_goal_with_unit, value, targetValue, it) }
+        ?: uiText(Res.string.amount_of_goal, value, targetValue)
 
 /** Today's amount, or null for a habit that is only done or not done. */
 internal fun formatTodayAmount(
     habit: Habit,
     todayTotal: Fixed,
-): String? {
-    val unitSuffix = habit.unit?.let { " $it" }.orEmpty()
-    return when {
+): UiText? =
+    when {
         habit.type == HabitType.BOOLEAN -> null
-        habit.targetValue > Fixed.ZERO -> "$todayTotal / ${habit.targetValue}$unitSuffix"
-        else -> "$todayTotal$unitSuffix today"
+        habit.targetValue > Fixed.ZERO -> habit.ofTarget(todayTotal)
+        else -> uiText(Res.string.amount_today, habit.withUnit(todayTotal))
     }
-}
 
 /** First line under the name in Week and Compact. Null when [habitPeriodStats] say enough. */
-internal fun formatHabitSubtitle(item: TodayHabitItem): String? {
+internal fun formatHabitSubtitle(item: TodayHabitItem): UiText? {
     val streak = item.streak
     return when {
         item.habit.type != HabitType.BOOLEAN -> formatTodayAmount(item.habit, item.todayTotal)
         item.habit.frequency != HabitFrequency.Daily -> null
-        streak != null && streak.current > 0 -> "${streak.current} day streak"
-        item.isCompletedToday -> "Completed today"
-        else -> "Not done yet"
+        streak != null && streak.current > 0 -> uiTextFor(streak.current, Res.plurals.streak_days)
+        item.isCompletedToday -> uiText(Res.string.today_status_completed)
+        else -> uiText(Res.string.today_status_not_done)
     }
 }
 
@@ -96,40 +115,19 @@ internal fun formatQuickActionLabel(
     habit: Habit,
     isDone: Boolean,
     wide: Boolean,
-): String? {
-    val unit = habit.unit?.trim()?.takeIf { it.isNotEmpty() }
+): UiText? {
+    val unit = habit.unit?.trim()?.takeIf { it.isNotEmpty() && wide }
     return when (habit.type) {
-        HabitType.BOOLEAN -> if (isDone) "Done" else "Commit"
-        HabitType.COUNT -> if (!isDone && wide && unit != null) "1 $unit" else null
-        HabitType.MEASURABLE -> if (wide && unit != null) "Log $unit" else "Log"
+        HabitType.BOOLEAN -> {
+            uiText(if (isDone) Res.string.quick_action_done else Res.string.quick_action_commit)
+        }
+
+        HabitType.COUNT -> {
+            if (!isDone && unit != null) uiText(Res.string.amount_with_unit, 1, unit) else null
+        }
+
+        HabitType.MEASURABLE -> {
+            if (unit != null) uiText(Res.string.quick_action_log_unit, unit) else uiText(Res.string.quick_action_log)
+        }
     }
 }
-
-private fun fullWeekdayLabel(dayOfWeek: DayOfWeek): String =
-    when (dayOfWeek) {
-        DayOfWeek.MONDAY -> "Monday"
-        DayOfWeek.TUESDAY -> "Tuesday"
-        DayOfWeek.WEDNESDAY -> "Wednesday"
-        DayOfWeek.THURSDAY -> "Thursday"
-        DayOfWeek.FRIDAY -> "Friday"
-        DayOfWeek.SATURDAY -> "Saturday"
-        DayOfWeek.SUNDAY -> "Sunday"
-    }
-
-internal fun shortMonthLabel(month: Month): String = fullMonthLabel(month).take(3)
-
-internal fun fullMonthLabel(month: Month): String =
-    when (month) {
-        Month.JANUARY -> "January"
-        Month.FEBRUARY -> "February"
-        Month.MARCH -> "March"
-        Month.APRIL -> "April"
-        Month.MAY -> "May"
-        Month.JUNE -> "June"
-        Month.JULY -> "July"
-        Month.AUGUST -> "August"
-        Month.SEPTEMBER -> "September"
-        Month.OCTOBER -> "October"
-        Month.NOVEMBER -> "November"
-        Month.DECEMBER -> "December"
-    }

@@ -1,0 +1,580 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- How to add text and translate it: CONTRIBUTING.md, "Text and translations". -->
+<resources>
+
+    <!-- Buttons that are the same everywhere -->
+    <string name="action_cancel">Cancel</string>
+    <string name="action_close">Close</string>
+    <string name="action_save_changes">Save changes</string>
+    <!-- %1$s is the name of the screen that opens -->
+    <string name="action_back_to">Back to %1$s</string>
+
+    <!-- Weekdays -->
+    <string name="weekday_monday">Monday</string>
+    <string name="weekday_tuesday">Tuesday</string>
+    <string name="weekday_wednesday">Wednesday</string>
+    <string name="weekday_thursday">Thursday</string>
+    <string name="weekday_friday">Friday</string>
+    <string name="weekday_saturday">Saturday</string>
+    <string name="weekday_sunday">Sunday</string>
+    <string name="weekday_monday_short">Mon</string>
+    <string name="weekday_tuesday_short">Tue</string>
+    <string name="weekday_wednesday_short">Wed</string>
+    <string name="weekday_thursday_short">Thu</string>
+    <string name="weekday_friday_short">Fri</string>
+    <string name="weekday_saturday_short">Sat</string>
+    <string name="weekday_sunday_short">Sun</string>
+    <!-- The rows of the grid on a wide card. There is room for one or two letters. -->
+    <string name="weekday_monday_letter">M</string>
+    <string name="weekday_wednesday_letter">W</string>
+    <string name="weekday_friday_letter">F</string>
+    <string name="weekday_sunday_letter">S</string>
+
+    <!-- Months as part of a date, such as "December 24" -->
+    <string name="month_january">January</string>
+    <string name="month_february">February</string>
+    <string name="month_march">March</string>
+    <string name="month_april">April</string>
+    <string name="month_may">May</string>
+    <string name="month_june">June</string>
+    <string name="month_july">July</string>
+    <string name="month_august">August</string>
+    <string name="month_september">September</string>
+    <string name="month_october">October</string>
+    <string name="month_november">November</string>
+    <string name="month_december">December</string>
+    <!-- Months without a day, such as "December 2026" -->
+    <string name="month_january_standalone">January</string>
+    <string name="month_february_standalone">February</string>
+    <string name="month_march_standalone">March</string>
+    <string name="month_april_standalone">April</string>
+    <string name="month_may_standalone">May</string>
+    <string name="month_june_standalone">June</string>
+    <string name="month_july_standalone">July</string>
+    <string name="month_august_standalone">August</string>
+    <string name="month_september_standalone">September</string>
+    <string name="month_october_standalone">October</string>
+    <string name="month_november_standalone">November</string>
+    <string name="month_december_standalone">December</string>
+    <!-- Short months, with and without a day -->
+    <string name="month_january_short">Jan</string>
+    <string name="month_february_short">Feb</string>
+    <string name="month_march_short">Mar</string>
+    <string name="month_april_short">Apr</string>
+    <string name="month_may_short">May</string>
+    <string name="month_june_short">Jun</string>
+    <string name="month_july_short">Jul</string>
+    <string name="month_august_short">Aug</string>
+    <string name="month_september_short">Sep</string>
+    <string name="month_october_short">Oct</string>
+    <string name="month_november_short">Nov</string>
+    <string name="month_december_short">Dec</string>
+
+    <!-- Dates -->
+    <!-- %1$s weekday, %2$s month, %3$d day, %4$d year -->
+    <string name="date_full">%1$s, %2$s %3$d</string>
+    <string name="date_full_with_year">%1$s, %2$s %3$d, %4$d</string>
+    <!-- %1$s short month, %2$d day, %3$d year -->
+    <string name="date_short">%1$s %2$d</string>
+    <string name="date_short_with_year">%1$s %2$d, %3$d</string>
+    <string name="date_since">Since %1$s</string>
+    <string name="date_range">%1$s – %2$s</string>
+    <!-- Read aloud. %1$s and %3$s are months, %2$d and %4$d are days. -->
+    <string name="date_range_spoken">%1$s %2$d to %3$s %4$d</string>
+    <string name="date_month">%1$s %2$d</string>
+    <string name="date_quarter">Q%1$d %2$d</string>
+    <!-- %2$s are the last two digits of the year -->
+    <string name="date_quarter_short">Q%1$d '%2$s</string>
+
+    <!-- Time on a 12-hour clock -->
+    <string name="time_am">%1$s AM</string>
+    <string name="time_pm">%1$s PM</string>
+
+    <!-- Amounts and progress -->
+    <!-- %1$s is a number, %2$s is the unit that the user typed -->
+    <string name="amount_with_unit">%1$s %2$s</string>
+    <!-- What is done and the goal, such as "5 / 8" or "5 / 8 glasses" -->
+    <string name="amount_of_goal">%1$s / %2$s</string>
+    <string name="amount_of_goal_with_unit">%1$s / %2$s %3$s</string>
+    <!-- %1$s is one of the amounts above -->
+    <string name="amount_today">%1$s today</string>
+    <string name="days_of_weekly_goal">%1$d / %2$d this week</string>
+    <plurals name="times">
+        <item quantity="one">%1$d time</item>
+        <item quantity="other">%1$d times</item>
+    </plurals>
+    <plurals name="times_this_month">
+        <item quantity="one">%1$d time this month</item>
+        <item quantity="other">%1$d times this month</item>
+    </plurals>
+
+    <!-- Streaks -->
+    <!-- The shortest form: 5 days and 5 weeks -->
+    <plurals name="streak_length_days">
+        <item quantity="one">%1$dd</item>
+        <item quantity="other">%1$dd</item>
+    </plurals>
+    <plurals name="streak_length_weeks">
+        <item quantity="one">%1$dw</item>
+        <item quantity="other">%1$dw</item>
+    </plurals>
+    <plurals name="streak_days">
+        <item quantity="one">%1$d day streak</item>
+        <item quantity="other">%1$d day streak</item>
+    </plurals>
+    <plurals name="streak_weeks">
+        <item quantity="one">%1$d week streak</item>
+        <item quantity="other">%1$d week streak</item>
+    </plurals>
+    <plurals name="streak_best_days">
+        <item quantity="one">Best streak: %1$d day</item>
+        <item quantity="other">Best streak: %1$d days</item>
+    </plurals>
+    <plurals name="streak_best_weeks">
+        <item quantity="one">Best streak: %1$d week</item>
+        <item quantity="other">Best streak: %1$d weeks</item>
+    </plurals>
+
+    <!-- State of a day, inside a description that is read aloud -->
+    <string name="day_completed">completed</string>
+    <string name="day_partial">partial, %1$s</string>
+    <string name="day_missed">missed</string>
+    <string name="day_no_entry">no entry</string>
+    <string name="day_upcoming">upcoming</string>
+    <!-- %1$s is the date, %2$s is the state -->
+    <string name="day_description">%1$s, %2$s</string>
+    <string name="day_description_today">Today, %1$s, %2$s</string>
+    <!-- %1$s habit, %2$s short weekday, %3$d day of the month, %4$s state -->
+    <string name="day_description_habit">%1$s, %2$s %3$d, %4$s</string>
+
+    <!-- How often a habit is planned -->
+    <string name="goal_every_day">Every day</string>
+    <plurals name="goal_times_a_week">
+        <item quantity="one">Once a week</item>
+        <item quantity="other">%1$d times a week</item>
+    </plurals>
+    <string name="goal_any_day">Any day</string>
+    <!-- %1$s is an amount, such as "8 glasses" -->
+    <string name="goal_amount_a_day">%1$s a day</string>
+    <string name="goal_amount_any_day">%1$s, any day</string>
+    <!-- %1$d is how many times, %2$s is an amount -->
+    <plurals name="goal_amount_times_a_week">
+        <item quantity="one">%2$s, once a week</item>
+        <item quantity="other">%2$s, %1$d times a week</item>
+    </plurals>
+
+    <!-- Today -->
+    <string name="today_title">Today</string>
+    <plurals name="today_completed">
+        <item quantity="one">%1$d of %2$d completed</item>
+        <item quantity="other">%1$d of %2$d completed</item>
+    </plurals>
+    <string name="today_new_habit">New habit</string>
+    <string name="today_layout">Layout: %1$s</string>
+    <string name="today_layout_cards">Cards</string>
+    <string name="today_layout_week">Week</string>
+    <string name="today_layout_compact">Compact</string>
+    <string name="today_habit_archived">Habit archived</string>
+    <string name="today_undo">Undo</string>
+    <string name="today_entry_failed">Unable to record entry.</string>
+    <string name="today_move_up">Move up</string>
+    <string name="today_move_down">Move down</string>
+    <string name="today_empty_title">Start with one habit</string>
+    <string name="today_empty_message">Each square represents one day.</string>
+    <string name="today_empty_action">Create first habit</string>
+    <string name="today_status_completed">Completed today</string>
+    <string name="today_status_not_done">Not done yet</string>
+
+    <!-- Button of a habit on Today -->
+    <string name="quick_action_commit">Commit</string>
+    <string name="quick_action_done">Done</string>
+    <string name="quick_action_log">Log</string>
+    <string name="quick_action_log_unit">Log %1$s</string>
+    <string name="quick_action_add_one">Add 1</string>
+    <string name="quick_action_open_entry">Done, open today's entry</string>
+
+    <!-- Numbers below a habit on Today. The label follows its number. -->
+    <string name="card_stat_streak">streak</string>
+    <string name="card_stat_best">best</string>
+    <string name="card_stat_this_week">this week</string>
+    <plurals name="card_stat_times_this_month">
+        <item quantity="one">time this month</item>
+        <item quantity="other">times this month</item>
+    </plurals>
+
+    <!-- The grid of a habit, read aloud -->
+    <!-- %1$s, %2$s and %3$s are the three texts below -->
+    <string name="grid_description">%1$s: %2$s</string>
+    <string name="grid_description_with_goal">%1$s: %2$s, %3$s</string>
+    <plurals name="grid_weeks">
+        <item quantity="one">Last %1$d week</item>
+        <item quantity="other">Last %1$d weeks</item>
+    </plurals>
+    <plurals name="grid_days">
+        <item quantity="one">%1$d day with an entry</item>
+        <item quantity="other">%1$d days with an entry</item>
+    </plurals>
+    <plurals name="grid_goals">
+        <item quantity="one">weekly goal met once</item>
+        <item quantity="other">weekly goal met %1$d times</item>
+    </plurals>
+
+    <!-- Dialog for a new entry -->
+    <string name="commit_title">Commit: %1$s</string>
+    <string name="commit_date">Date: %1$s</string>
+    <string name="commit_action">Commit</string>
+    <string name="commit_amount">Amount</string>
+    <string name="commit_amount_with_unit">Amount (%1$s)</string>
+    <string name="commit_amount_example">e.g. 25</string>
+    <string name="commit_amount_error">Enter a number greater than 0 (max 2 decimals)</string>
+    <string name="commit_note">Note (optional)</string>
+    <string name="commit_note_example">Short commit message...</string>
+    <string name="commit_logged">Logged for this day</string>
+    <string name="commit_logged_amount">Logged: %1$s</string>
+    <string name="commit_undo">Undo latest entry</string>
+
+    <!-- Entry of a day -->
+    <string name="entry_check_in">Check-in</string>
+    <string name="entry_check_in_done">Done</string>
+    <string name="entry_check_in_not_done">Not done</string>
+    <string name="entry_switch_on">Completed</string>
+    <string name="entry_switch_off">Mark complete</string>
+    <string name="entry_total">Daily total</string>
+    <!-- %1$s is the unit -->
+    <string name="entry_total_with_unit">Daily total, %1$s</string>
+    <string name="entry_total_none">No entry</string>
+    <string name="entry_total_complete">Complete</string>
+    <string name="entry_total_partial">Partial</string>
+    <string name="entry_decrease">Decrease daily total</string>
+    <string name="entry_increase">Increase daily total</string>
+    <string name="entry_clear">Clear</string>
+    <string name="entry_set_to_goal">Set to goal</string>
+    <string name="entry_note">Note (optional)</string>
+    <string name="entry_note_spoken">Note, optional</string>
+    <string name="entry_note_not_saved">The note is saved only together with an entry.</string>
+
+    <!-- Habit form -->
+    <string name="form_new_title">New habit</string>
+    <string name="form_new_action">Create habit</string>
+    <string name="form_edit_title">Edit habit</string>
+    <string name="form_name">Name</string>
+    <string name="form_name_example">Read a book</string>
+    <string name="form_name_error">Enter a name</string>
+    <string name="form_description">Description (optional)</string>
+    <string name="form_description_spoken">Description, optional</string>
+    <string name="form_type">Type</string>
+    <string name="form_type_check">Check</string>
+    <string name="form_type_count">Count</string>
+    <string name="form_type_measure">Measure</string>
+    <string name="form_target">Daily target</string>
+    <string name="form_target_decrease">Decrease daily target</string>
+    <string name="form_target_increase">Increase daily target</string>
+    <string name="form_unit">Unit</string>
+    <string name="form_unit_example">pages</string>
+    <string name="form_amount_error">Enter 0 or more, with up to 2 decimals</string>
+    <string name="form_frequency">Frequency</string>
+    <string name="form_frequency_daily">Every day</string>
+    <string name="form_frequency_weekly">Weekly</string>
+    <string name="form_frequency_none">No goal</string>
+    <string name="form_frequency_decrease">Fewer times a week</string>
+    <string name="form_frequency_increase">More times a week</string>
+    <string name="form_archive">Archive habit</string>
+    <string name="form_delete">Delete habit</string>
+
+    <!-- Icon and color -->
+    <string name="appearance_title">Icon and color</string>
+    <!-- %1$s icon, %2$s color -->
+    <string name="appearance_summary">%1$s, %2$s</string>
+    <string name="appearance_back">Back without changes</string>
+    <string name="appearance_done">Done</string>
+    <string name="appearance_popular">Popular</string>
+    <string name="appearance_color">Color</string>
+    <string name="appearance_search">Search icons</string>
+    <string name="appearance_search_close">Close search</string>
+    <string name="appearance_search_empty">No icons found. Try another word, such as run, gym or water.</string>
+
+    <!-- Reminders -->
+    <string name="reminder_title">Reminder</string>
+    <string name="reminder_time">Time</string>
+    <string name="reminder_time_title">Reminder time</string>
+    <string name="reminder_time_action">Set time</string>
+    <string name="reminder_blocked_title">Notifications are off</string>
+    <string name="reminder_blocked_message">Allow them for DailyCommit to get this reminder.</string>
+    <string name="reminder_blocked_action">Open settings</string>
+    <string name="reminder_not_done">Not done yet today</string>
+
+    <!-- Delete dialog -->
+    <string name="delete_title">Delete %1$s?</string>
+    <string name="delete_message">This removes the habit and all its check-ins. You can’t undo this.</string>
+    <string name="delete_action">Delete habit</string>
+
+    <!-- Habit details -->
+    <string name="details_edit">Edit</string>
+    <string name="details_today">Today</string>
+    <string name="details_this_week">This week</string>
+    <string name="details_this_month">This month</string>
+    <string name="details_streak">Streak</string>
+    <string name="details_best">Best</string>
+    <string name="details_done">Done</string>
+    <string name="details_not_yet">Not yet</string>
+    <string name="details_previous_month">Previous month</string>
+    <string name="details_next_month">Next month</string>
+    <string name="details_open_entry">Open entry</string>
+    <string name="legend_complete">Complete</string>
+    <string name="legend_partial">Partial</string>
+    <string name="legend_missed">Missed</string>
+    <string name="legend_today">Today</string>
+
+    <!-- Statistics -->
+    <!-- A switch with four options, so there is room for about four characters -->
+    <string name="statistics_30_days">30D</string>
+    <string name="statistics_90_days">90D</string>
+    <string name="statistics_year">1Y</string>
+    <string name="statistics_all">All</string>
+    <string name="statistics_30_days_spoken">Last 30 days</string>
+    <string name="statistics_90_days_spoken">Last 90 days</string>
+    <string name="statistics_year_spoken">Last 12 months</string>
+    <string name="statistics_all_spoken">Whole history</string>
+    <string name="statistics_title_daily">Daily consistency</string>
+    <string name="statistics_title_weekly">Weekly consistency</string>
+    <string name="statistics_title_no_goal">Activity rate</string>
+    <string name="statistics_percent">%1$d%</string>
+    <string name="statistics_no_percent">—</string>
+    <!-- The form follows the second number -->
+    <plurals name="statistics_days">
+        <item quantity="one">%1$d of %2$d day</item>
+        <item quantity="other">%1$d of %2$d days</item>
+    </plurals>
+    <plurals name="statistics_weeks">
+        <item quantity="one">%1$d of %2$d week</item>
+        <item quantity="other">%1$d of %2$d weeks</item>
+    </plurals>
+    <string name="statistics_no_days">No days to count yet</string>
+    <string name="statistics_no_weeks">No weeks to count yet</string>
+    <string name="statistics_days_done">Days done</string>
+    <!-- %1$s is the unit -->
+    <string name="statistics_total">Total %1$s</string>
+    <plurals name="statistics_chart_done_per_days">
+        <item quantity="one">Days done per %1$d day</item>
+        <item quantity="other">Days done per %1$d days</item>
+    </plurals>
+    <string name="statistics_chart_done_by_month">Days done by month</string>
+    <string name="statistics_chart_done_by_quarter">Days done by quarter</string>
+    <string name="statistics_chart_done_by_year">Days done by year</string>
+    <plurals name="statistics_chart_active_per_days">
+        <item quantity="one">Active days per %1$d day</item>
+        <item quantity="other">Active days per %1$d days</item>
+    </plurals>
+    <string name="statistics_chart_active_by_month">Active days by month</string>
+    <string name="statistics_chart_active_by_quarter">Active days by quarter</string>
+    <string name="statistics_chart_active_by_year">Active days by year</string>
+    <!-- Read aloud. %1$s is the time of the bar. The form follows the last number. -->
+    <plurals name="statistics_bar">
+        <item quantity="one">%1$s, %2$d of %3$d day</item>
+        <item quantity="other">%1$s, %2$d of %3$d days</item>
+    </plurals>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_true_black">True Black</string>
+    <string name="settings_theme_white">White</string>
+    <string name="settings_habits">Habits</string>
+    <string name="settings_data">Data</string>
+    <string name="settings_export">Export data</string>
+    <string name="settings_import">Import data</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_developer">Developer</string>
+    <string name="settings_website">Website</string>
+    <string name="settings_source_code">Source code</string>
+    <string name="settings_open_browser">Open in the browser</string>
+    <string name="settings_browser_failed">The browser could not be opened. The address is %1$s</string>
+
+    <!-- Archived habits -->
+    <string name="archive_title">Archived habits</string>
+    <string name="archive_description">Restore a habit to bring it back to Today with its full history.</string>
+    <string name="archive_empty_title">No archived habits</string>
+    <string name="archive_empty_message">Archive a habit to hide it from Today and keep its history.</string>
+    <string name="archive_restore">Restore</string>
+    <string name="archive_restore_habit">Restore %1$s</string>
+    <string name="archive_delete_habit">Delete %1$s</string>
+
+    <!-- Licenses -->
+    <string name="licenses_title">Licenses</string>
+    <string name="license_apache">Apache License 2.0</string>
+    <string name="license_open_font">SIL Open Font License 1.1</string>
+    <string name="license_isc_and_mit">ISC and MIT licenses</string>
+
+    <!-- Updates -->
+    <string name="updates_title">Updates</string>
+    <string name="updates_available">Version %1$s is available</string>
+    <string name="updates_automatic">Check once a day</string>
+    <string name="updates_check">Check now</string>
+    <string name="updates_checking">Checking…</string>
+    <string name="updates_up_to_date">You have the latest version.</string>
+    <string name="updates_failed">Could not check for a new version. Try again later.</string>
+
+    <!-- Export and import -->
+    <string name="backup_exported">Data exported.</string>
+    <string name="backup_export_failed">The file could not be saved. Try another folder.</string>
+    <string name="backup_imported">Data imported.</string>
+    <string name="backup_up_to_date">Nothing to import. Your data is already up to date.</string>
+    <string name="backup_read_failed">The file could not be opened. Nothing was changed.</string>
+    <string name="backup_damaged">This file is damaged or is not a DailyCommit export. Nothing was changed.</string>
+    <string name="backup_newer_format">This file needs a newer version of DailyCommit. Update the app first. Nothing was changed.</string>
+    <string name="import_title">Import data?</string>
+    <string name="import_action">Import</string>
+    <!-- %1$s is one of the two texts below, or both in import_message_two -->
+    <string name="import_message">%1$s Everything else stays as it is.</string>
+    <string name="import_message_two">%1$s %2$s Everything else stays as it is.</string>
+    <!-- %1$s is a number of habits, of entries, or both -->
+    <string name="import_adds">Adds %1$s.</string>
+    <string name="import_updates">Updates %1$s.</string>
+    <plurals name="import_habits">
+        <item quantity="one">%1$d habit</item>
+        <item quantity="other">%1$d habits</item>
+    </plurals>
+    <plurals name="import_entries">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
+    <string name="import_habits_and_entries">%1$s and %2$s</string>
+
+    <!-- Icon categories -->
+    <string name="icon_category_focus">Focus</string>
+    <string name="icon_category_health">Health</string>
+    <string name="icon_category_food">Food</string>
+    <string name="icon_category_home">Home</string>
+    <string name="icon_category_life">Life</string>
+    <string name="icon_category_social">Social</string>
+
+    <!-- Icons. The search finds them by these names. -->
+    <string name="icon_terminal">Terminal</string>
+    <string name="icon_git_branch">Git Branch</string>
+    <string name="icon_book_open">Reading</string>
+    <string name="icon_pencil">Writing</string>
+    <string name="icon_languages">Languages</string>
+    <string name="icon_graduation_cap">Study</string>
+    <string name="icon_code">Code</string>
+    <string name="icon_laptop">Deep Work</string>
+    <string name="icon_notebook_pen">Journaling</string>
+    <string name="icon_check_square">Tasks</string>
+    <string name="icon_calendar_days">Planning</string>
+    <string name="icon_target">Goals</string>
+    <string name="icon_lightbulb">Ideas</string>
+    <string name="icon_clock">Pomodoro</string>
+    <string name="icon_hourglass">Screen Time</string>
+    <string name="icon_briefcase">Career</string>
+    <string name="icon_mail">Inbox Zero</string>
+    <string name="icon_bookmark">Articles</string>
+    <string name="icon_activity">Activity</string>
+    <string name="icon_dumbbell">Workout</string>
+    <string name="icon_bike">Cycling</string>
+    <string name="icon_footprints">Walking</string>
+    <string name="icon_timer">Timer</string>
+    <string name="icon_heart_pulse">Cardio</string>
+    <string name="icon_droplet">Water</string>
+    <string name="icon_pill">Supplements</string>
+    <string name="icon_moon">Sleep</string>
+    <string name="icon_flame">Calories</string>
+    <string name="icon_waves">Swimming</string>
+    <string name="icon_mountain">Hiking</string>
+    <string name="icon_person_standing">Posture</string>
+    <string name="icon_stethoscope">Checkup</string>
+    <string name="icon_scale">Weight</string>
+    <string name="icon_shower_head">Shower</string>
+    <string name="icon_alarm_clock">Wake Early</string>
+    <string name="icon_smile">Skincare</string>
+    <string name="icon_eye">Eye Care</string>
+    <string name="icon_ban">Avoid</string>
+    <string name="icon_coffee">Coffee</string>
+    <string name="icon_apple">Fruit</string>
+    <string name="icon_salad">Nutrition</string>
+    <string name="icon_utensils">Meals</string>
+    <string name="icon_chef_hat">Cooking</string>
+    <string name="icon_cup_soda">Drinks</string>
+    <string name="icon_wine">Alcohol</string>
+    <string name="icon_carrot">Vegetables</string>
+    <string name="icon_egg">Protein</string>
+    <string name="icon_fish">Seafood</string>
+    <string name="icon_soup">Warm Meal</string>
+    <string name="icon_cookie">Sweets</string>
+    <string name="icon_pizza">Takeout</string>
+    <string name="icon_wheat">Whole Grains</string>
+    <string name="icon_home">Home</string>
+    <string name="icon_bed">Make Bed</string>
+    <string name="icon_sparkles">Cleaning</string>
+    <string name="icon_spray_can">Sanitize</string>
+    <string name="icon_trash_2">Declutter</string>
+    <string name="icon_shirt">Laundry</string>
+    <string name="icon_sprout">Plants</string>
+    <string name="icon_wrench">Maintenance</string>
+    <string name="icon_key_round">Lock Up</string>
+    <string name="icon_lamp">Wind Down</string>
+    <string name="icon_shopping_cart">Groceries</string>
+    <string name="icon_package">Errands</string>
+    <string name="icon_recycle">Recycling</string>
+    <string name="icon_washing_machine">Dishes &amp; Wash</string>
+    <string name="icon_fan">Fresh Air</string>
+    <string name="icon_sofa">Living Room</string>
+    <string name="icon_brain">Mindfulness</string>
+    <string name="icon_headphones">Audio</string>
+    <string name="icon_music">Music</string>
+    <string name="icon_camera">Photography</string>
+    <string name="icon_wallet">Finance</string>
+    <string name="icon_leaf">Nature</string>
+    <string name="icon_sun">Sunlight</string>
+    <string name="icon_wind">Breathing</string>
+    <string name="icon_flower_2">Yoga &amp; Zen</string>
+    <string name="icon_palette">Art</string>
+    <string name="icon_piggy_bank">Savings</string>
+    <string name="icon_trending_up">Investing</string>
+    <string name="icon_compass">Explore</string>
+    <string name="icon_plane">Travel</string>
+    <string name="icon_car">Commute</string>
+    <string name="icon_gamepad_2">Gaming</string>
+    <string name="icon_clapperboard">Movies</string>
+    <string name="icon_star">Gratitude</string>
+    <string name="icon_heart">Kindness</string>
+    <string name="icon_users">Friends</string>
+    <string name="icon_phone">Call</string>
+    <string name="icon_message_circle">Reach Out</string>
+    <string name="icon_dog">Dog</string>
+    <string name="icon_cat">Cat</string>
+    <string name="icon_paw_print">Pets</string>
+    <string name="icon_baby">Family</string>
+    <string name="icon_gift">Generosity</string>
+    <string name="icon_hand_heart">Volunteer</string>
+    <string name="icon_handshake">Networking</string>
+    <string name="icon_mic">Speaking</string>
+    <string name="icon_trophy">Challenge</string>
+    <string name="icon_party_popper">Celebrate</string>
+
+    <!-- Colors -->
+    <string name="color_coral">Coral</string>
+    <string name="color_flame">Flame</string>
+    <string name="color_tangerine">Tangerine</string>
+    <string name="color_amber">Amber</string>
+    <string name="color_gold">Gold</string>
+    <string name="color_lime">Lime</string>
+    <string name="color_forest">Forest</string>
+    <string name="color_emerald">Emerald</string>
+    <string name="color_jade">Jade</string>
+    <string name="color_teal">Teal</string>
+    <string name="color_sky">Sky</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_cobalt">Cobalt</string>
+    <string name="color_indigo">Indigo</string>
+    <string name="color_lavender">Lavender</string>
+    <string name="color_violet">Violet</string>
+    <string name="color_fuchsia">Fuchsia</string>
+    <string name="color_orchid">Orchid</string>
+    <string name="color_rose">Rose</string>
+    <string name="color_terracotta">Terracotta</string>
+    <string name="color_sand">Sand</string>
+    <string name="color_sage">Sage</string>
+    <string name="color_slate">Slate</string>
+    <string name="color_stone">Stone</string>
+</resources>

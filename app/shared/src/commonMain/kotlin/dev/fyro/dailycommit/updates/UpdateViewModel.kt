@@ -20,11 +20,9 @@ import kotlin.time.Duration.Companion.days
 private val CHECK_INTERVAL = 1.days
 
 /** Tells how a check that the user asked for went. A new version shows up as a row instead. */
-enum class UpdateMessage(
-    val text: String,
-) {
-    UP_TO_DATE("You have the latest version."),
-    FAILED("Could not check for a new version. Try again later."),
+enum class UpdateMessage {
+    UP_TO_DATE,
+    FAILED,
 }
 
 @Immutable
