@@ -21,15 +21,18 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -41,6 +44,7 @@ import dev.fyro.dailycommit.components.AppSnackbarHost
 import dev.fyro.dailycommit.components.BackButton
 import dev.fyro.dailycommit.components.DailyCommitIcons
 import dev.fyro.dailycommit.form.SegmentedChoice
+import kotlinx.coroutines.launch
 import kotlin.uuid.Uuid
 
 private val SETTINGS_MAX_WIDTH = 640.dp
@@ -80,6 +84,14 @@ fun SettingsScreen(
     backupState: BackupUiState = BackupUiState(),
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val uriHandler = LocalUriHandler.current
+    val openLink = { link: AboutLink ->
+        if (!uriHandler.tryOpen(link)) {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            scope.launch { snackbarHostState.showSnackbar(link.failureMessage, duration = SnackbarDuration.Long) }
+        }
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         AnimatedScreens(
@@ -92,7 +104,7 @@ fun SettingsScreen(
                 when (shown) {
                     SettingsPage.Main -> {
                         PageTitle(shown.title)
-                        MainSettings(uiState, appVersion, onSelectTheme, onOpenPage, dataActions)
+                        MainSettings(uiState, appVersion, onSelectTheme, onOpenPage, openLink, dataActions)
                     }
 
                     SettingsPage.Archive -> {
@@ -202,6 +214,7 @@ private fun MainSettings(
     appVersion: String?,
     onSelectTheme: (ThemeChoice) -> Unit,
     onOpenPage: (SettingsPage) -> Unit,
+    onOpenLink: (AboutLink) -> Unit,
     dataActions: DataActions?,
 ) {
     SettingsSection(title = "Theme") {
@@ -236,6 +249,16 @@ private fun MainSettings(
         SettingsGroup {
             if (appVersion != null) {
                 SettingsRow(icon = DailyCommitIcons.Info, label = "Version", value = appVersion)
+                SettingsDivider()
+            }
+            for (link in AboutLink.entries) {
+                SettingsRow(
+                    icon = link.icon,
+                    label = link.label,
+                    value = link.value,
+                    opensBrowser = true,
+                    onClick = { onOpenLink(link) },
+                )
                 SettingsDivider()
             }
             SettingsRow(
@@ -290,6 +313,7 @@ private fun SettingsRow(
     icon: ImageVector,
     label: String,
     value: String? = null,
+    opensBrowser: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     Row(
@@ -298,7 +322,11 @@ private fun SettingsRow(
                 .fillMaxWidth()
                 .then(
                     if (onClick != null) {
-                        Modifier.clickable(role = Role.Button, onClick = onClick)
+                        Modifier.clickable(
+                            onClickLabel = if (opensBrowser) "Open in the browser" else null,
+                            role = Role.Button,
+                            onClick = onClick,
+                        )
                     } else {
                         Modifier.semantics(mergeDescendants = true) {}
                     },
@@ -327,15 +355,15 @@ private fun SettingsRow(
             )
         }
         if (onClick != null) {
-            RowChevron()
+            RowChevron(if (opensBrowser) DailyCommitIcons.ArrowUpRight else DailyCommitIcons.ChevronRight)
         }
     }
 }
 
 @Composable
-internal fun RowChevron() {
+internal fun RowChevron(icon: ImageVector = DailyCommitIcons.ChevronRight) {
     Icon(
-        imageVector = DailyCommitIcons.ChevronRight,
+        imageVector = icon,
         contentDescription = null,
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.size(DailyCommitTokens.IconSize.action),

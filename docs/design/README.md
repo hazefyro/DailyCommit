@@ -80,11 +80,13 @@ The icon of the layout button shows the current layout. It opens a menu 8 units 
 
 ### Settings
 
-Settings stay up to 640 wide on every window. The back button names the page that opens next. Group rows that belong together on one card, 52 units high, with a 20-unit icon and a chevron when the row opens a page.
+Settings stay up to 640 wide on every window. The back button names the page that opens next. Group rows that belong together on one card, 52 units high, with a 20-unit icon and a chevron when the row opens a page. A row that opens the browser has an arrow pointing up and right instead.
 
 **Theme** offers **System**, **True Black** and **White**, and applies right away. The app remembers the theme and the Today layout. **Archived habits** lists the most recently archived habit first, with the date it was archived. **Restore** works right away and **Delete** asks first.
 
 **Export data** and **Import data** open the file picker of the system. Before an import, a dialog says how many habits and entries it adds and updates. A message at the bottom tells the result. When a file cannot be used, it says why and that nothing was changed.
+
+**About** shows the version, links to the developer, their website and the source code, and the licenses. When no browser can open a link, a message at the bottom shows the address.
 
 ### Contribution grid
 

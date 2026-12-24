@@ -195,6 +195,39 @@ object DailyCommitIcons {
         )
     }
 
+    val User: ImageVector by lazy {
+        lucideIcon(
+            "user",
+            "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2",
+            "M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0",
+        )
+    }
+
+    val Globe: ImageVector by lazy {
+        lucideIcon(
+            "globe",
+            "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0",
+            "M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20",
+            "M2 12h20",
+        )
+    }
+
+    val Code: ImageVector by lazy {
+        lucideIcon(
+            "code",
+            "m16 18 6-6-6-6",
+            "m8 6-6 6 6 6",
+        )
+    }
+
+    val ArrowUpRight: ImageVector by lazy {
+        lucideIcon(
+            "arrow-up-right",
+            "M7 7h10v10",
+            "M7 17 17 7",
+        )
+    }
+
     val Bell: ImageVector by lazy {
         lucideIcon(
             "bell",
