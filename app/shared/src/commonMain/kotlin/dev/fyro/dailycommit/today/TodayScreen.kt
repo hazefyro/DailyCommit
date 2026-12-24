@@ -1,8 +1,6 @@
 package dev.fyro.dailycommit.today
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,8 +22,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -52,7 +48,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -160,14 +155,6 @@ fun TodayScreen(
                         TodayEmptyState(onCreateFirstHabit = onOpenCreateDialog)
                     }
                 } else if (!uiState.isLoading) {
-                    if (isWide) {
-                        TodayLayoutSwitcher(
-                            selectedMode = uiState.layoutMode,
-                            onSelectMode = onSelectLayoutMode,
-                            modifier = Modifier.padding(bottom = 16.dp).widthIn(max = 360.dp),
-                        )
-                    }
-
                     TodayHabitsList(
                         uiState = uiState,
                         itemGap = itemGap,
@@ -253,7 +240,13 @@ private fun TodayHeader(
 
             Box {
                 val layoutMenuState = remember { LayoutMenuState() }
-                val showLayoutMenu = !isWide && showHabitActions
+                val layoutMenu = @Composable {
+                    TodayLayoutMenu(
+                        selectedMode = layoutMode,
+                        onSelectMode = onSelectLayoutMode,
+                        state = layoutMenuState,
+                    )
+                }
 
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -266,12 +259,15 @@ private fun TodayHeader(
                         )
                     }
 
-                    if (showLayoutMenu) {
-                        HeaderIconButton(
-                            icon = layoutMode.icon,
-                            label = "Layout: ${layoutMode.label}",
-                            onClick = layoutMenuState::open,
-                        )
+                    if (showHabitActions) {
+                        Box {
+                            HeaderIconButton(
+                                icon = layoutMode.icon,
+                                label = "Layout: ${layoutMode.label}",
+                                onClick = layoutMenuState::open,
+                            )
+                            if (isWide) layoutMenu()
+                        }
                     }
 
                     HeaderIconButton(
@@ -288,13 +284,8 @@ private fun TodayHeader(
                     }
                 }
 
-                if (showLayoutMenu) {
-                    TodayLayoutMenu(
-                        selectedMode = layoutMode,
-                        onSelectMode = onSelectLayoutMode,
-                        state = layoutMenuState,
-                    )
-                }
+                // The edge of a wide header is too far from the button.
+                if (showHabitActions && !isWide) layoutMenu()
             }
         }
 
@@ -418,69 +409,6 @@ private fun AddHabitAction(
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
         )
-    }
-}
-
-@Composable
-private fun TodayLayoutSwitcher(
-    selectedMode: TodayLayoutMode,
-    onSelectMode: (TodayLayoutMode) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val containerShape = RoundedCornerShape(DailyCommitTokens.Radius.control)
-    val segmentShape = RoundedCornerShape(8.dp)
-
-    Row(
-        modifier =
-            modifier
-                .height(DailyCommitTokens.Layout.controlHeight)
-                .clip(containerShape)
-                .background(MaterialTheme.colorScheme.surfaceContainer)
-                .border(
-                    BorderStroke(DailyCommitTokens.Layout.borderWidth, MaterialTheme.colorScheme.outlineVariant),
-                    containerShape,
-                ).padding(4.dp)
-                .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TodayLayoutMode.entries.forEach { mode ->
-            val isSelected = mode == selectedMode
-            val background =
-                if (isSelected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainer
-                }
-            val textColor =
-                if (isSelected) {
-                    MaterialTheme.colorScheme.onPrimary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                }
-
-            Box(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .fillMaxSize()
-                        .clip(segmentShape)
-                        .background(background)
-                        .selectable(
-                            selected = isSelected,
-                            onClick = { onSelectMode(mode) },
-                            role = Role.Tab,
-                        ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = mode.label,
-                    style = DailyCommitTheme.typography.action,
-                    color = textColor,
-                    maxLines = 1,
-                )
-            }
-        }
     }
 }
 

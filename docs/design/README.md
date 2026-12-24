@@ -64,7 +64,7 @@ Use logical dimensions for spacing and sizes. In Compose, use `dp` for geometry 
 | --- | --- | --- |
 | Page | Start with 16 inset | Center content up to 1064 wide |
 | Contribution cards | 16 padding, 20 radius, 16 gap | 24 padding, 20 radius, 20 gap |
-| Layout choice | Header button with a menu | Cards / Week / Compact bar |
+| Layout choice | Header button with a menu | Same |
 | Week and Compact cards | 16 padding, 17 radius, 10 gap | 24 padding, 20 radius, 12 gap |
 | Buttons | 44 high, 48 for the main form action | Same |
 | Day entry | Bottom sheet | Popover beside the calendar |
@@ -74,9 +74,9 @@ Use a 1-unit border to separate cards from the canvas. Keep the three quick acti
 
 ### Today header
 
-On phones the header holds three 44-unit buttons with 10-unit gaps and 22-unit icons. The layout and settings buttons are round. **New habit** has a 14-unit radius and the primary color.
+The header holds three 44-unit buttons with 10-unit gaps and 22-unit icons. The layout and settings buttons are round. **New habit** has a 14-unit radius and the primary color, and shows its name on wide windows.
 
-The icon of the layout button shows the current layout. It opens a menu 8 units below, aligned with the right edge of the header, that marks the current layout with a raised background and a check. Choosing a layout closes the menu. Tapping outside or going back closes it without a change. Hide the button while loading and when there are no habits. The settings button is always there, also on wide windows.
+The icon of the layout button shows the current layout. It opens a menu 8 units below, aligned with the right edge of the header on phones and of the button on wide windows, that marks the current layout with a raised background and a check. Choosing a layout closes the menu. Tapping outside or going back closes it without a change. Hide the button while loading and when there are no habits. The settings button is always there.
 
 ### Settings
 

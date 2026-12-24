@@ -83,7 +83,7 @@ internal val TodayLayoutMode.icon: ImageVector
             TodayLayoutMode.COMPACT -> DailyCommitIcons.Rows3
         }
 
-/** Place it in the same box as the header buttons, so that it lines up with their right edge. */
+/** Opens below the box that contains it and lines up with its right edge. */
 @Composable
 internal fun TodayLayoutMenu(
     selectedMode: TodayLayoutMode,
