@@ -110,6 +110,8 @@ Today's amount is under the habit name on phones and at the end of the stats on 
 
 Selecting a card opens habit details. Keep the quick action separate from the card tap target. Put **Edit** in the details header. Selecting a past day or today in the calendar or in Week opens that day's entry, and returning to Today preserves the selected layout and scroll position.
 
+Press and hold a habit on Today to lift it, then drag it to a new place. This works in all three layouts, and dropping it saves the order for all of them. The lifted card has a stronger border, a raised background and a shadow. Dragging always needs an alternative: screen readers offer **Move up** and **Move down** on each habit, and Alt with the up and down arrows does the same on a keyboard.
+
 The day entry shows the total of the day, **Clear**, **Set to goal** and the note. A yes/no habit has a done switch instead. Several notes of one day are joined with line breaks. **Save changes** replaces all entries of the day with one, and a total of zero clears the day together with its note. **Cancel** discards the draft. The quick action on Today adds an entry without opening the day.
 
 Habit details stay up to 640 wide on every window. Their stats and calendar follow the habit's frequency:

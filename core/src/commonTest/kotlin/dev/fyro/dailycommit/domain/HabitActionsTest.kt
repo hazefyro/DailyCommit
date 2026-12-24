@@ -4,12 +4,14 @@ import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.model.HabitType
+import dev.fyro.dailycommit.model.activeHabits
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.time.Instant
+import kotlin.uuid.Uuid
 
 class HabitActionsTest {
     private val today = LocalDate(2026, 12, 20)
@@ -109,6 +111,49 @@ class HabitActionsTest {
 
         assertFailsWith<IllegalArgumentException> {
             afterFirst.recordCompletion(habit, today, value = hugeAmount, at = t2)
+        }
+    }
+
+    @Test
+    fun reorderHabitsUpdatesOnlyChangedActiveHabitsAndSkipsArchivedSlots() {
+        val first = Habit(name = "First", sortOrder = 0, createdAt = t1)
+        val archived = Habit(name = "Archived", sortOrder = 1, createdAt = t1).archive(t1)
+        val third = Habit(name = "Third", sortOrder = 2, createdAt = t1)
+        val fourth = Habit(name = "Fourth", sortOrder = 3, createdAt = t1)
+        val deleted = Habit(name = "Deleted", sortOrder = 0, createdAt = t1).delete(t1)
+
+        val reordered =
+            listOf(first, archived, third, fourth, deleted)
+                .reorderHabits(listOf(first.id, fourth.id, third.id), at = t2)
+
+        assertEquals(listOf(first.id, fourth.id, third.id), reordered.activeHabits().map(Habit::id))
+        assertEquals(listOf(0, 2, 3), reordered.activeHabits().map(Habit::sortOrder))
+        // First stayed at sortOrder 0, so its updatedAt did not change.
+        assertEquals(t1, reordered.single { it.id == first.id }.updatedAt)
+        assertEquals(t2, reordered.single { it.id == fourth.id }.updatedAt)
+        assertEquals(t2, reordered.single { it.id == third.id }.updatedAt)
+        // Archived and deleted habits were untouched.
+        assertEquals(archived, reordered.single { it.id == archived.id })
+        assertEquals(deleted, reordered.single { it.id == deleted.id })
+
+        // Restoring the archived habit places it back into its reserved slot without colliding.
+        val afterRestore = reordered.map { if (it.id == archived.id) it.unarchive(t3) else it }
+        assertEquals(listOf(first.id, archived.id, fourth.id, third.id), afterRestore.activeHabits().map(Habit::id))
+        assertEquals(listOf(0, 1, 2, 3), afterRestore.activeHabits().map(Habit::sortOrder))
+    }
+
+    @Test
+    fun reorderHabitsAppendsUnlistedActiveHabitsAndIgnoresUnknownIds() {
+        val a = Habit(name = "A", sortOrder = 0, createdAt = t1)
+        val b = Habit(name = "B", sortOrder = 1, createdAt = t1)
+        val c = Habit(name = "C", sortOrder = 2, createdAt = t1)
+
+        val reordered = listOf(a, b, c).reorderHabits(listOf(c.id, Uuid.generateV7()), at = t2)
+
+        assertEquals(listOf(c.id, a.id, b.id), reordered.activeHabits().map(Habit::id))
+        assertEquals(emptyList(), emptyList<Habit>().reorderHabits(listOf(a.id), at = t2))
+        assertFailsWith<IllegalArgumentException> {
+            listOf(a, b).reorderHabits(listOf(a.id, a.id), at = t2)
         }
     }
 }

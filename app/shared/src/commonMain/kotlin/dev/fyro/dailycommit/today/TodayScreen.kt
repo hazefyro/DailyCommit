@@ -19,7 +19,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -64,6 +67,7 @@ import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitColor
 import kotlinx.datetime.LocalDate
 import kotlin.uuid.Uuid
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 
 private const val WIDE_CARD_COLUMNS = 2
 
@@ -79,6 +83,7 @@ fun TodayScreen(
     onOpenDetails: (Habit) -> Unit,
     onOpenDay: (Habit, LocalDate) -> Unit,
     modifier: Modifier = Modifier,
+    reorderCallbacks: TodayReorderCallbacks = TodayReorderCallbacks(),
     onDismissError: () -> Unit = {},
     /** Shows a message with undo while it is not null. */
     archivedHabitId: Uuid? = null,
@@ -166,6 +171,7 @@ fun TodayScreen(
                         onQuickAction = onQuickAction,
                         onOpenDetails = onOpenDetails,
                         onOpenDay = onOpenDay,
+                        reorderCallbacks = reorderCallbacks,
                         restoredHabitId = restoredHabitId,
                         onShowRestored = { restoredHabitId = null },
                         modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -480,17 +486,48 @@ private fun TodayHabitsList(
     onQuickAction: (Habit) -> Unit,
     onOpenDetails: (Habit) -> Unit,
     onOpenDay: (Habit, LocalDate) -> Unit,
+    reorderCallbacks: TodayReorderCallbacks,
     restoredHabitId: Uuid?,
     onShowRestored: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val canDrag = uiState.habits.size >= 2
+
+    if (uiState.layoutMode == TodayLayoutMode.CARDS && isWide) {
+        WideHabitCardsGrid(
+            uiState = uiState,
+            itemGap = itemGap,
+            canDrag = canDrag,
+            onQuickAction = onQuickAction,
+            onOpenDetails = onOpenDetails,
+            reorderCallbacks = reorderCallbacks,
+            restoredHabitId = restoredHabitId,
+            onShowRestored = onShowRestored,
+            modifier = modifier,
+        )
+        return
+    }
+
     val listState = rememberLazyListState()
+    val indexOffset = if (uiState.layoutMode == TodayLayoutMode.WEEK) 1 else 0
+    val dragState =
+        rememberListDragReorderState(
+            listState = listState,
+            indexOffset = indexOffset,
+            callbacks = reorderCallbacks,
+        )
+    val cardRadius =
+        if (uiState.layoutMode == TodayLayoutMode.CARDS || isWide) {
+            DailyCommitTokens.Radius.cardWide
+        } else {
+            DailyCommitTokens.Radius.card
+        }
 
     // The list keeps its first visible habit in place, so one restored above it would stay out of view.
     LaunchedEffect(restoredHabitId, uiState.habits) {
         val position = uiState.habits.indexOfFirst { it.habit.id == restoredHabitId }
         if (position >= 0) {
-            listState.animateScrollToItem(habitListIndex(position, uiState.layoutMode, isWide))
+            listState.animateScrollToItem(habitListIndex(position, uiState.layoutMode))
             onShowRestored()
         }
     }
@@ -501,92 +538,183 @@ private fun TodayHabitsList(
         contentPadding = PaddingValues(bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(itemGap),
     ) {
-        when (uiState.layoutMode) {
-            TodayLayoutMode.CARDS -> {
-                if (isWide) {
-                    val rows = uiState.habits.chunked(WIDE_CARD_COLUMNS)
-                    items(
-                        items = rows,
-                        key = { row -> row.joinToString("-") { it.habit.id.toString() } },
-                    ) { rowItems ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(itemGap),
-                        ) {
-                            rowItems.forEach { item ->
-                                HabitCard(
-                                    item = item,
-                                    today = uiState.today,
-                                    onCommitToday = { onQuickAction(item.habit) },
-                                    onOpenDetails = { onOpenDetails(item.habit) },
-                                    commitButtonLabel =
-                                        formatQuickActionLabel(
-                                            habit = item.habit,
-                                            isCompletedToday = item.isCompletedToday,
-                                            wide = true,
-                                        ),
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                            if (rowItems.size == 1) {
-                                Spacer(modifier = Modifier.weight(1f))
-                            }
-                        }
-                    }
-                } else {
-                    items(
-                        items = uiState.habits,
-                        key = { it.habit.id.toString() },
-                    ) { item ->
-                        HabitCard(
-                            item = item,
-                            today = uiState.today,
-                            onCommitToday = { onQuickAction(item.habit) },
-                            onOpenDetails = { onOpenDetails(item.habit) },
-                            commitButtonLabel =
-                                formatQuickActionLabel(
-                                    habit = item.habit,
-                                    isCompletedToday = item.isCompletedToday,
-                                    wide = false,
-                                ),
-                        )
-                    }
-                }
+        if (uiState.layoutMode == TodayLayoutMode.WEEK) {
+            item(key = "week-header") {
+                WeekHeaderRow(
+                    weekDates = uiState.weekDates,
+                    today = uiState.today,
+                    modifier = Modifier.padding(bottom = 4.dp),
+                )
             }
+        }
+        itemsIndexed(
+            items = uiState.habits,
+            key = { _, item -> item.habit.id.toString() },
+        ) { index, item ->
+            val isDragging = dragState.draggingItemId == item.habit.id
+            val itemModifier =
+                (if (isDragging) Modifier else Modifier.animateItem())
+                    .dragLiftVisual(
+                        isDragging = isDragging,
+                        offsetX = 0f,
+                        offsetY = if (isDragging) dragState.draggingItemOffset else 0f,
+                        cornerRadius = cardRadius,
+                    ).longPressDragVertical(
+                        habitId = item.habit.id,
+                        enabled = canDrag,
+                        dragState = dragState,
+                    ).habitReorderKeys(
+                        index = index,
+                        totalCount = uiState.habits.size,
+                        onMoveHabit = reorderCallbacks.onMoveHabit,
+                    )
+            val reorderActions =
+                Modifier.habitReorderActions(
+                    index = index,
+                    totalCount = uiState.habits.size,
+                    onMoveHabit = reorderCallbacks.onMoveHabit,
+                )
 
-            TodayLayoutMode.WEEK -> {
-                item(key = "week-header") {
-                    WeekHeaderRow(
-                        weekDates = uiState.weekDates,
-                        today = uiState.today,
-                        modifier = Modifier.padding(bottom = 4.dp),
-                    )
-                }
-                items(
-                    items = uiState.habits,
-                    key = { it.habit.id.toString() },
-                ) { item ->
-                    WeekHabitCard(
-                        item = item,
-                        onQuickAction = { onQuickAction(item.habit) },
-                        onOpenDetails = { onOpenDetails(item.habit) },
-                        onOpenDay = { date -> onOpenDay(item.habit, date) },
-                    )
-                }
-            }
+            TodayHabitListItem(
+                layoutMode = uiState.layoutMode,
+                item = item,
+                today = uiState.today,
+                isDragging = isDragging,
+                onQuickAction = { if (!dragState.isDragging) onQuickAction(item.habit) },
+                onOpenDetails = { if (!dragState.isDragging) onOpenDetails(item.habit) },
+                onOpenDay = { date -> if (!dragState.isDragging) onOpenDay(item.habit, date) },
+                reorderActions = reorderActions,
+                modifier = itemModifier,
+            )
+        }
+    }
+}
 
-            TodayLayoutMode.COMPACT -> {
-                items(
-                    items = uiState.habits,
-                    key = { it.habit.id.toString() },
-                ) { item ->
-                    CompactHabitRow(
-                        item = item,
-                        onQuickAction = { onQuickAction(item.habit) },
-                        onOpenDetails = { onOpenDetails(item.habit) },
+@Composable
+private fun TodayHabitListItem(
+    layoutMode: TodayLayoutMode,
+    item: TodayHabitItem,
+    today: LocalDate,
+    isDragging: Boolean,
+    onQuickAction: () -> Unit,
+    onOpenDetails: () -> Unit,
+    onOpenDay: (LocalDate) -> Unit,
+    reorderActions: Modifier,
+    modifier: Modifier = Modifier,
+) {
+    when (layoutMode) {
+        TodayLayoutMode.CARDS -> {
+            HabitCard(
+                item = item,
+                today = today,
+                onCommitToday = onQuickAction,
+                onOpenDetails = onOpenDetails,
+                commitButtonLabel =
+                    formatQuickActionLabel(
+                        habit = item.habit,
+                        isCompletedToday = item.isCompletedToday,
+                        wide = false,
+                    ),
+                isDragging = isDragging,
+                modifier = modifier.then(reorderActions),
+            )
+        }
+
+        TodayLayoutMode.WEEK -> {
+            WeekHabitCard(
+                item = item,
+                onQuickAction = onQuickAction,
+                onOpenDetails = onOpenDetails,
+                onOpenDay = onOpenDay,
+                isDragging = isDragging,
+                modifier = modifier,
+                summaryModifier = reorderActions,
+            )
+        }
+
+        TodayLayoutMode.COMPACT -> {
+            CompactHabitRow(
+                item = item,
+                onQuickAction = onQuickAction,
+                onOpenDetails = onOpenDetails,
+                isDragging = isDragging,
+                modifier = modifier.then(reorderActions),
+            )
+        }
+    }
+}
+
+@Composable
+private fun WideHabitCardsGrid(
+    uiState: TodayUiState,
+    itemGap: Dp,
+    canDrag: Boolean,
+    onQuickAction: (Habit) -> Unit,
+    onOpenDetails: (Habit) -> Unit,
+    reorderCallbacks: TodayReorderCallbacks,
+    restoredHabitId: Uuid?,
+    onShowRestored: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val gridState = rememberLazyGridState()
+    val dragState = rememberGridDragReorderState(gridState = gridState, callbacks = reorderCallbacks)
+
+    LaunchedEffect(restoredHabitId, uiState.habits) {
+        val position = uiState.habits.indexOfFirst { it.habit.id == restoredHabitId }
+        if (position >= 0) {
+            gridState.animateScrollToItem(habitListIndex(position, uiState.layoutMode))
+            onShowRestored()
+        }
+    }
+
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(WIDE_CARD_COLUMNS),
+        state = gridState,
+        modifier = modifier,
+        contentPadding = PaddingValues(bottom = 28.dp),
+        horizontalArrangement = Arrangement.spacedBy(itemGap),
+        verticalArrangement = Arrangement.spacedBy(itemGap),
+    ) {
+        gridItemsIndexed(
+            items = uiState.habits,
+            key = { _, item -> item.habit.id.toString() },
+        ) { index, item ->
+            val isDragging = dragState.draggingItemId == item.habit.id
+            val itemModifier =
+                (if (isDragging) Modifier else Modifier.animateItem())
+                    .dragLiftVisual(
+                        isDragging = isDragging,
+                        offsetX = if (isDragging) dragState.draggingItemOffsetX else 0f,
+                        offsetY = if (isDragging) dragState.draggingItemOffsetY else 0f,
+                        cornerRadius = DailyCommitTokens.Radius.cardWide,
+                    ).longPressDragGrid(
+                        habitId = item.habit.id,
+                        enabled = canDrag,
+                        dragState = dragState,
+                    ).habitReorderKeys(
+                        index = index,
+                        totalCount = uiState.habits.size,
+                        onMoveHabit = reorderCallbacks.onMoveHabit,
+                    ).habitReorderActions(
+                        index = index,
+                        totalCount = uiState.habits.size,
+                        onMoveHabit = reorderCallbacks.onMoveHabit,
                     )
-                }
-            }
+
+            HabitCard(
+                item = item,
+                today = uiState.today,
+                onCommitToday = { if (!dragState.isDragging) onQuickAction(item.habit) },
+                onOpenDetails = { if (!dragState.isDragging) onOpenDetails(item.habit) },
+                commitButtonLabel =
+                    formatQuickActionLabel(
+                        habit = item.habit,
+                        isCompletedToday = item.isCompletedToday,
+                        wide = true,
+                    ),
+                isDragging = isDragging,
+                modifier = itemModifier,
+            )
         }
     }
 }
@@ -601,17 +729,14 @@ private fun habitListGap(
         if (isWide) DailyCommitTokens.Layout.rowGapWide else DailyCommitTokens.Layout.rowGap
     }
 
-/** Index of the list item that shows the habit at [position]. */
+/** Index of the list or grid item that shows the habit at [position]. */
 internal fun habitListIndex(
     position: Int,
     layoutMode: TodayLayoutMode,
-    isWide: Boolean,
 ): Int =
     when (layoutMode) {
-        TodayLayoutMode.CARDS -> if (isWide) position / WIDE_CARD_COLUMNS else position
+        TodayLayoutMode.CARDS, TodayLayoutMode.COMPACT -> position
 
         // The first item is the header. The first habit is shown together with it.
         TodayLayoutMode.WEEK -> if (position == 0) 0 else position + 1
-
-        TodayLayoutMode.COMPACT -> position
     }

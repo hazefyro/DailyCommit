@@ -8,6 +8,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitType
+import dev.fyro.dailycommit.model.activeHabits
 import dev.fyro.dailycommit.repository.HabitRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -80,12 +81,35 @@ class DatabaseFileTest {
     }
 
     @Test
+    fun keepsReorderedHabitsAfterReopening() {
+        val first = Habit(name = "First", sortOrder = 0, createdAt = t1)
+        val second = Habit(name = "Second", sortOrder = 1, createdAt = t1)
+        val third = Habit(name = "Third", sortOrder = 2, createdAt = t1)
+
+        withDatabase { repository, _ ->
+            repository.saveHabit(first)
+            repository.saveHabit(second)
+            repository.saveHabit(third)
+            repository.reorderHabits(listOf(third.id, first.id, second.id), at = t2)
+        }
+
+        withDatabase { repository, _ ->
+            val active = repository.observeHabits().first().activeHabits()
+            assertEquals(listOf(third.id, first.id, second.id), active.map(Habit::id))
+            assertEquals(listOf(0, 1, 2), active.map(Habit::sortOrder))
+        }
+    }
+
+    @Test
     fun neverUsesTheCallingThread() {
         val driver = ThreadRecordingDriver()
         val habit = Habit(name = "Meditate", createdAt = t1)
+        val other = Habit(name = "Read", sortOrder = 1, createdAt = t1)
 
         withDatabase(driver) { repository, _ ->
             repository.saveHabit(habit)
+            repository.saveHabit(other)
+            repository.reorderHabits(listOf(other.id, habit.id), at = t2)
             assertTrue(repository.toggleBooleanCompletion(habit.id, today, at = t1))
             repository.undoLatestCompletion(habit.id, today, at = t2)
             repository.archiveHabit(habit.id, at = t2)

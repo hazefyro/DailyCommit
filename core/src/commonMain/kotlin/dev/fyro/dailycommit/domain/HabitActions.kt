@@ -4,9 +4,55 @@ import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.model.HabitType
+import dev.fyro.dailycommit.model.activeHabits
 import kotlinx.datetime.LocalDate
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlin.uuid.Uuid
+
+/**
+ * Assigns a new display order to active habits in one step.
+ *
+ * Active habits listed in [orderedIds] come first in that order, followed by any remaining active
+ * habits in their current order. Archived and soft-deleted habits keep their stored sort order,
+ * and new sort orders skip slots held by archived habits so restoring one never collides.
+ * Only habits whose [Habit.sortOrder] changes get an updated [Habit.updatedAt].
+ */
+fun List<Habit>.reorderHabits(
+    orderedIds: List<Uuid>,
+    at: Instant = Clock.System.now(),
+): List<Habit> {
+    require(orderedIds.distinct().size == orderedIds.size) { "Habit IDs must be unique." }
+    val currentActive = activeHabits()
+    if (currentActive.isEmpty()) return this
+
+    val activeById = currentActive.associateBy(Habit::id)
+    val requested = orderedIds.mapNotNull { activeById[it] }
+    val requestedIds = requested.mapTo(mutableSetOf(), Habit::id)
+    val newActiveOrder = requested + currentActive.filterNot { it.id in requestedIds }
+
+    val reserved = filter { it.isArchived }.mapTo(mutableSetOf(), Habit::sortOrder)
+    var nextOrder = 0
+    val targetOrderById =
+        buildMap(newActiveOrder.size) {
+            for (habit in newActiveOrder) {
+                while (nextOrder in reserved) {
+                    nextOrder++
+                }
+                put(habit.id, nextOrder)
+                nextOrder++
+            }
+        }
+
+    return map { habit ->
+        val targetOrder = targetOrderById[habit.id]
+        if (targetOrder != null && habit.sortOrder != targetOrder) {
+            habit.copy(sortOrder = targetOrder, updatedAt = at)
+        } else {
+            habit
+        }
+    }
+}
 
 /**
  * Appends a new completion for an active habit on the given date.

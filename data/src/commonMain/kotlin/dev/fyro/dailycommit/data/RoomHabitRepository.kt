@@ -5,6 +5,7 @@ import androidx.room3.withWriteTransaction
 import dev.fyro.dailycommit.backup.HabitData
 import dev.fyro.dailycommit.backup.changesFrom
 import dev.fyro.dailycommit.domain.recordCompletion
+import dev.fyro.dailycommit.domain.reorderHabits
 import dev.fyro.dailycommit.domain.replaceDay
 import dev.fyro.dailycommit.domain.toggleBooleanCompletion
 import dev.fyro.dailycommit.domain.undoLatestCompletion
@@ -66,6 +67,19 @@ internal class RoomHabitRepository(
         id: Uuid,
         at: Instant,
     ) = database.updateHabit(id) { it.delete(at) }
+
+    override suspend fun reorderHabits(
+        orderedIds: List<Uuid>,
+        at: Instant,
+    ) {
+        database.withWriteTransaction {
+            val before = dao.findAllHabits().map(HabitEntity::toHabit)
+            val changed = before.reorderHabits(orderedIds = orderedIds, at = at) - before.toSet()
+            if (changed.isNotEmpty()) {
+                dao.upsertHabits(changed.map(Habit::toEntity))
+            }
+        }
+    }
 
     override suspend fun recordCompletion(
         habitId: Uuid,

@@ -8,6 +8,7 @@ import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.model.HabitFrequency
 import dev.fyro.dailycommit.model.HabitIcon
 import dev.fyro.dailycommit.model.HabitType
+import dev.fyro.dailycommit.model.activeHabits
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -120,6 +121,65 @@ abstract class HabitRepositoryContract {
             repository.deleteHabit(missingId, at = t2)
 
             assertEquals(listOf(meditate), repository.observeHabits().first())
+        }
+
+    @Test
+    fun reordersActiveHabitsInOneOperation() =
+        runTest {
+            val read = Habit(name = "Read", sortOrder = 0, createdAt = t1)
+            val run = Habit(name = "Run", sortOrder = 1, createdAt = t2)
+            val code = Habit(name = "Code", sortOrder = 2, createdAt = t3)
+            val repository = repositoryWith(read, run, code)
+
+            repository.reorderHabits(listOf(read.id, code.id, run.id), at = t3)
+
+            val active = repository.observeHabits().first().activeHabits()
+            assertEquals(listOf(read.id, code.id, run.id), active.map(Habit::id))
+            assertEquals(listOf(0, 1, 2), active.map(Habit::sortOrder))
+            // Unchanged habit keeps its original timestamp.
+            assertEquals(t1, active[0].updatedAt)
+            assertEquals(t3, active[1].updatedAt)
+            assertEquals(t3, active[2].updatedAt)
+        }
+
+    @Test
+    fun reorderPreservesOrderAcrossArchiveAndRestore() =
+        runTest {
+            val first = Habit(name = "First", sortOrder = 0, createdAt = t1)
+            val second = Habit(name = "Second", sortOrder = 1, createdAt = t2)
+            val third = Habit(name = "Third", sortOrder = 2, createdAt = t3)
+            val repository = repositoryWith(first, second, third)
+
+            repository.reorderHabits(listOf(third.id, first.id, second.id), at = t2)
+            repository.archiveHabit(first.id, at = t2)
+            assertEquals(
+                listOf(third.id, second.id),
+                repository
+                    .observeHabits()
+                    .first()
+                    .activeHabits()
+                    .map(Habit::id),
+            )
+
+            // Reorder while first (slot 1) is archived, then restore first.
+            repository.reorderHabits(listOf(second.id, third.id), at = t3)
+            repository.unarchiveHabit(first.id, at = t3)
+
+            val active = repository.observeHabits().first().activeHabits()
+            assertEquals(listOf(second.id, first.id, third.id), active.map(Habit::id))
+            assertEquals(listOf(0, 1, 2), active.map(Habit::sortOrder))
+        }
+
+    @Test
+    fun reorderRejectsDuplicateIdsWithoutChangingAnything() =
+        runTest {
+            val repository = repositoryWith(meditate.copy(sortOrder = 0), water.copy(sortOrder = 1))
+            val before = repository.exportData()
+
+            assertFailsWith<IllegalArgumentException> {
+                repository.reorderHabits(listOf(meditate.id, meditate.id), at = t3)
+            }
+            assertEquals(before, repository.exportData())
         }
 
     @Test

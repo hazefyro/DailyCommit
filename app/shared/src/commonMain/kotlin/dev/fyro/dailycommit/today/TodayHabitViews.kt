@@ -97,6 +97,8 @@ internal fun WeekHabitCard(
     onOpenDetails: () -> Unit,
     onOpenDay: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
+    summaryModifier: Modifier = Modifier,
+    isDragging: Boolean = false,
 ) {
     val darkTheme = DailyCommitTheme.isDark
     val isWide = DailyCommitTheme.isWide
@@ -107,8 +109,20 @@ internal fun WeekHabitCard(
     OutlinedCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(cardRadius),
-        border = BorderStroke(DailyCommitTokens.Layout.borderWidth, MaterialTheme.colorScheme.outlineVariant),
-        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border =
+            BorderStroke(
+                width = if (isDragging) 1.5.dp else DailyCommitTokens.Layout.borderWidth,
+                color = if (isDragging) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant,
+            ),
+        colors =
+            CardDefaults.outlinedCardColors(
+                containerColor =
+                    if (isDragging) {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainer
+                    },
+            ),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(cardPadding),
@@ -119,7 +133,7 @@ internal fun WeekHabitCard(
                 accentColor = accentColor,
                 onQuickAction = onQuickAction,
                 modifier =
-                    Modifier
+                    summaryModifier
                         .clip(RoundedCornerShape(DailyCommitTokens.Radius.control))
                         .clickable(role = Role.Button, onClick = onOpenDetails),
             )
@@ -148,6 +162,7 @@ internal fun CompactHabitRow(
     onQuickAction: () -> Unit,
     onOpenDetails: () -> Unit,
     modifier: Modifier = Modifier,
+    isDragging: Boolean = false,
 ) {
     val darkTheme = DailyCommitTheme.isDark
     val isWide = DailyCommitTheme.isWide
@@ -159,8 +174,20 @@ internal fun CompactHabitRow(
         onClick = onOpenDetails,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(cardRadius),
-        border = BorderStroke(DailyCommitTokens.Layout.borderWidth, MaterialTheme.colorScheme.outlineVariant),
-        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border =
+            BorderStroke(
+                width = if (isDragging) 1.5.dp else DailyCommitTokens.Layout.borderWidth,
+                color = if (isDragging) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant,
+            ),
+        colors =
+            CardDefaults.outlinedCardColors(
+                containerColor =
+                    if (isDragging) {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainer
+                    },
+            ),
     ) {
         HabitSummaryRowContent(
             item = item,

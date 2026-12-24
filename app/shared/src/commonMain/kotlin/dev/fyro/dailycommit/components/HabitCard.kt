@@ -51,6 +51,7 @@ internal fun HabitCard(
     onOpenDetails: () -> Unit,
     modifier: Modifier = Modifier,
     commitButtonLabel: String? = null,
+    isDragging: Boolean = false,
 ) {
     val habit = item.habit
     val darkTheme = DailyCommitTheme.isDark
@@ -69,8 +70,20 @@ internal fun HabitCard(
         onClick = onOpenDetails,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(DailyCommitTokens.Radius.cardWide),
-        border = BorderStroke(DailyCommitTokens.Layout.borderWidth, MaterialTheme.colorScheme.outlineVariant),
-        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border =
+            BorderStroke(
+                width = if (isDragging) 1.5.dp else DailyCommitTokens.Layout.borderWidth,
+                color = if (isDragging) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant,
+            ),
+        colors =
+            CardDefaults.outlinedCardColors(
+                containerColor =
+                    if (isDragging) {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainer
+                    },
+            ),
     ) {
         Column(
             modifier =
