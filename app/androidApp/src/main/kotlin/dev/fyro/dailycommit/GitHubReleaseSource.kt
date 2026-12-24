@@ -21,6 +21,9 @@ class GitHubReleaseSource : ReleaseSource {
                 request()
             } catch (_: IOException) {
                 ReleaseAnswer.Unreachable
+            } catch (_: SecurityException) {
+                // Some systems let the user take the network away from an app.
+                ReleaseAnswer.Unreachable
             } catch (_: JSONException) {
                 ReleaseAnswer.Refused
             }
