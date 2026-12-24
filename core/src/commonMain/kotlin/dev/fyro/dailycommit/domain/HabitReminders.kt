@@ -1,7 +1,6 @@
 package dev.fyro.dailycommit.domain
 
 import dev.fyro.dailycommit.model.Habit
-import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.model.HabitFrequency
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -19,24 +18,21 @@ import kotlin.uuid.Uuid
  * habit, must not be met yet. Without a goal, any entry of the day is enough to stay quiet.
  */
 fun Habit.needsReminder(
-    completions: List<HabitCompletion>,
+    totals: DailyTotals,
     date: LocalDate,
 ): Boolean {
-    if (!isActive || reminderTime == null) return false
-    return when (val frequency = frequency) {
-        HabitFrequency.Daily -> {
-            date !in completedDates(completions)
-        }
-
-        is HabitFrequency.Weekly -> {
-            date !in completedDates(completions) && completedDaysInWeek(date, completions) < frequency.times
-        }
-
-        HabitFrequency.None -> {
-            date !in dailyTotals(completions)
-        }
+    if (!hasActiveReminder) return false
+    val total = totals[date]
+    return when (frequency) {
+        HabitFrequency.Daily -> total == null || !isGoalMet(total)
+        is HabitFrequency.Weekly -> (total == null || !isGoalMet(total)) && !isWeeklyGoalMet(date, totals)
+        HabitFrequency.None -> total == null
     }
 }
+
+/** Whether the habit can remind at all, now or later. */
+val Habit.hasActiveReminder: Boolean
+    get() = isActive && reminderTime != null
 
 /**
  * The next reminder of each habit that has one, always later than [now]. Goals are not checked yet, because they
@@ -61,7 +57,7 @@ fun List<Habit>.nextReminders(
  */
 fun List<Habit>.dueReminders(
     planned: Map<Uuid, Instant>,
-    completions: List<HabitCompletion>,
+    totalsByHabit: Map<Uuid, DailyTotals>,
     now: Instant,
     timeZone: TimeZone,
 ): List<Habit> {
@@ -71,7 +67,7 @@ fun List<Habit>.dueReminders(
         plannedAt != null &&
             plannedAt <= now &&
             plannedAt == habit.reminderOn(today, timeZone) &&
-            habit.needsReminder(completions, today)
+            habit.needsReminder(totalsByHabit[habit.id].orEmpty(), today)
     }
 }
 

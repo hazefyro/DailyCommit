@@ -33,7 +33,7 @@ class HabitProgressTest {
                 HabitCompletion(habitId = habit.id, value = Fixed.of(10), date = day3),
             )
 
-        val progress = habit.progressByDate(completions)
+        val progress = habit.dailyTotals(completions).mapValues { habit.progressOf(it.value) }
 
         assertEquals(0.5, progress[day1])
         assertEquals(1.0, progress[day2])
@@ -53,7 +53,8 @@ class HabitProgressTest {
                 HabitCompletion(habitId = otherHabit.id, value = Fixed.ONE, date = day),
             )
 
-        assertEquals(emptyMap(), habit.progressByDate(completions))
+        assertEquals(emptyMap(), habit.dailyTotals(completions))
+        assertEquals(mapOf(otherHabit.id to mapOf(day to Fixed.ONE)), completions.dailyTotalsByHabit())
     }
 
     @Test
@@ -66,13 +67,9 @@ class HabitProgressTest {
                 unit = "words",
                 color = HabitColor.EMERALD,
             )
-        val day = LocalDate(2026, 12, 20)
-        val completions =
-            listOf(
-                HabitCompletion(habitId = habit.id, value = Fixed.of(250), date = day),
-            )
 
-        assertEquals(mapOf(day to 1.0), habit.progressByDate(completions))
+        assertEquals(1.0, habit.progressOf(Fixed.of(250)))
+        assertEquals(0.0, habit.progressOf(Fixed.ZERO))
     }
 
     @Test
@@ -97,7 +94,6 @@ class HabitProgressTest {
             )
 
         assertEquals(habit.dailyTotals(singleCompletions), habit.dailyTotals(splitCompletions))
-        assertEquals(habit.progressByDate(singleCompletions), habit.progressByDate(splitCompletions))
         assertEquals(true, habit.isGoalMet(Fixed.parse("0.1") + Fixed.parse("0.7")))
         assertEquals(false, habit.isGoalMet(Fixed.parse("0.1") + Fixed.parse("0.69")))
     }
@@ -117,6 +113,6 @@ class HabitProgressTest {
         assertEquals(false, habit.isGoalMet(Fixed.ZERO))
         assertEquals(true, habit.isGoalMet(Fixed(1L)))
         assertEquals(mapOf(day to Fixed(1L)), habit.dailyTotals(recorded))
-        assertEquals(mapOf(day to 1.0), habit.progressByDate(recorded))
+        assertEquals(1.0, habit.progressOf(Fixed(1L)))
     }
 }

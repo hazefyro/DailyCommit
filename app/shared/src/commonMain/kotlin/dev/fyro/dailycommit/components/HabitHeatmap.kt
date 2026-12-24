@@ -1,10 +1,10 @@
 package dev.fyro.dailycommit.components
 
 import androidx.compose.runtime.Immutable
-import dev.fyro.dailycommit.domain.completedWeeks
-import dev.fyro.dailycommit.domain.progressByDate
+import dev.fyro.dailycommit.domain.DailyTotals
+import dev.fyro.dailycommit.domain.isWeeklyGoalMet
+import dev.fyro.dailycommit.domain.progressOf
 import dev.fyro.dailycommit.model.Habit
-import dev.fyro.dailycommit.model.HabitCompletion
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
@@ -43,13 +43,11 @@ internal data class HabitHeatmap(
 
 /** The last [weekCount] weeks, Monday to Sunday, ending with the week of [today]. */
 internal fun Habit.heatmap(
-    completions: List<HabitCompletion>,
+    totals: DailyTotals,
     today: LocalDate,
     weekCount: Int,
     isFullStreakWeek: Boolean = false,
 ): HabitHeatmap {
-    val progressByDate = progressByDate(completions)
-    val goalWeeks = completedWeeks(completions)
     val currentMonday = today.minus(today.dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
 
     val weeks =
@@ -57,11 +55,11 @@ internal fun Habit.heatmap(
             val monday = currentMonday.minus(weekCount - 1 - index, DateTimeUnit.WEEK)
             HeatmapWeek(
                 monday = monday,
-                isGoalMet = monday in goalWeeks,
+                isGoalMet = isWeeklyGoalMet(monday, totals),
                 days =
                     List(DAYS_IN_WEEK) { offset ->
                         val date = monday.plus(offset, DateTimeUnit.DAY)
-                        val progress = progressByDate[date] ?: 0.0
+                        val progress = totals[date]?.let(::progressOf) ?: 0.0
                         val mark =
                             when {
                                 date > today -> HeatmapMark.FUTURE

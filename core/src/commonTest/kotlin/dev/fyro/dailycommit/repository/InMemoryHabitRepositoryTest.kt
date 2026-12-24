@@ -45,6 +45,6 @@ class InMemoryHabitRepositoryTest : HabitRepositoryContract() {
             externalCompletions.clear()
 
             assertEquals(listOf(habit), repo.observeHabits().first())
-            assertEquals(listOf(completion), repo.observeCompletions().first())
+            assertEquals(listOf(completion), repo.getCompletions(habit.id, today))
         }
 }

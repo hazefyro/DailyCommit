@@ -1,6 +1,7 @@
 package dev.fyro.dailycommit.today
 
 import dev.fyro.dailycommit.components.habitCardStats
+import dev.fyro.dailycommit.domain.dailyTotals
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
@@ -113,8 +114,10 @@ class TodayFormattingTest {
     ): TodayHabitItem =
         buildTodayHabitItem(
             habit = habit,
-            completions =
-                days.map { HabitCompletion(habitId = habit.id, date = LocalDate(2026, 12, it), value = Fixed.ONE) },
+            totals =
+                habit.dailyTotals(
+                    days.map { HabitCompletion(habitId = habit.id, date = LocalDate(2026, 12, it), value = Fixed.ONE) },
+                ),
             today = today,
             timeZone = TimeZone.UTC,
         )

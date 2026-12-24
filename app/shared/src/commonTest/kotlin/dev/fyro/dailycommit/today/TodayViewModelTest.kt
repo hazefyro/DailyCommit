@@ -1,5 +1,6 @@
 package dev.fyro.dailycommit.today
 
+import dev.fyro.dailycommit.ManualDispatcher
 import dev.fyro.dailycommit.components.formatStreakLength
 import dev.fyro.dailycommit.domain.DayStatus
 import dev.fyro.dailycommit.domain.StreakUnit
@@ -21,11 +22,13 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -55,6 +58,7 @@ class TodayViewModelTest {
                     todayProvider = { today },
                     clock = fixedClock,
                     scope = backgroundScope,
+                    calculationContext = EmptyCoroutineContext,
                 )
             advanceUntilIdle()
 
@@ -78,6 +82,7 @@ class TodayViewModelTest {
                     todayProvider = { today },
                     clock = fixedClock,
                     scope = backgroundScope,
+                    calculationContext = EmptyCoroutineContext,
                 )
             advanceUntilIdle()
 
@@ -127,6 +132,7 @@ class TodayViewModelTest {
                     todayProvider = { today },
                     clock = fixedClock,
                     scope = backgroundScope,
+                    calculationContext = EmptyCoroutineContext,
                 )
             advanceUntilIdle()
 
@@ -187,6 +193,7 @@ class TodayViewModelTest {
                     todayProvider = { today },
                     clock = fixedClock,
                     scope = backgroundScope,
+                    calculationContext = EmptyCoroutineContext,
                 )
             advanceUntilIdle()
 
@@ -225,6 +232,7 @@ class TodayViewModelTest {
                     todayProvider = { today },
                     clock = fixedClock,
                     scope = backgroundScope,
+                    calculationContext = EmptyCoroutineContext,
                 )
             advanceUntilIdle()
 
@@ -250,6 +258,7 @@ class TodayViewModelTest {
                     clock = fixedClock,
                     timeZoneProvider = { TimeZone.UTC },
                     scope = backgroundScope,
+                    calculationContext = EmptyCoroutineContext,
                 )
             advanceUntilIdle()
 
@@ -296,6 +305,7 @@ class TodayViewModelTest {
                     todayProvider = { currentDay },
                     clock = fixedClock,
                     scope = backgroundScope,
+                    calculationContext = EmptyCoroutineContext,
                 )
             advanceUntilIdle()
 
@@ -346,6 +356,7 @@ class TodayViewModelTest {
                     todayProvider = { today },
                     clock = fixedClock,
                     scope = backgroundScope,
+                    calculationContext = EmptyCoroutineContext,
                 )
             advanceUntilIdle()
 
@@ -379,6 +390,7 @@ class TodayViewModelTest {
                     todayProvider = { today },
                     clock = fixedClock,
                     scope = backgroundScope,
+                    calculationContext = EmptyCoroutineContext,
                 )
             advanceUntilIdle()
 
@@ -430,6 +442,7 @@ class TodayViewModelTest {
                     todayProvider = { today },
                     clock = fixedClock,
                     scope = backgroundScope,
+                    calculationContext = EmptyCoroutineContext,
                 )
             advanceUntilIdle()
 
@@ -488,6 +501,7 @@ class TodayViewModelTest {
                     todayProvider = { today },
                     clock = fixedClock,
                     scope = backgroundScope,
+                    calculationContext = EmptyCoroutineContext,
                 )
             advanceTimeBy(100)
             val shownOrders = mutableListOf<String>()
@@ -509,6 +523,46 @@ class TodayViewModelTest {
         }
 
     @Test
+    fun historyIsCalculatedOnlyInTheCalculationContext() =
+        runTest(UnconfinedTestDispatcher()) {
+            val calculations = ManualDispatcher()
+            val habits = List(3) { Habit(name = "Habit $it", sortOrder = it) }
+            val viewModel =
+                TodayViewModel(
+                    repository = InMemoryHabitRepository(initialHabits = habits),
+                    todayProvider = { today },
+                    clock = fixedClock,
+                    scope = backgroundScope,
+                    calculationContext = calculations,
+                )
+            assertTrue(viewModel.uiState.value.isLoading)
+
+            calculations.runAll()
+            val before = viewModel.uiState.value.habits
+            assertEquals(habits, before.map { it.habit })
+
+            // A drag needs no calculation: the new order shows without it, with the same items.
+            viewModel.startDragging()
+            viewModel.moveDraggedHabit(2, 0)
+            val dragged = viewModel.uiState.value.habits
+            assertEquals(listOf(habits[2], habits[0], habits[1]), dragged.map { it.habit })
+            dragged.forEach { item -> assertTrue(before.any { it === item }) }
+            viewModel.cancelDragging()
+
+            viewModel.onQuickAction(habits[1])
+            assertFalse(
+                viewModel.uiState.value.habits[1]
+                    .isCompletedToday,
+            )
+            calculations.runAll()
+            val after = viewModel.uiState.value.habits
+            assertTrue(after[1].isCompletedToday)
+            // Only the habit with the new entry was calculated again.
+            assertSame(before[0], after[0])
+            assertSame(before[2], after[2])
+        }
+
+    @Test
     fun accessibleMoveHabitSavesNewOrderInOneOperation() =
         runTest(UnconfinedTestDispatcher()) {
             val a = Habit(name = "A", sortOrder = 0)
@@ -521,6 +575,7 @@ class TodayViewModelTest {
                     todayProvider = { today },
                     clock = fixedClock,
                     scope = backgroundScope,
+                    calculationContext = EmptyCoroutineContext,
                 )
             advanceUntilIdle()
 
@@ -554,6 +609,7 @@ class TodayViewModelTest {
                     todayProvider = { today },
                     clock = fixedClock,
                     scope = backgroundScope,
+                    calculationContext = EmptyCoroutineContext,
                 )
             advanceUntilIdle()
 

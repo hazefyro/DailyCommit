@@ -22,11 +22,13 @@ internal class ReminderPlan(
         }
 
     /** Waits for the file, because the process of an alarm can end right after it. */
-    fun write(reminders: Map<Uuid, Instant>) =
+    fun write(reminders: Map<Uuid, Instant>) {
+        if (reminders == read()) return
         preferences.edit(commit = true) {
             clear()
             for ([habitId, time] in reminders) {
                 putLong(habitId.toString(), time.toEpochMilliseconds())
             }
         }
+    }
 }

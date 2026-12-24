@@ -27,6 +27,7 @@ import dev.fyro.dailycommit.components.rememberLast
 import dev.fyro.dailycommit.details.HabitDetailsScreen
 import dev.fyro.dailycommit.details.HabitDetailsViewModel
 import dev.fyro.dailycommit.domain.dailySummary
+import dev.fyro.dailycommit.domain.dailyTotalsByHabit
 import dev.fyro.dailycommit.entry.DayEntrySheet
 import dev.fyro.dailycommit.entry.DayEntryViewModel
 import dev.fyro.dailycommit.form.HabitEditorViewModel
@@ -366,17 +367,16 @@ private fun previewTodayUiState(): TodayUiState {
     val today = LocalDate(2026, 12, 20)
     val weekDates = weekDatesFor(today)
     val habits = previewSampleHabits()
-    val completions = previewSampleCompletions(habits, today)
-    val completionsByHabit = completions.groupBy { it.habitId }
+    val totalsByHabit = previewSampleCompletions(habits, today).dailyTotalsByHabit()
     val items =
         habits.map { habit ->
-            buildTodayHabitItem(habit, completionsByHabit[habit.id].orEmpty(), today, TimeZone.UTC)
+            buildTodayHabitItem(habit, totalsByHabit[habit.id].orEmpty(), today, TimeZone.UTC)
         }
     return TodayUiState(
         today = today,
         weekDates = weekDates,
         habits = items,
-        summary = habits.dailySummary(completions, today),
+        summary = habits.dailySummary(totalsByHabit, today),
         layoutMode = TodayLayoutMode.CARDS,
     )
 }

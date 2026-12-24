@@ -14,10 +14,12 @@ internal const val DATABASE_NAME = "dailycommit.db"
 
 @Database(
     entities = [HabitEntity::class, CompletionEntity::class],
-    version = 2,
+    version = 3,
     autoMigrations = [
         // Adds habits.reminderTime.
         AutoMigration(from = 1, to = 2),
+        // Adds deletedAt and valueRaw to the index of completions.
+        AutoMigration(from = 2, to = 3),
     ],
 )
 @ConstructedBy(DailyCommitDatabaseConstructor::class)

@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -52,7 +53,12 @@ class SettingsViewModelTest {
     fun restoredHabitReturnsToTodayWithItsEntries() =
         runTest(UnconfinedTestDispatcher()) {
             val viewModel = viewModel(backgroundScope)
-            val today = TodayViewModel(repository = repository, scope = backgroundScope)
+            val today =
+                TodayViewModel(
+                    repository = repository,
+                    scope = backgroundScope,
+                    calculationContext = EmptyCoroutineContext,
+                )
 
             viewModel.restore(spanish.id)
 
@@ -64,7 +70,7 @@ class SettingsViewModelTest {
             val restored =
                 today.uiState.value.habits
                     .single { it.habit.id == spanish.id }
-            assertEquals(listOf(entry), restored.completions)
+            assertEquals(mapOf(entry.date to entry.value), restored.totals)
         }
 
     @Test
@@ -110,7 +116,13 @@ class SettingsViewModelTest {
     fun themeAndLayoutAreStored() =
         runTest(UnconfinedTestDispatcher()) {
             val viewModel = viewModel(backgroundScope)
-            val today = TodayViewModel(repository = repository, settingsStore = store, scope = backgroundScope)
+            val today =
+                TodayViewModel(
+                    repository = repository,
+                    settingsStore = store,
+                    scope = backgroundScope,
+                    calculationContext = EmptyCoroutineContext,
+                )
 
             viewModel.setTheme(ThemeChoice.WHITE)
             today.selectLayoutMode(TodayLayoutMode.WEEK)

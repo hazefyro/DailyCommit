@@ -37,7 +37,7 @@ class HabitCalendarTest {
                 HabitCompletion(habitId = water.id, value = Fixed.of(5), date = today),
             )
 
-        val days = water.monthOverview(2026, Month.DECEMBER, completions, today)
+        val days = water.monthOverview(2026, Month.DECEMBER, water.dailyTotals(completions), today)
 
         assertEquals(31, days.size)
 
@@ -73,8 +73,8 @@ class HabitCalendarTest {
         val habit = Habit(name = "Daily Commit")
         val today = LocalDate(2028, Month.FEBRUARY, 15)
 
-        val leapFeb = habit.monthOverview(2028, Month.FEBRUARY, emptyList(), today)
-        val regularFeb = habit.monthOverview(2026, Month.FEBRUARY, emptyList(), today)
+        val leapFeb = habit.monthOverview(2028, Month.FEBRUARY, emptyMap(), today)
+        val regularFeb = habit.monthOverview(2026, Month.FEBRUARY, emptyMap(), today)
 
         assertEquals(29, leapFeb.size)
         assertEquals(28, regularFeb.size)
@@ -91,7 +91,7 @@ class HabitCalendarTest {
             )
         val today = LocalDate(2026, Month.DECEMBER, 20)
 
-        val absentState = microHabit.dayState(date = today, completions = emptyList(), today = today)
+        val absentState = microHabit.dayState(date = today, totals = emptyMap(), today = today)
         assertEquals(DayStatus.MISSED, absentState.status)
         assertEquals(Fixed.ZERO, absentState.total)
         assertEquals(0.0, absentState.progress)
@@ -100,7 +100,7 @@ class HabitCalendarTest {
         val completedState =
             microHabit.dayState(
                 date = today,
-                completions = listOf(HabitCompletion(habitId = microHabit.id, value = Fixed(1L), date = today)),
+                totals = mapOf(today to Fixed(1L)),
                 today = today,
             )
         assertEquals(DayStatus.COMPLETE, completedState.status)
@@ -113,11 +113,11 @@ class HabitCalendarTest {
     fun firstTrackedDateIsTheEarlierOfCreationAndFirstEntry() {
         val habit = Habit(name = "Read", createdAt = Instant.parse("2026-12-10T23:30:00Z"))
 
-        fun entryOn(day: Int) = HabitCompletion(habitId = habit.id, date = LocalDate(2026, Month.DECEMBER, day))
+        fun doneOn(vararg days: Int) = days.associate { LocalDate(2026, Month.DECEMBER, it) to Fixed.ONE }
 
-        assertEquals(LocalDate(2026, 12, 10), habit.firstTrackedDate(emptyList(), TimeZone.UTC))
-        assertEquals(LocalDate(2026, 12, 11), habit.firstTrackedDate(emptyList(), UtcOffset(hours = 1).asTimeZone()))
-        assertEquals(LocalDate(2026, 12, 10), habit.firstTrackedDate(listOf(entryOn(12)), TimeZone.UTC))
-        assertEquals(LocalDate(2026, 12, 3), habit.firstTrackedDate(listOf(entryOn(12), entryOn(3)), TimeZone.UTC))
+        assertEquals(LocalDate(2026, 12, 10), habit.firstTrackedDate(emptyMap(), TimeZone.UTC))
+        assertEquals(LocalDate(2026, 12, 11), habit.firstTrackedDate(emptyMap(), UtcOffset(hours = 1).asTimeZone()))
+        assertEquals(LocalDate(2026, 12, 10), habit.firstTrackedDate(doneOn(12), TimeZone.UTC))
+        assertEquals(LocalDate(2026, 12, 3), habit.firstTrackedDate(doneOn(12, 3), TimeZone.UTC))
     }
 }

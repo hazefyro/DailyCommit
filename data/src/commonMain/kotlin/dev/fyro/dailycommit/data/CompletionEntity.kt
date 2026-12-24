@@ -15,7 +15,8 @@ import kotlin.uuid.Uuid
  */
 @Entity(
     tableName = "completions",
-    indices = [Index("habitId", "date")],
+    // Holds everything that HabitDao.observeDailyTotals needs, so that it never reads the rows themselves.
+    indices = [Index("habitId", "date", "deletedAt", "valueRaw")],
 )
 internal data class CompletionEntity(
     @PrimaryKey val id: String,
@@ -26,6 +27,13 @@ internal data class CompletionEntity(
     val createdAt: Long,
     val updatedAt: Long,
     val deletedAt: Long?,
+)
+
+/** The sum of all entries of one habit on one day. */
+internal data class DailyTotalRow(
+    val habitId: String,
+    val date: String,
+    val totalRaw: Long,
 )
 
 internal fun HabitCompletion.toEntity(): CompletionEntity =

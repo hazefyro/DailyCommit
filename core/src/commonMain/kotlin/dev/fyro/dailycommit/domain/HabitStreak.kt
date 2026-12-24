@@ -1,14 +1,16 @@
 package dev.fyro.dailycommit.domain
 
 import dev.fyro.dailycommit.model.Habit
-import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.model.HabitFrequency
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
+import kotlinx.datetime.YearMonth
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+
+private const val DAYS_IN_WEEK = 7
 
 enum class StreakUnit {
     DAYS,
@@ -21,10 +23,12 @@ data class HabitStreak(
     val unit: StreakUnit = StreakUnit.DAYS,
 )
 
-fun Habit.completedDates(completions: List<HabitCompletion>): Set<LocalDate> =
-    dailyTotals(completions)
-        .filterValues { total -> isGoalMet(total) }
-        .keys
+fun Habit.completedDates(totals: DailyTotals): Set<LocalDate> = totals.filterValues { total -> isGoalMet(total) }.keys
+
+private fun Habit.isCompletedOn(
+    date: LocalDate,
+    totals: DailyTotals,
+): Boolean = totals[date]?.let(::isGoalMet) ?: false
 
 /**
  * Number of days in the given month on which the habit's daily target was met.
@@ -32,27 +36,28 @@ fun Habit.completedDates(completions: List<HabitCompletion>): Set<LocalDate> =
 fun Habit.completedDaysInMonth(
     year: Int,
     month: Month,
-    completions: List<HabitCompletion>,
-): Int = completedDates(completions).count { it.year == year && it.month == month }
+    totals: DailyTotals,
+): Int = YearMonth(year, month).days.count { day -> isCompletedOn(day, totals) }
 
 /**
  * Number of days in the Monday to Sunday week of [date] on which the habit's daily target was met.
  */
 fun Habit.completedDaysInWeek(
     date: LocalDate,
-    completions: List<HabitCompletion>,
+    totals: DailyTotals,
 ): Int {
-    val week = date.startOfWeek()
-    return completedDates(completions).count { it.startOfWeek() == week }
+    val monday = date.startOfWeek()
+    return (0..<DAYS_IN_WEEK).count { offset -> isCompletedOn(monday.plus(offset, DateTimeUnit.DAY), totals) }
 }
 
-/**
- * Mondays of the weeks that reached the weekly goal. Empty for habits without one.
- */
-fun Habit.completedWeeks(completions: List<HabitCompletion>): Set<LocalDate> =
+/** Whether the Monday to Sunday week of [date] reached the weekly goal. Always false for habits without one. */
+fun Habit.isWeeklyGoalMet(
+    date: LocalDate,
+    totals: DailyTotals,
+): Boolean =
     when (val frequency = frequency) {
-        is HabitFrequency.Weekly -> completedDates(completions).weeksWithDays(frequency.times)
-        HabitFrequency.Daily, HabitFrequency.None -> emptySet()
+        is HabitFrequency.Weekly -> completedDaysInWeek(date, totals) >= frequency.times
+        HabitFrequency.Daily, HabitFrequency.None -> false
     }
 
 /**
@@ -62,10 +67,10 @@ fun Habit.completedWeeks(completions: List<HabitCompletion>): Set<LocalDate> =
  * @return null for a habit without a goal, which has no streak.
  */
 fun Habit.calculateStreak(
-    completions: List<HabitCompletion>,
+    totals: DailyTotals,
     today: LocalDate,
 ): HabitStreak? {
-    val completed = completedDates(completions)
+    val completed = completedDates(totals)
     return when (val frequency = frequency) {
         HabitFrequency.Daily -> {
             HabitStreak(

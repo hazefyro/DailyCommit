@@ -1,5 +1,6 @@
 package dev.fyro.dailycommit.reminders
 
+import dev.fyro.dailycommit.domain.dailyTotals
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
@@ -24,7 +25,7 @@ class ReminderTextTest {
             entries.map { [day, value] ->
                 HabitCompletion(habitId = habit.id, value = Fixed.of(value.toLong()), date = LocalDate(2026, 12, day))
             }
-        return formatReminderText(habit, completions, today)
+        return formatReminderText(habit, habit.dailyTotals(completions), today)
     }
 
     @Test

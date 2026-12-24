@@ -51,7 +51,8 @@ class DailySummaryTest {
                 HabitCompletion(habitId = deleted.id, value = Fixed.ONE, date = today),
             )
 
-        val summary = listOf(dailyCommit, hydrate, read, archived, deleted).dailySummary(completions, today)
+        val summary =
+            listOf(dailyCommit, hydrate, read, archived, deleted).dailySummary(completions.dailyTotalsByHabit(), today)
 
         assertEquals(today, summary.date)
         assertEquals(2, summary.completedCount)
@@ -62,7 +63,7 @@ class DailySummaryTest {
 
     @Test
     fun handlesEmptyActiveListAndFullCompletion() {
-        val emptySummary = emptyList<Habit>().dailySummary(emptyList(), today)
+        val emptySummary = emptyList<Habit>().dailySummary(emptyMap(), today)
         assertEquals(0, emptySummary.completedCount)
         assertEquals(0, emptySummary.totalCount)
         assertEquals(0.0, emptySummary.completionRate)
@@ -71,7 +72,7 @@ class DailySummaryTest {
         val habit = Habit(name = "Daily Commit")
         val fullSummary =
             listOf(habit).dailySummary(
-                listOf(HabitCompletion(habitId = habit.id, date = today)),
+                mapOf(habit.id to mapOf(today to Fixed.ONE)),
                 today,
             )
         assertEquals(1.0, fullSummary.completionRate)
@@ -88,7 +89,7 @@ class DailySummaryTest {
                 color = HabitColor.EMERALD,
             )
 
-        val absentSummary = listOf(microHabit).dailySummary(emptyList(), today)
+        val absentSummary = listOf(microHabit).dailySummary(emptyMap(), today)
         assertEquals(0, absentSummary.completedCount)
         assertEquals(1, absentSummary.totalCount)
         assertEquals(emptySet(), absentSummary.completedHabitIds)
@@ -96,7 +97,7 @@ class DailySummaryTest {
 
         val completedSummary =
             listOf(microHabit).dailySummary(
-                listOf(HabitCompletion(habitId = microHabit.id, value = Fixed(1L), date = today)),
+                mapOf(microHabit.id to mapOf(today to Fixed(1L))),
                 today,
             )
         assertEquals(1, completedSummary.completedCount)

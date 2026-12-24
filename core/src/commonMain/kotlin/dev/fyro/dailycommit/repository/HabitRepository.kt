@@ -2,6 +2,7 @@ package dev.fyro.dailycommit.repository
 
 import dev.fyro.dailycommit.backup.HabitData
 import dev.fyro.dailycommit.backup.changesFrom
+import dev.fyro.dailycommit.domain.DailyTotals
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
@@ -22,8 +23,17 @@ interface HabitRepository {
     /** Emits all non-deleted habits (active and archived) whenever habits change. */
     fun observeHabits(): Flow<List<Habit>>
 
-    /** Emits all non-deleted completions whenever completion history changes. */
-    fun observeCompletions(): Flow<List<HabitCompletion>>
+    /**
+     * Emits the daily totals of every habit that has an entry whenever they change. Soft-deleted entries do not
+     * count. An observer that joins others may first see the totals from just before the latest change.
+     */
+    fun observeDailyTotals(): Flow<Map<Uuid, DailyTotals>>
+
+    /** Returns the non-deleted completions of [habitId] on [date], in the order in which they were added. */
+    suspend fun getCompletions(
+        habitId: Uuid,
+        date: LocalDate,
+    ): List<HabitCompletion>
 
     /** Returns a non-deleted habit by [id], or null if missing or soft-deleted. */
     suspend fun getHabit(id: Uuid): Habit?

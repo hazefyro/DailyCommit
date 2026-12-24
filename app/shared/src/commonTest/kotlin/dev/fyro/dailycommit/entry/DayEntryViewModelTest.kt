@@ -9,11 +9,11 @@ import dev.fyro.dailycommit.repository.InMemoryHabitRepository
 import dev.fyro.dailycommit.today.TodayViewModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -72,6 +72,7 @@ class DayEntryViewModelTest {
                     todayProvider = { today },
                     clock = clock,
                     scope = backgroundScope,
+                    calculationContext = EmptyCoroutineContext,
                 )
             val viewModel = viewModel(repository)
             assertEquals(0, todayItem(todayViewModel).streak?.longest)
@@ -81,7 +82,7 @@ class DayEntryViewModelTest {
 
             assertNull(viewModel.uiState.value)
             assertEquals(1, todayItem(todayViewModel).streak?.longest)
-            val saved = repository.observeCompletions().first().single { it.date == yesterday }
+            val saved = repository.getCompletions(water.id, yesterday).single()
             assertEquals(Fixed.of(8), saved.value)
             assertEquals("Morning\nEvening\nNight", saved.note)
         }
@@ -111,7 +112,8 @@ class DayEntryViewModelTest {
 
             gate.complete(Unit)
             assertEquals(meditate, viewModel.uiState.value?.habit)
-            assertEquals(listOf(entries.last()), repository.observeCompletions().first())
+            assertEquals(emptyList(), repository.getCompletions(water.id, yesterday))
+            assertEquals(listOf(entries.last()), repository.getCompletions(water.id, today))
         }
 
     private fun entry(

@@ -56,7 +56,8 @@ abstract class HabitRepositoryContract {
             val repository = createEmptyRepository()
 
             assertTrue(repository.observeHabits().first().isEmpty())
-            assertTrue(repository.observeCompletions().first().isEmpty())
+            assertTrue(repository.observeDailyTotals().first().isEmpty())
+            assertTrue(repository.getCompletions(meditate.id, today).isEmpty())
         }
 
     @Test
@@ -217,7 +218,7 @@ abstract class HabitRepositoryContract {
             assertEquals(Fixed.parse("2.5"), recorded.value)
             assertEquals("Morning", recorded.note)
             assertEquals(t2, recorded.createdAt)
-            assertEquals(listOf(recorded), repository.observeCompletions().first())
+            assertEquals(listOf(recorded), repository.completions())
         }
 
     @Test
@@ -229,7 +230,7 @@ abstract class HabitRepositoryContract {
             repository.toggleBooleanCompletion(other.id, today, at = t1)
 
             assertTrue(repository.toggleBooleanCompletion(meditate.id, today, at = t2))
-            assertEquals(3, repository.observeCompletions().first().size)
+            assertEquals(3, repository.completions().size)
 
             assertFalse(repository.toggleBooleanCompletion(meditate.id, today, at = t3))
             assertEquals(
@@ -248,14 +249,14 @@ abstract class HabitRepositoryContract {
             repository.recordCompletion(water.id, today, value = Fixed.of(1), at = t2)
 
             assertTrue(repository.undoLatestCompletion(water.id, today, at = t3))
-            assertEquals(setOf(first, second), repository.observeCompletions().first().toSet())
+            assertEquals(setOf(first, second), repository.completions().toSet())
 
             assertTrue(repository.undoLatestCompletion(water.id, today, at = t3))
-            assertEquals(listOf(first), repository.observeCompletions().first())
+            assertEquals(listOf(first), repository.completions())
 
             assertTrue(repository.undoLatestCompletion(water.id, today, at = t3))
             assertFalse(repository.undoLatestCompletion(water.id, today, at = t3))
-            assertTrue(repository.observeCompletions().first().isEmpty())
+            assertTrue(repository.completions().isEmpty())
         }
 
     @Test
@@ -268,7 +269,7 @@ abstract class HabitRepositoryContract {
 
             repository.replaceDay(water.id, today, total = Fixed.parse("4.5"), note = "Morning\nEvening", at = t3)
 
-            val replacement = repository.observeCompletions().first().single { it.date == today }
+            val replacement = repository.completions().single { it.date == today }
             assertEquals(Fixed.parse("4.5"), replacement.value)
             assertEquals("Morning\nEvening", replacement.note)
             assertEquals(
@@ -277,7 +278,7 @@ abstract class HabitRepositoryContract {
             )
 
             repository.replaceDay(water.id, today, total = Fixed.ZERO, note = "Dropped", at = t3)
-            assertEquals(listOf(other), repository.observeCompletions().first())
+            assertEquals(listOf(other), repository.completions())
         }
 
     @Test
@@ -317,11 +318,11 @@ abstract class HabitRepositoryContract {
 
             assertFailsWith<IllegalArgumentException> { repository.recordCompletion(water.id, today, at = t2) }
             assertFailsWith<IllegalArgumentException> { repository.toggleBooleanCompletion(water.id, today, at = t2) }
-            assertEquals(listOf(largest), repository.observeCompletions().first())
+            assertEquals(listOf(largest), repository.completions())
 
             repository.archiveHabit(water.id, at = t2)
             assertFailsWith<IllegalArgumentException> { repository.recordCompletion(water.id, yesterday, at = t3) }
-            assertEquals(listOf(largest), repository.observeCompletions().first())
+            assertEquals(listOf(largest), repository.completions())
         }
 
     @Test
@@ -329,13 +330,53 @@ abstract class HabitRepositoryContract {
         runTest {
             val repository = repositoryWith(meditate)
             val habits = async { repository.observeHabits().first { it.size == 2 } }
-            val completions = async { repository.observeCompletions().first { it.isNotEmpty() } }
+            val totals = async { repository.observeDailyTotals().first { it.isNotEmpty() } }
 
             repository.saveHabit(water)
-            val recorded = repository.recordCompletion(water.id, today, at = t2)
+            repository.recordCompletion(water.id, today, at = t2)
 
             assertEquals(setOf(meditate, water), habits.await().toSet())
-            assertEquals(listOf(recorded), completions.await())
+            assertEquals(mapOf(water.id to mapOf(today to Fixed.ONE)), totals.await())
+        }
+
+    @Test
+    fun addsUpTheEntriesOfEachHabitAndDay() =
+        runTest {
+            val repository = repositoryWith(meditate, water)
+            repository.recordCompletion(water.id, yesterday, value = Fixed.parse("2.5"), at = t1)
+            repository.recordCompletion(water.id, today, value = Fixed.parse("0.1"), at = t1)
+            repository.recordCompletion(water.id, today, value = Fixed.parse("0.7"), at = t2)
+            repository.recordCompletion(meditate.id, today, at = t1)
+            assertEquals(
+                mapOf(
+                    water.id to mapOf(yesterday to Fixed.parse("2.5"), today to Fixed.parse("0.8")),
+                    meditate.id to mapOf(today to Fixed.ONE),
+                ),
+                repository.observeDailyTotals().first(),
+            )
+
+            // A day and a habit without entries left are gone, not zero
+            repository.undoLatestCompletion(water.id, today, at = t3)
+            repository.replaceDay(water.id, yesterday, total = Fixed.ZERO, at = t3)
+            repository.toggleBooleanCompletion(meditate.id, today, at = t3)
+            assertEquals(
+                mapOf(water.id to mapOf(today to Fixed.parse("0.1"))),
+                repository.observeDailyTotals().first(),
+            )
+        }
+
+    @Test
+    fun returnsTheEntriesOfOneDayInOrder() =
+        runTest {
+            val repository = repositoryWith(meditate, water)
+            val first = repository.recordCompletion(water.id, today, value = Fixed.of(2), note = "Morning", at = t1)
+            val second = repository.recordCompletion(water.id, today, value = Fixed.of(3), at = t2)
+            repository.recordCompletion(water.id, today, at = t3)
+            repository.undoLatestCompletion(water.id, today, at = t3)
+            repository.recordCompletion(water.id, yesterday, at = t1)
+            repository.recordCompletion(meditate.id, today, at = t1)
+
+            assertEquals(listOf(first, second), repository.getCompletions(water.id, today))
         }
 
     @Test
@@ -368,7 +409,7 @@ abstract class HabitRepositoryContract {
                 }
 
             assertEquals(8, results.count { it })
-            assertEquals(8, repository.observeCompletions().first().size)
+            assertEquals(8, repository.completions().size)
         }
 
     @Test
@@ -382,7 +423,7 @@ abstract class HabitRepositoryContract {
                 }
 
             assertEquals(11, results.count { it })
-            assertEquals(1, repository.observeCompletions().first().size)
+            assertEquals(1, repository.completions().size)
         }
 
     @Test
@@ -444,7 +485,7 @@ abstract class HabitRepositoryContract {
             val orphan = HabitCompletion(habitId = water.id, date = today, createdAt = t1)
 
             repository.importData(HabitData(completions = listOf(orphan)))
-            assertEquals(listOf(orphan), repository.observeCompletions().first())
+            assertEquals(listOf(orphan), repository.completions())
 
             repository.importData(HabitData(habits = listOf(water)))
             assertEquals(setOf(water.id to today), repository.completedDays())
@@ -526,8 +567,8 @@ abstract class HabitRepositoryContract {
     }
 
     private suspend fun HabitRepository.completedDays(): Set<Pair<Uuid, LocalDate>> =
-        observeCompletions()
-            .first()
-            .map { completion: HabitCompletion -> completion.habitId to completion.date }
-            .toSet()
+        completions().map { completion -> completion.habitId to completion.date }.toSet()
+
+    private suspend fun HabitRepository.completions(): List<HabitCompletion> =
+        exportData().completions.filter { it.deletedAt == null }
 }

@@ -14,8 +14,11 @@ internal interface HabitDao {
     @Query("SELECT * FROM habits WHERE deletedAt IS NULL ORDER BY createdAt, id")
     fun observeHabits(): Flow<List<HabitEntity>>
 
-    @Query("SELECT * FROM completions WHERE deletedAt IS NULL ORDER BY createdAt, id")
-    fun observeCompletions(): Flow<List<CompletionEntity>>
+    @Query(
+        "SELECT habitId, date, SUM(valueRaw) AS totalRaw FROM completions WHERE deletedAt IS NULL " +
+            "GROUP BY habitId, date",
+    )
+    fun observeDailyTotals(): Flow<List<DailyTotalRow>>
 
     /** Also returns a soft-deleted habit. */
     @Query("SELECT * FROM habits WHERE id = :id")
