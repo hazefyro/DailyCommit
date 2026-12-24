@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Four by two at first, from two by one up to the full width and two rows. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="dev.fyro.dailycommit.widget.HabitWidgetActivity"
+    android:description="@string/widget_description"
+    android:initialLayout="@layout/habit_widget"
+    android:maxResizeHeight="240dp"
+    android:minHeight="110dp"
+    android:minResizeHeight="40dp"
+    android:minResizeWidth="110dp"
+    android:minWidth="250dp"
+    android:previewImage="@drawable/widget_preview"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="2"
+    android:targetCellWidth="4"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable" />

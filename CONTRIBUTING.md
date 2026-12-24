@@ -59,7 +59,7 @@ To add a language, for example German:
 
 1. Copy `values/strings.xml` to `values-de/strings.xml` and translate it. Add the plural forms that the language needs, such as `few` and `many`.
 2. Add `<locale android:name="de" />` to `app/androidApp/src/main/res/xml/locales_config.xml`.
-3. Translate `reminder_channel_name` in `app/androidApp/src/main/res/values-de/strings.xml`. Android shows it in the system settings.
+3. Translate `reminder_channel_name`, `widget_name` and `widget_description` in `app/androidApp/src/main/res/values-de/strings.xml`. Android shows them in the system settings and the list of widgets.
 4. Run `just test`. `TranslationsTest` finds missing texts, wrong placeholders and a missing entry in `locales_config.xml`.
 
 Tests that compare English text belong in `jvmTest`, because Android host tests and web tests cannot read the resources.

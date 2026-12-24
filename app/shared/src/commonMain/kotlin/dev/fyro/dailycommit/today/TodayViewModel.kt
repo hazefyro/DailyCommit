@@ -19,6 +19,7 @@ import dev.fyro.dailycommit.model.HabitType
 import dev.fyro.dailycommit.model.activeHabits
 import dev.fyro.dailycommit.model.colorForNewHabit
 import dev.fyro.dailycommit.repository.HabitRepository
+import dev.fyro.dailycommit.repository.saveQuickEntry
 import dev.fyro.dailycommit.settings.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -171,49 +172,27 @@ class TodayViewModel(
     }
 
     fun onQuickAction(habit: Habit) {
+        if (habit.type == HabitType.MEASURABLE) return openEntry(habit.id)
         refreshDate()
         val today = currentDay.value.date
-        when (habit.type) {
-            HabitType.BOOLEAN -> {
-                actionScope.launch {
-                    repository.toggleBooleanCompletion(
-                        habitId = habit.id,
-                        date = today,
-                        at = clock.now(),
-                    )
-                }
-            }
-
-            HabitType.COUNT -> {
-                actionScope.launch {
-                    try {
-                        repository.addOneTowardGoal(
-                            habitId = habit.id,
-                            date = today,
-                            at = clock.now(),
-                        )
-                    } catch (_: IllegalArgumentException) {
-                        localState.update { it.copy(error = TodayError.ENTRY_NOT_SAVED) }
-                    }
-                }
-            }
-
-            HabitType.MEASURABLE -> {
-                openCommitDialog(habit = habit, date = today)
+        actionScope.launch {
+            try {
+                repository.saveQuickEntry(habit = habit, date = today, at = clock.now())
+            } catch (_: IllegalArgumentException) {
+                localState.update { it.copy(error = TodayError.ENTRY_NOT_SAVED) }
             }
         }
     }
 
-    private fun openCommitDialog(
-        habit: Habit,
-        date: LocalDate,
-    ) {
+    /** Asks for an amount to add today. */
+    fun openEntry(habitId: Uuid) {
+        refreshDate()
         localState.update {
             it.copy(
                 commitSelection =
                     DialogSelection(
-                        habitId = habit.id,
-                        date = date,
+                        habitId = habitId,
+                        date = currentDay.value.date,
                         generation = it.nextGeneration,
                     ),
                 nextGeneration = it.nextGeneration + 1L,

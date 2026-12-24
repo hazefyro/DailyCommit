@@ -36,7 +36,6 @@ import dev.fyro.dailycommit.model.HabitColor
 import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.model.HabitIcon
 import dev.fyro.dailycommit.model.HabitType
-import dev.fyro.dailycommit.reminders.OpenHabitEffect
 import dev.fyro.dailycommit.reminders.ReminderAccessFactory
 import dev.fyro.dailycommit.repository.HabitRepository
 import dev.fyro.dailycommit.repository.InMemoryHabitRepository
@@ -110,7 +109,7 @@ private fun openScreens(
  * @param backupFilePicker lets settings export and import data, or null to hide that.
  * @param releaseSource lets the app tell about new versions, or null to hide that. Needs [appVersion].
  * @param reminderAccess lets the habit form set a reminder, or null to hide that.
- * @param habitToOpen shows the details of this habit, then calls [onHabitOpened] once.
+ * @param habitToOpen opens this habit, then calls [onHabitOpened] once.
  */
 @Composable
 fun App(
@@ -120,7 +119,7 @@ fun App(
     backupFilePicker: BackupFilePickerFactory? = null,
     reminderAccess: ReminderAccessFactory? = null,
     releaseSource: ReleaseSource? = null,
-    habitToOpen: Uuid? = null,
+    habitToOpen: HabitLink? = null,
     onHabitOpened: () -> Unit = {},
 ) {
     val isPreview = LocalInspectionMode.current
@@ -186,12 +185,9 @@ fun App(
     // Registered here, so that the answer of the user also arrives when the form was closed meanwhile.
     val activeReminderAccess = reminderAccess?.invoke()
 
-    OpenHabitEffect(habitToOpen) { habitId ->
+    OpenHabitEffect(habitToOpen) { link ->
         settingsViewModel.close()
-        dayEntryViewModel.dismiss()
-        todayViewModel.dismissCommitDialog()
-        editorViewModel.showOnly(habitId)
-        detailsViewModel.open(habitId)
+        openHabit(link, todayViewModel, detailsViewModel, editorViewModel, dayEntryViewModel)
         onHabitOpened()
     }
 
@@ -310,7 +306,7 @@ fun App(
 }
 
 @Composable
-private fun ThemeChoice.isDark(): Boolean =
+internal fun ThemeChoice.isDark(): Boolean =
     when (this) {
         ThemeChoice.SYSTEM -> isSystemInDarkTheme()
         ThemeChoice.TRUE_BLACK -> true

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="window_background">@color/true_black</color>
+    <color name="widget_background">@color/widget_true_black</color>
 </resources>

@@ -1,37 +1,29 @@
 package dev.fyro.dailycommit.reminders
 
 import android.Manifest
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.res.Configuration
 import android.os.Build
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import androidx.core.net.toUri
-import dev.fyro.dailycommit.MainActivity
+import dev.fyro.dailycommit.HabitLink
 import dev.fyro.dailycommit.R
+import dev.fyro.dailycommit.isNight
 import dev.fyro.dailycommit.model.Habit
+import dev.fyro.dailycommit.openHabitIntent
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
-import kotlin.uuid.Uuid
 
 private const val CHANNEL_ID = "reminders"
-private const val HABIT_URI = "dailycommit://habit/"
 
 /** Each habit has its own notification, with the habit ID as its tag. */
 private const val NOTIFICATION_ID = 1
-
-/** The habit of a tapped reminder. */
-internal val Intent.reminderHabitId: Uuid?
-    get() = dataString?.takeIf { it.startsWith(HABIT_URI) }?.let { Uuid.parseOrNull(it.removePrefix(HABIT_URI)) }
 
 internal class ReminderNotifications(
     private val context: Context,
@@ -63,16 +55,18 @@ internal class ReminderNotifications(
         ) {
             return
         }
+        val resources = context.resources
+        val badge = habitBadge(habit, resources.configuration.isNight, resources.displayMetrics.density)
         val notification =
             NotificationCompat
                 .Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setColor(ContextCompat.getColor(context, R.color.notification))
-                .setLargeIcon(habitBadge(habit, context.isNight, context.resources.displayMetrics.density))
+                .setLargeIcon(badge)
                 .setContentTitle(habit.name)
                 .setContentText(text)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
-                .setContentIntent(openHabitIntent(habit))
+                .setContentIntent(context.openHabitIntent(HabitLink(habit.id)))
                 .setAutoCancel(true)
                 .setOnlyAlertOnce(true)
                 // The text is only true today.
@@ -89,21 +83,6 @@ internal class ReminderNotifications(
             if (notification.id == NOTIFICATION_ID && habitId !in kept) manager.cancel(habitId, NOTIFICATION_ID)
         }
     }
-
-    private fun openHabitIntent(habit: Habit): PendingIntent =
-        PendingIntent.getActivity(
-            context,
-            0,
-            // The data makes the intent of each habit different.
-            Intent(context, MainActivity::class.java)
-                .setData((HABIT_URI + habit.id).toUri())
-                .setFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK or
-                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                        Intent.FLAG_ACTIVITY_SINGLE_TOP,
-                ),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
 }
 
 private fun millisUntilMidnight(): Long {
@@ -112,6 +91,3 @@ private fun millisUntilMidnight(): Long {
     val tomorrow = now.toLocalDateTime(timeZone).date.plus(1, DateTimeUnit.DAY)
     return (tomorrow.atStartOfDayIn(timeZone) - now).inWholeMilliseconds
 }
-
-private val Context.isNight: Boolean
-    get() = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES

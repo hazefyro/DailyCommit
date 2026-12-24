@@ -36,6 +36,7 @@ The app uses the network for nothing else.
 - **Your own style:** pick an icon and a color for each habit. The palette is checked
   against WCAG contrast rules in light and dark mode.
 - **Reminders (Android):** get a reminder at a time you choose, unless the goal is already met.
+- **Widget (Android):** see the grid of a habit on the home screen and check it off there.
 - **Archive:** hide habits you no longer track without losing their history.
 
 ## Platforms
