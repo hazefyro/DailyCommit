@@ -492,9 +492,7 @@ private fun TodayHabitsList(
     modifier: Modifier = Modifier,
 ) {
     val canDrag = uiState.habits.size >= 2
-    val runQuickAction = { item: TodayHabitItem ->
-        if (item.isCountGoalMet) onOpenDay(item.habit, uiState.today) else onQuickAction(item.habit)
-    }
+    val runQuickAction = quickAction(uiState.today, onQuickAction, onOpenDay)
 
     if (uiState.layoutMode == TodayLayoutMode.CARDS && isWide) {
         WideHabitCardsGrid(

@@ -1,9 +1,11 @@
 package dev.fyro.dailycommit.today
 
 import androidx.compose.runtime.Immutable
+import dev.fyro.dailycommit.components.DAYS_IN_WEEK
 import dev.fyro.dailycommit.domain.DailySummary
 import dev.fyro.dailycommit.domain.HabitDayState
 import dev.fyro.dailycommit.domain.HabitStreak
+import dev.fyro.dailycommit.domain.StreakUnit
 import dev.fyro.dailycommit.domain.isCountGoalMet
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
@@ -36,6 +38,13 @@ data class TodayHabitItem(
     val completedThisWeek: Int,
     val completedThisMonth: Int,
 ) {
+    /** False when the action clears a check-in, opens the day or asks for an amount first. */
+    val quickActionSavesEntry: Boolean get() = habit.type != HabitType.MEASURABLE && !isActionDone
+
+    /** Today completes 7, 14, 21 and so on days in a row of a daily habit. */
+    val isFullStreakWeek: Boolean
+        get() = isCompletedToday && streak?.unit == StreakUnit.DAYS && streak.current % DAYS_IN_WEEK == 0
+
     /** A count that reached its target. Its quick action opens the day instead of adding one more. */
     val isCountGoalMet: Boolean get() = habit.isCountGoalMet(todayTotal)
 

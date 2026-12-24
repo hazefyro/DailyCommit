@@ -107,6 +107,20 @@ A week below its goal has no special mark. The stats below the grid repeat the s
 
 Today's amount is under the habit name on phones and at the end of the stats on wide cards.
 
+### Motion
+
+Motion shows what changed and then stops. It never blocks a tap, and a new change starts over from the current state.
+
+| Moment | Motion |
+| --- | --- |
+| A day gets an entry | Its square grows from the center, slightly over its size, in 240 ms. One more entry on the same day only bounces |
+| The action turns into **Done** | Color, label and width change together in 200 ms |
+| A weekly goal is reached | After today's square, the column fills from Monday down in 350 ms and a ripple spreads from today over about five squares |
+| A daily habit completes 7, 14, 21 and so on days in a row | After today's square, the same ripple |
+| An entry is removed | Today's square shrinks in 120 ms, without other effects |
+
+Keep the ripple for these rare moments, so it stays a reward. Do not animate the grid when the app opens, scrolls or changes its layout. Saving an entry from Today also gives a light tick on devices that support it.
+
 Selecting a card opens habit details. Keep the quick action separate from the card tap target. Put **Edit** in the details header. Selecting a past day or today in the calendar or in Week opens that day's entry, and returning to Today preserves the selected layout and scroll position.
 
 Press and hold a habit on Today to lift it, then drag it to a new place. This works in all three layouts, and dropping it saves the order for all of them. The lifted card has a stronger border, a raised background and a shadow. Dragging always needs an alternative: screen readers offer **Move up** and **Move down** on each habit, and Alt with the up and down arrows does the same on a keyboard.

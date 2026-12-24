@@ -37,6 +37,8 @@ internal data class HeatmapWeek(
 internal data class HabitHeatmap(
     val today: LocalDate,
     val weeks: List<HeatmapWeek>,
+    /** Today completes 7, 14, 21 and so on days in a row. */
+    val isFullStreakWeek: Boolean = false,
 )
 
 /** The last [weekCount] weeks, Monday to Sunday, ending with the week of [today]. */
@@ -44,6 +46,7 @@ internal fun Habit.heatmap(
     completions: List<HabitCompletion>,
     today: LocalDate,
     weekCount: Int,
+    isFullStreakWeek: Boolean = false,
 ): HabitHeatmap {
     val progressByDate = progressByDate(completions)
     val goalWeeks = completedWeeks(completions)
@@ -69,7 +72,7 @@ internal fun Habit.heatmap(
                     },
             )
         }
-    return HabitHeatmap(today = today, weeks = weeks)
+    return HabitHeatmap(today = today, weeks = weeks, isFullStreakWeek = isFullStreakWeek)
 }
 
 /** Spoken summary, because the grid itself is only drawn. */
