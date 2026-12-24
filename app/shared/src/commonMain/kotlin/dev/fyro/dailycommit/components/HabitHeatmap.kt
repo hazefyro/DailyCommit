@@ -5,7 +5,6 @@ import dev.fyro.dailycommit.domain.completedWeeks
 import dev.fyro.dailycommit.domain.progressByDate
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
-import dev.fyro.dailycommit.model.HabitFrequency
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
@@ -16,12 +15,7 @@ internal const val DAYS_IN_WEEK = 7
 
 internal enum class HeatmapMark {
     ENTRY,
-
-    /** No entry on a day of a daily habit. */
     EMPTY,
-
-    /** No entry on a day that did not ask for one. */
-    DOT,
     FUTURE,
 }
 
@@ -45,14 +39,9 @@ internal data class HabitHeatmap(
     val weeks: List<HeatmapWeek>,
 )
 
-/**
- * The last [weekCount] weeks, Monday to Sunday, ending with the week of [today].
- *
- * @param trackedSince the first day that could have been missed, see `firstTrackedDate`.
- */
+/** The last [weekCount] weeks, Monday to Sunday, ending with the week of [today]. */
 internal fun Habit.heatmap(
     completions: List<HabitCompletion>,
-    trackedSince: LocalDate,
     today: LocalDate,
     weekCount: Int,
 ): HabitHeatmap {
@@ -74,8 +63,7 @@ internal fun Habit.heatmap(
                             when {
                                 date > today -> HeatmapMark.FUTURE
                                 progress > 0 -> HeatmapMark.ENTRY
-                                frequency == HabitFrequency.Daily && date >= trackedSince -> HeatmapMark.EMPTY
-                                else -> HeatmapMark.DOT
+                                else -> HeatmapMark.EMPTY
                             }
                         HeatmapDay(date = date, progress = progress, mark = mark)
                     },

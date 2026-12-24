@@ -59,8 +59,8 @@ internal fun HabitCard(
     val amount = remember(habit, item.todayTotal) { formatTodayAmount(habit, item.todayTotal) }
     val stats = remember(item) { habitCardStats(item) }
     val heatmap =
-        remember(habit, item.completions, item.trackedSince, today) {
-            { weekCount: Int -> habit.heatmap(item.completions, item.trackedSince, today, weekCount) }
+        remember(habit, item.completions, today) {
+            { weekCount: Int -> habit.heatmap(item.completions, today, weekCount) }
         }
 
     val cardPadding = if (isWide) DailyCommitTokens.Layout.cardPaddingWide else DailyCommitTokens.Layout.cardPadding

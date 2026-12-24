@@ -60,18 +60,6 @@ class TodayFormattingTest {
     }
 
     @Test
-    fun trackingStartsAtCreationInTheLocalTimeZoneOrAtAnEarlierEntry() {
-        val habit = Habit(name = "Read", createdAt = Instant.parse("2026-12-20T23:30:00Z"))
-
-        assertEquals(LocalDate(2026, 12, 20), item(habit).trackedSince)
-        assertEquals(
-            LocalDate(2026, 12, 21),
-            buildTodayHabitItem(habit, emptyList(), today, UtcOffset(hours = 2).asTimeZone()).trackedSince,
-        )
-        assertEquals(LocalDate(2026, 12, 3), item(habit, 3).trackedSince)
-    }
-
-    @Test
     fun dayOfAnotherYearShowsTheYear() {
         assertEquals("Sunday, December 20", formatTodayDate(LocalDate(2026, 12, 20), today))
         assertEquals("Saturday, December 20, 2025", formatTodayDate(LocalDate(2025, 12, 20), today))

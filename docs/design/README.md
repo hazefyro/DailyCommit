@@ -16,8 +16,8 @@ Choose a role first, then resolve it for the active theme. A habit keeps the sam
 | `surface` | `#111113` | `#FFFFFF` | Cards, sheets and popovers |
 | `raised` | `#1C1C1F` | `#F5F5F7` | Inputs and grouped controls |
 | `line` | `#28282C` | `#E1E2E6` | Decorative dividers |
-| `indicator` | `#777881` | `#81838C` | Empty cell outlines and meaningful boundaries |
-| `empty` | `#29292E` | `#E8EAEE` | Neutral badges and progress tracks |
+| `indicator` | `#777881` | `#81838C` | Meaningful boundaries |
+| `empty` | `#29292E` | `#E8EAEE` | Days without an entry, neutral badges and progress tracks |
 | `text` | `#FAFAFB` | `#141417` | Titles, values and body copy |
 | `muted` | `#BFC0CA` | `#484A54` | Dates, units and supporting labels |
 | `primary` | `#FAFAFB` | `#141417` | Main action and selected layout |
@@ -37,7 +37,7 @@ The first column in each theme is the [HabitColor](../../core/src/commonMain/kot
 
 Use the [WCAG 2.2 enhanced text contrast](https://www.w3.org/TR/WCAG22/#contrast-enhanced) target of **7:1** for all text sizes. Keep essential icons, state indicators and control boundaries at **3:1** or higher against adjacent colors under [non-text contrast](https://www.w3.org/TR/WCAG22/#non-text-contrast).
 
-Use `onPrimary` on solid habit buttons. In True Black this gives dark text on a bright fill. In White it gives white text on a dark fill. Separate the selected swatch from its selection ring with a gap. Draw empty grid cells as outlines or dots and filled cells as solids so the shape also conveys activity.
+Use `onPrimary` on solid habit buttons. In True Black this gives dark text on a bright fill. In White it gives white text on a dark fill. Separate the selected swatch from its selection ring with a gap. Draw days without an entry in the contribution grid as pale `empty` squares, so days with an entry stand out in both themes.
 
 The contrast tests in [HabitContrastTest.kt](../../app/shared/src/commonTest/kotlin/dev/fyro/dailycommit/components/HabitContrastTest.kt) check relative luminance and blend translucent colors over their target surfaces before testing. Review actual screens for focus, interaction states and custom backgrounds.
 
@@ -93,8 +93,7 @@ The grid always fills the card. Start with 11-unit cells and 2.7-unit gaps on ph
 | Mark | Meaning |
 | --- | --- |
 | Solid square | A day with an entry. Lower opacity means partial progress |
-| Outlined square | A day of a daily habit without an entry |
-| Small dot | A day without an entry that did not ask for one: any day of a weekly habit or a habit without a goal, and every day before the habit was created or before its first entry, whichever is earlier |
+| Pale square | A past day without an entry, for every kind of habit. Weeks with a tinted column leave it out |
 | Accent ring | Today, with a smaller square inside once there is an entry |
 | Tinted column | A week in which a weekly habit reached its goal |
 
