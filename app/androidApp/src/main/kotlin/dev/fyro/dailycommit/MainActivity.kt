@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) readHabitToOpen(intent)
         val app = application as DailyCommitApplication
         val versionName = packageManager.getPackageInfo(packageName, 0).versionName
+        val releaseSource = GitHubReleaseSource()
 
         lifecycleScope.launch {
             app.settingsStore.settings
@@ -47,6 +48,7 @@ class MainActivity : ComponentActivity() {
                 appVersion = versionName,
                 backupFilePicker = { onCreated, onOpened -> rememberBackupFilePicker(onCreated, onOpened) },
                 reminderAccess = { rememberReminderAccess(app.habitReminders) },
+                releaseSource = releaseSource,
                 habitToOpen = habitToOpen,
                 onHabitOpened = { habitToOpen = null },
             )

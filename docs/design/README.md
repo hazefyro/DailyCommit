@@ -86,6 +86,8 @@ Settings stay up to 640 wide on every window. The back button names the page tha
 
 **Export data** and **Import data** open the file picker of the system. Before an import, a dialog says how many habits and entries it adds and updates. A message at the bottom tells the result. When a file cannot be used, it says why and that nothing was changed.
 
+**Updates** shows only in apps that cannot update themselves. A row for a newer version comes first and opens the release page. **Check once a day** turns the automatic check on or off. **Check now** has no icon at its end, because it opens nothing, and a message at the bottom tells the result. The automatic check never shows a message, and Today never mentions a new version.
+
 **About** shows the version, links to the developer, their website and the source code, and the licenses. When no browser can open a link, a message at the bottom shows the address.
 
 ### Contribution grid

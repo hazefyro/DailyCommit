@@ -1,6 +1,9 @@
 package dev.fyro.dailycommit.settings
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
@@ -11,6 +14,8 @@ import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import dev.fyro.dailycommit.DailyCommitTheme
+import dev.fyro.dailycommit.updates.UpdateMessage
+import dev.fyro.dailycommit.updates.UpdateUiState
 import kotlinx.coroutines.Dispatchers
 import java.io.IOException
 import kotlin.test.AfterTest
@@ -21,15 +26,17 @@ import kotlin.test.assertTrue
 
 private const val FRAME_NANOS = 16_000_000L
 
-class AboutLinksTest {
+class SettingsScreenTest {
     private val opened = mutableListOf<String>()
     private var openUri: (String) -> Unit = { opened += it }
+    private val updateCalls = mutableListOf<String>()
+    private var updateState by mutableStateOf(UpdateUiState())
     private var time = 0L
     private val scene =
         ImageComposeScene(400, 1200, Density(1f), Dispatchers.Unconfined) {
             val uriHandler =
                 object : UriHandler {
-                    override fun openUri(uri: String) = this@AboutLinksTest.openUri(uri)
+                    override fun openUri(uri: String) = this@SettingsScreenTest.openUri(uri)
                 }
             CompositionLocalProvider(LocalUriHandler provides uriHandler) {
                 DailyCommitTheme {
@@ -42,6 +49,16 @@ class AboutLinksTest {
                         onSelectTheme = {},
                         onRestoreHabit = {},
                         onDeleteHabit = {},
+                        updateActions =
+                            UpdateActions(
+                                onSetAutomatic = { updateCalls += "automatic $it" },
+                                onCheckNow = { updateCalls += "check" },
+                                onDismissMessage = {
+                                    updateCalls += "dismiss"
+                                    updateState = updateState.copy(message = null)
+                                },
+                            ),
+                        updateState = updateState,
                     )
                 }
             }
@@ -74,16 +91,49 @@ class AboutLinksTest {
             openUri = { throw failure }
             tap(link.label)
 
-            assertEquals(listOf(link.failureMessage), texts().filter { "could not be opened" in it })
+            assertEquals(listOf(browserFailureMessage(link.url)), texts().filter { "could not be opened" in it })
         }
     }
 
-    private fun tap(label: String) {
+    @Test
+    fun aNewVersionOpensTheReleasePage() {
+        draw()
+        assertTrue(texts().none { "is available" in it })
+
+        updateState = UpdateUiState(availableVersion = "2.0.0")
+        tap("Version 2.0.0 is available")
+
+        assertEquals(listOf("https://github.com/hazefyro/DailyCommit/releases/latest"), opened)
+    }
+
+    @Test
+    fun updatesCanBeCheckedNowAndTurnedOff() {
+        tap("Check now", clickLabel = null)
+        tap("Check once a day", clickLabel = null)
+        assertEquals(listOf("check", "automatic false"), updateCalls)
+
+        updateState = UpdateUiState(isChecking = true)
+        draw()
+        assertTrue("Checking…" in texts())
+    }
+
+    @Test
+    fun theResultOfACheckShowsAtTheBottom() {
+        updateState = UpdateUiState(message = UpdateMessage.UP_TO_DATE)
+        draw()
+
+        assertTrue(UpdateMessage.UP_TO_DATE.text in texts())
+    }
+
+    private fun tap(
+        label: String,
+        clickLabel: String? = "Open in the browser",
+    ) {
         draw()
         val row = nodes().single { label in it.texts() && SemanticsActions.OnClick in it.config }
         val click = row.config[SemanticsActions.OnClick]
-        assertEquals("Open in the browser", click.label)
-        assertNotNull(click.action).invoke()
+        assertEquals(clickLabel, click.label)
+        assertTrue(assertNotNull(click.action).invoke())
         draw()
     }
 

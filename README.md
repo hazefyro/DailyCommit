@@ -14,6 +14,10 @@ download `DailyCommit-<version>.apk` and open it on a phone with Android 8.0 or 
 every phone. If it does not install, take the file with `universal` in its name, which is bigger but runs on
 all of them. To update, install a newer version over it. Your data stays on the phone.
 
+Once a day, when it opens, the Android app asks GitHub whether there is a newer version and shows it in
+Settings. The request says nothing about you, your phone or your habits, and you can turn it off there.
+The app uses the network for nothing else.
+
 > [!NOTE]
 > Uninstalling the app deletes your data. Export it in Settings first. The iOS, desktop and web apps
 > have no release yet and lose their data when they close. There is no sync yet.

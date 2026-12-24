@@ -3,6 +3,7 @@ package dev.fyro.dailycommit.settings
 import dev.fyro.dailycommit.today.TodayLayoutMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Instant
 
 class SettingsStoreTest {
     private val storage = InMemorySettingsStorage()
@@ -27,7 +28,23 @@ class SettingsStoreTest {
     }
 
     @Test
+    fun updateChecksSurviveARestart() {
+        val first = Instant.parse("2026-12-23T12:00:00Z")
+        val second = Instant.parse("2026-12-24T12:00:00Z")
+        val store = SettingsStore(storage)
+        store.setChecksForUpdates(false)
+        store.saveUpdateCheck(first, "v0.2.0")
+        store.saveUpdateCheck(second)
+
+        val expected = AppSettings(checksForUpdates = false, lastUpdateCheck = second, latestVersion = "v0.2.0")
+        assertEquals(expected, store.settings.value)
+        assertEquals(expected, SettingsStore(storage).settings.value)
+    }
+
+    @Test
     fun unknownStoredValuesFallBackToDefaults() {
+        storage.write("checks_for_updates", "maybe")
+        storage.write("last_update_check", "yesterday")
         storage.write("theme", "SEPIA")
         storage.write("today_layout", "")
 

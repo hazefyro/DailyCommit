@@ -22,11 +22,11 @@ enum class AboutLink(
                 WEBSITE -> DailyCommitIcons.Globe
                 SOURCE_CODE -> DailyCommitIcons.Code
             }
-
-    /** Names the address, so the user can still type it in somewhere else. */
-    internal val failureMessage: String
-        get() = "The browser could not be opened. The address is ${url.removePrefix("https://")}"
 }
 
 /** Returns false when nothing can open the page. Every platform reports that with a different exception. */
-internal fun UriHandler.tryOpen(link: AboutLink): Boolean = runCatching { openUri(link.url) }.isSuccess
+internal fun UriHandler.tryOpen(url: String): Boolean = runCatching { openUri(url) }.isSuccess
+
+/** Names the address, so the user can still type it in somewhere else. */
+internal fun browserFailureMessage(url: String): String =
+    "The browser could not be opened. The address is ${url.removePrefix("https://")}"

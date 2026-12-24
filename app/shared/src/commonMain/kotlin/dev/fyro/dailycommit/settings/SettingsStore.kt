@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlin.enums.enumEntries
+import kotlin.time.Instant
 
 enum class ThemeChoice {
     SYSTEM,
@@ -18,6 +19,11 @@ enum class ThemeChoice {
 data class AppSettings(
     val theme: ThemeChoice = ThemeChoice.SYSTEM,
     val todayLayout: TodayLayoutMode = TodayLayoutMode.CARDS,
+    val checksForUpdates: Boolean = true,
+    /** When the server last answered, or null when it never did. */
+    val lastUpdateCheck: Instant? = null,
+    /** The latest release at that time, for example "v0.2.0". */
+    val latestVersion: String? = null,
 )
 
 /** Small key-value storage. Reads must be fast, because the first frame waits for them. */
@@ -44,7 +50,7 @@ class InMemorySettingsStorage : SettingsStorage {
     }
 }
 
-/** Choices that the app remembers between launches. */
+/** Choices, and the result of the last update check, that the app remembers between launches. */
 class SettingsStore(
     private val storage: SettingsStorage = InMemorySettingsStorage(),
 ) {
@@ -53,6 +59,10 @@ class SettingsStore(
             AppSettings(
                 theme = storage.readEnum(THEME_KEY) ?: ThemeChoice.SYSTEM,
                 todayLayout = storage.readEnum(TODAY_LAYOUT_KEY) ?: TodayLayoutMode.CARDS,
+                checksForUpdates = storage.read(CHECKS_FOR_UPDATES_KEY)?.toBooleanStrictOrNull() ?: true,
+                lastUpdateCheck =
+                    storage.read(LAST_UPDATE_CHECK_KEY)?.toLongOrNull()?.let(Instant::fromEpochMilliseconds),
+                latestVersion = storage.read(LATEST_VERSION_KEY),
             ),
         )
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
@@ -67,9 +77,27 @@ class SettingsStore(
         storage.write(TODAY_LAYOUT_KEY, layout.name)
     }
 
+    fun setChecksForUpdates(isOn: Boolean) {
+        _settings.update { it.copy(checksForUpdates = isOn) }
+        storage.write(CHECKS_FOR_UPDATES_KEY, isOn.toString())
+    }
+
+    /** Without a [latestVersion] the last known one stays. */
+    fun saveUpdateCheck(
+        at: Instant,
+        latestVersion: String? = null,
+    ) {
+        _settings.update { it.copy(lastUpdateCheck = at, latestVersion = latestVersion ?: it.latestVersion) }
+        storage.write(LAST_UPDATE_CHECK_KEY, at.toEpochMilliseconds().toString())
+        if (latestVersion != null) storage.write(LATEST_VERSION_KEY, latestVersion)
+    }
+
     private companion object {
         const val THEME_KEY = "theme"
         const val TODAY_LAYOUT_KEY = "today_layout"
+        const val CHECKS_FOR_UPDATES_KEY = "checks_for_updates"
+        const val LAST_UPDATE_CHECK_KEY = "last_update_check"
+        const val LATEST_VERSION_KEY = "latest_version"
     }
 }
 
