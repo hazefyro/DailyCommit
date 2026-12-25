@@ -7,7 +7,7 @@ allow_emulator := "-Pandroid.testInstrumentationRunnerArguments.androidx.benchma
 
 # --- Run targets ---
 
-# Run the Desktop (JVM) app
+# Run the Desktop (JVM) app, with its own data folder
 desktop:
     ./gradlew :app:desktopApp:run
 
@@ -59,9 +59,9 @@ icons:
 
 # --- Tests & builds ---
 
-# Run fast JVM tests for :core, :data and :app:shared
+# Run fast JVM tests for :core, :data, :app:shared and :app:desktopApp
 test:
-    ./gradlew :core:jvmTest :data:jvmTest :app:shared:jvmTest
+    ./gradlew :core:jvmTest :data:jvmTest :app:shared:jvmTest :app:desktopApp:test
 
 # Run Android host unit tests
 test-android:

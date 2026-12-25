@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- %1$s is a folder. -->
+    <string name="data_folder_error">DailyCommit cannot use the folder with your data:\n%1$s\n\nCheck that the folder is not read-only and that the disk is not full.</string>
+    <!-- %1$s is a file. -->
+    <string name="database_error">DailyCommit cannot open the file with your habits:\n%1$s\n\nIt may come from a newer version of DailyCommit, so install the latest one first.\nIf that does not help, the file is damaged. DailyCommit did not change it.</string>
+    <string name="already_running">DailyCommit is already running, but it does not answer. Close it and try again.</string>
+</resources>

@@ -13,7 +13,7 @@ Thank you for your interest in contributing to DailyCommit. Please review our [C
 
 - `:core`: shared domain models, logic, and serialization across all targets
 - `:core-testing`: shared tests that every `HabitRepository` implementation must pass
-- `:data`: local database (Room), used by the Android app
+- `:data`: local database (Room), used by the Android and desktop apps
 - `:app:shared`: shared Compose Multiplatform UI and presentation code
 - `:app:androidApp`: Android application entry point
 - `:app:benchmark`: measures the Android app and records its Baseline Profile
@@ -36,7 +36,7 @@ Planned work and the roadmap are tracked in [GitHub Issues](https://github.com/h
    - With `just`: `just format && just lint`
    - With Gradle: `./gradlew ktlintFormat && ./gradlew ktlintCheck detekt`
 4. Run relevant tests:
-   - JVM tests (`:core`, `:data` and `:app:shared`): `just test` (or `./gradlew :core:jvmTest :data:jvmTest :app:shared:jvmTest`)
+   - JVM tests (`:core`, `:data`, `:app:shared` and `:app:desktopApp`): `just test` (or `./gradlew :core:jvmTest :data:jvmTest :app:shared:jvmTest :app:desktopApp:test`)
    - Server tests: `just test-server` (or `./gradlew :server:test`)
    - Android host tests: `just test-android` (or `./gradlew :core:testAndroidHostTest :app:shared:testAndroidHostTest`)
    - Web (Wasm) tests: `just test-web` (or `./gradlew :app:shared:wasmJsTest`)
@@ -45,7 +45,7 @@ Planned work and the roadmap are tracked in [GitHub Issues](https://github.com/h
 
 ## Text and translations
 
-Everything the user reads is in `app/shared/src/commonMain/composeResources/values/strings.xml`, including text for screen readers and notifications. The app follows the language of the system.
+Everything the user reads is in `app/shared/src/commonMain/composeResources/values/strings.xml`, including text for screen readers and notifications. Only the errors that the desktop app shows before its window opens are in `app/desktopApp/src/main/composeResources/values/strings.xml`. The app follows the language of the system.
 
 To add text:
 
@@ -57,12 +57,26 @@ To add text:
 
 To add a language, for example German:
 
-1. Copy `values/strings.xml` to `values-de/strings.xml` and translate it. Add the plural forms that the language needs, such as `few` and `many`.
+1. Copy `values/strings.xml` to `values-de/strings.xml` and translate it, and do the same with the one in `app/desktopApp`. Add the plural forms that the language needs, such as `few` and `many`.
 2. Add `<locale android:name="de" />` to `app/androidApp/src/main/res/xml/locales_config.xml`.
 3. Translate `reminder_channel_name`, `widget_name` and `widget_description` in `app/androidApp/src/main/res/values-de/strings.xml`. Android shows them in the system settings and the list of widgets.
 4. Run `just test`. `TranslationsTest` finds missing texts, wrong placeholders and a missing entry in `locales_config.xml`.
 
 Tests that compare English text belong in `jvmTest`, because Android host tests and web tests cannot read the resources.
+
+## Data of the desktop app
+
+The desktop app keeps the database, the settings and the position of its window in one folder:
+
+| System | Folder |
+| --- | --- |
+| macOS | `~/Library/Application Support/DailyCommit` |
+| Windows | `%APPDATA%\DailyCommit` |
+| Linux | `$XDG_DATA_HOME/dailycommit` or `~/.local/share/dailycommit` |
+
+`just desktop` and the other Gradle runs add `-dev` to the name, so they never touch your own habits. A packaged app, also one started with `runDistributable`, uses the real folder. Set `DAILYCOMMIT_DATA_DIR` to use any other one.
+
+Only one app can use a folder at a time. A second one brings the window of the first to the front and quits.
 
 ## Changing the database
 
