@@ -56,7 +56,6 @@ import dev.fyro.dailycommit.components.RollingText
 import dev.fyro.dailycommit.components.defaultActionContentDescription
 import dev.fyro.dailycommit.components.defaultActionIcon
 import dev.fyro.dailycommit.components.defaultActionLabel
-import dev.fyro.dailycommit.components.goalWeekAlpha
 import dev.fyro.dailycommit.components.popOnNewEntry
 import dev.fyro.dailycommit.components.toAccentColor
 import dev.fyro.dailycommit.domain.DayStatus
@@ -192,20 +191,19 @@ private fun WeekDayRow(
             )
         }
 
-    val tint = accentColor.copy(alpha = goalWeekAlpha(DailyCommitTheme.isDark))
     Row(
         modifier =
             Modifier.fillMaxWidth().drawBehind {
                 if (!complete) return@drawBehind
-                // Extend into the card padding so the cells stay aligned with the weekday header.
-                val inset = 5.dp.toPx()
-                val width = (size.width + 2 * inset) * weekMotion.goalColumnFraction(clock.value)
-                val left = if (layoutDirection == LayoutDirection.Ltr) -inset else size.width + inset - width
+                // Use the space below the row, leaving the day backgrounds and today's ring intact.
+                val height = 3.dp.toPx()
+                val width = size.width * weekMotion.goalColumnFraction(clock.value)
+                val left = if (layoutDirection == LayoutDirection.Ltr) 0f else size.width - width
                 drawRoundRect(
-                    color = tint,
-                    topLeft = Offset(left, -inset),
-                    size = Size(width, size.height + 2 * inset),
-                    cornerRadius = CornerRadius(14.dp.toPx()),
+                    color = accentColor,
+                    topLeft = Offset(left, size.height + 6.dp.toPx()),
+                    size = Size(width, height),
+                    cornerRadius = CornerRadius(height / 2),
                 )
             },
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -215,7 +213,6 @@ private fun WeekDayRow(
                 day = day,
                 habitName = item.habit.name,
                 accentColor = accentColor,
-                onTint = complete,
                 onClick = { onOpenDay(day.date) },
                 modifier =
                     Modifier.weight(1f).graphicsLayer {
@@ -368,7 +365,6 @@ private fun WeekDayCell(
     day: HabitDayState,
     habitName: String,
     accentColor: Color,
-    onTint: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -460,7 +456,6 @@ private fun WeekDayCell(
             }
 
             DayStatus.FUTURE -> {
-                val colors = MaterialTheme.colorScheme
                 Box(
                     modifier =
                         Modifier
@@ -468,7 +463,7 @@ private fun WeekDayCell(
                             .clip(innerShape)
                             .border(
                                 width = DailyCommitTokens.Layout.borderWidth,
-                                color = if (onTint) colors.outline else colors.outlineVariant,
+                                color = MaterialTheme.colorScheme.outlineVariant,
                                 shape = innerShape,
                             ),
                 )

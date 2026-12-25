@@ -112,7 +112,7 @@ A week below its goal has no special mark. The stats below the grid repeat the s
 
 Today's amount is under the habit name on phones and at the end of the stats on wide cards.
 
-In **Week**, the same accent tint sits behind all seven days once a weekly habit reaches its goal or a daily habit is done every day from Monday to Sunday. Habits without a goal never get the tint. Screen readers announce **Week complete** on the habit summary.
+In **Week**, a thin line in the habit accent appears below all seven days once a weekly habit reaches its goal or a daily habit is done every day from Monday to Sunday. Habits without a goal never get the line. Screen readers announce **Week complete** on the habit summary.
 
 ### Motion
 
@@ -123,7 +123,7 @@ Motion shows what changed and then stops. It never blocks a tap, and a new chang
 | A day gets an entry | Its square grows from the center, slightly over its size, in 240 ms. One more entry on the same day only bounces |
 | The action turns into **Done** | Color, label and width change together in 200 ms |
 | A weekly goal is reached | After today's square, the column fills from Monday down in 350 ms and a ripple spreads from today over about five squares |
-| A week is completed in Week | After the day pops, the row fills from Monday to Sunday in 350 ms with the same ripple from today. Undo removes the tint immediately |
+| A week is completed in Week | After the day pops, the line grows from Monday to Sunday in 350 ms with the same ripple from today. Undo removes the line immediately |
 | A daily habit completes 7, 14, 21 and so on days in a row | After today's square, the same ripple |
 | An entry is removed | Today's square shrinks in 120 ms, without other effects |
 | A stat changes | The number rolls to the new value in 200 ms, up when it grows and down when it drops |
