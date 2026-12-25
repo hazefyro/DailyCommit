@@ -1,5 +1,9 @@
 package dev.fyro.dailycommit.today
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -11,8 +15,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -20,23 +26,28 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.fyro.dailycommit.DailyCommitTheme
 import dev.fyro.dailycommit.DailyCommitTokens
 import dev.fyro.dailycommit.components.DailyCommitIcons
+import dev.fyro.dailycommit.components.GridMotion
 import dev.fyro.dailycommit.components.HabitIconBadge
 import dev.fyro.dailycommit.components.QuickActionButton
 import dev.fyro.dailycommit.components.RollingText
@@ -51,6 +62,7 @@ import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitType
 import dev.fyro.dailycommit.resources.Res
 import dev.fyro.dailycommit.resources.day_description_habit
+import dev.fyro.dailycommit.resources.today_week_complete
 import dev.fyro.dailycommit.text.asString
 import dev.fyro.dailycommit.text.shortLabel
 import kotlinx.datetime.LocalDate
@@ -116,6 +128,18 @@ internal fun WeekHabitCard(
     val accentColor = remember(item.habit.color, darkTheme) { item.habit.color.toAccentColor(darkTheme) }
     val cardRadius = if (isWide) DailyCommitTokens.Radius.cardWide else DailyCommitTokens.Radius.card
     val cardPadding = if (isWide) DailyCommitTokens.Layout.cardPaddingWide else DailyCommitTokens.Layout.cardPadding
+    val complete = item.isWeekComplete
+    val weekState = if (complete) stringResource(Res.string.today_week_complete) else null
+    val today = item.weekDays.indexOfFirst { it.isToday }
+    val duration = weekMotion.durationMillis
+    // A row entering composition or starting a new day already shows its final state.
+    val clock =
+        key(item.weekDays.first().date, today) {
+            animateFloatAsState(
+                targetValue = if (complete) duration.toFloat() else 0f,
+                animationSpec = if (complete) tween(duration, easing = LinearEasing) else snap(),
+            )
+        }
 
     OutlinedCard(
         modifier = modifier.fillMaxWidth(),
@@ -143,26 +167,46 @@ internal fun WeekHabitCard(
                 item = item,
                 accentColor = accentColor,
                 onQuickAction = onQuickAction,
+                weekClock = clock,
                 modifier =
                     summaryModifier
+                        .semantics { if (weekState != null) stateDescription = weekState }
                         .clip(RoundedCornerShape(DailyCommitTokens.Radius.control))
                         .clickable(role = Role.Button, onClick = onOpenDetails),
             )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                item.weekDays.forEach { day ->
-                    WeekDayCell(
-                        day = day,
-                        habitName = item.habit.name,
-                        accentColor = accentColor,
-                        onClick = { onOpenDay(day.date) },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
+            WeekDayRow(item, today, clock, accentColor, onOpenDay)
+        }
+    }
+}
+
+private val weekMotion = GridMotion(before = 0.0, after = 1.0, reachesWeeklyGoal = true)
+
+@Composable
+private fun WeekDayRow(
+    item: TodayHabitItem,
+    today: Int,
+    clock: State<Float>,
+    accentColor: Color,
+    onOpenDay: (LocalDate) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        item.weekDays.forEachIndexed { index, day ->
+            WeekDayCell(
+                day = day,
+                habitName = item.habit.name,
+                accentColor = accentColor,
+                onClick = { onOpenDay(day.date) },
+                modifier =
+                    Modifier.weight(1f).graphicsLayer {
+                        val scale = weekMotion.cellScale(0, index - today, clock.value)
+                        scaleX = scale
+                        scaleY = scale
+                    },
+            )
         }
     }
 }
@@ -229,6 +273,7 @@ private fun HabitSummaryRowContent(
     accentColor: Color,
     onQuickAction: () -> Unit,
     modifier: Modifier = Modifier,
+    weekClock: State<Float>? = null,
 ) {
     val isWide = DailyCommitTheme.isWide
     val typeScale = DailyCommitTheme.typography
@@ -242,17 +287,44 @@ private fun HabitSummaryRowContent(
     val actionContentDescription =
         defaultActionContentDescription(item.habit.type, customLabel, item.isActionDone)?.asString()
     val subtitle = remember(item) { formatHabitSubtitle(item) }?.asString()
-    val periodStats = remember(item) { habitPeriodStats(item) }
+    val inWeek = weekClock != null
+    val periodStats = remember(item, inWeek) { habitPeriodStats(item, includeZeroStreak = inWeek) }
+    val alternateLabel =
+        if (inWeek && item.habit.type != HabitType.MEASURABLE) {
+            val other = formatQuickActionLabel(item.habit, !item.isActionDone, wide = isWide)
+            (other ?: defaultActionLabel(item.habit.type, !item.isActionDone)).asString()
+        } else {
+            null
+        }
 
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        HabitIconBadge(
-            icon = item.habit.icon,
-            accentColor = accentColor,
-        )
+        Box {
+            HabitIconBadge(icon = item.habit.icon, accentColor = accentColor)
+            if (weekClock != null && item.isWeekComplete) {
+                Icon(
+                    imageVector = DailyCommitIcons.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomEnd)
+                            .offset(x = 4.dp)
+                            .size(18.dp)
+                            .graphicsLayer {
+                                val progress = weekMotion.goalColumnFraction(weekClock.value)
+                                scaleX = progress
+                                scaleY = progress
+                            }.background(MaterialTheme.colorScheme.surfaceContainer, CircleShape)
+                            .padding(1.5.dp)
+                            .background(accentColor, CircleShape)
+                            .padding(2.dp),
+                )
+            }
+        }
 
         Column(
             modifier = Modifier.weight(1f),
@@ -292,6 +364,7 @@ private fun HabitSummaryRowContent(
 
         QuickActionButton(
             label = actionLabel,
+            alternateLabel = alternateLabel,
             icon = actionIcon,
             contentDescription = actionContentDescription,
             isDone = item.isActionDone,

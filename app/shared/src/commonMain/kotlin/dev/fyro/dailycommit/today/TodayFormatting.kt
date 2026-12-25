@@ -98,14 +98,17 @@ internal fun formatHabitSubtitle(item: TodayHabitItem): UiText? {
 }
 
 /** The weekly or monthly stats of a habit without a daily schedule. */
-internal fun habitPeriodStats(item: TodayHabitItem): List<HabitCardStat> =
+internal fun habitPeriodStats(
+    item: TodayHabitItem,
+    includeZeroStreak: Boolean = false,
+): List<HabitCardStat> =
     if (item.habit.frequency == HabitFrequency.Daily) {
         emptyList()
     } else {
         habitCardStats(item).filter { stat ->
             when (stat.kind) {
                 HabitCardStatKind.THIS_WEEK, HabitCardStatKind.THIS_MONTH -> true
-                HabitCardStatKind.STREAK -> item.streak != null && item.streak.current > 0
+                HabitCardStatKind.STREAK -> includeZeroStreak || (item.streak != null && item.streak.current > 0)
                 HabitCardStatKind.BEST -> false
             }
         }

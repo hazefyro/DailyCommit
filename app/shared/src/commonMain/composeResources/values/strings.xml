@@ -173,6 +173,7 @@
     <string name="today_layout">Layout: %1$s</string>
     <string name="today_layout_cards">Cards</string>
     <string name="today_layout_week">Week</string>
+    <string name="today_week_complete">Week complete</string>
     <string name="today_layout_compact">Compact</string>
     <string name="today_habit_archived">Habit archived</string>
     <string name="today_undo">Undo</string>

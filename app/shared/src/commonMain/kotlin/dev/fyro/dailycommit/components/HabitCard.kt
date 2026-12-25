@@ -35,10 +35,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.fyro.dailycommit.DailyCommitTheme
@@ -253,7 +255,22 @@ internal fun QuickActionButton(
     accentColor: Color,
     textStyle: TextStyle,
     onClick: () -> Unit,
+    alternateLabel: String? = null,
 ) {
+    // In Week a changing button width can wrap the stats and shift all seven days.
+    val faceModifier =
+        if (alternateLabel == null) {
+            Modifier
+        } else {
+            val measurer = rememberTextMeasurer()
+            val width =
+                maxOf(
+                    measurer.measure(label, textStyle).size.width,
+                    measurer.measure(alternateLabel, textStyle).size.width,
+                )
+            val labelWidth = with(LocalDensity.current) { width.toDp() }
+            Modifier.widthIn(min = labelWidth + DailyCommitTokens.IconSize.action + 6.dp)
+        }
     val containerColor by animateColorAsState(
         targetValue = if (isDone) accentColor.copy(alpha = HABIT_BADGE_ALPHA) else accentColor,
         animationSpec = tween(ACTION_CHANGE_MILLIS),
@@ -289,6 +306,7 @@ internal fun QuickActionButton(
     ) {
         AnimatedContent(
             targetState = ActionFace(label, icon),
+            modifier = faceModifier,
             transitionSpec = {
                 val enter = fadeIn(tween(ACTION_CHANGE_MILLIS)) + scaleIn(tween(ACTION_CHANGE_MILLIS), 0.8f)
                 (enter togetherWith fadeOut(tween(ACTION_CHANGE_MILLIS / 2)))

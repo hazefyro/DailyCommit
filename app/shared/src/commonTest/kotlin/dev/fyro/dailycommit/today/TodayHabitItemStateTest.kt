@@ -4,12 +4,45 @@ import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitFrequency
 import dev.fyro.dailycommit.model.HabitType
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class TodayHabitItemStateTest {
+    @Test
+    fun weeklyMarkCountsCompletedDaysAndDisappearsBelowTheGoal() {
+        val gym = Habit(name = "Gym", frequency = HabitFrequency.Weekly(3))
+
+        assertFalse(sundayItem(gym, 20..22).isWeekComplete)
+        assertTrue(sundayItem(gym, 21..23).isWeekComplete)
+        assertTrue(sundayItem(gym, 21..24).isWeekComplete)
+        assertFalse(sundayItem(gym, 21..22).isWeekComplete)
+    }
+
+    @Test
+    fun onlyAFullCalendarWeekMarksADailyHabit() {
+        val read = Habit(name = "Read")
+        val noGoal = read.copy(frequency = HabitFrequency.None)
+
+        assertFalse(todayItem(read, 17..23).isWeekComplete)
+        assertFalse(sundayItem(read, 21..26).isWeekComplete)
+        assertTrue(sundayItem(read, 21..27).isWeekComplete)
+        assertFalse(sundayItem(noGoal, 21..27).isWeekComplete)
+    }
+
+    private fun sundayItem(
+        habit: Habit,
+        days: IntRange,
+    ) = buildTodayHabitItem(
+        habit = habit,
+        totals = days.associate { LocalDate(2026, 12, it) to Fixed.ONE },
+        today = LocalDate(2026, 12, 27),
+        timeZone = TimeZone.UTC,
+    )
+
     @Test
     fun onlyCheckInsAndCountsAtTheirTargetShowTheActionAsDone() {
         val water = Habit(name = "Water", type = HabitType.COUNT, targetValue = Fixed.of(2))

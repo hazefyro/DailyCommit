@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import dev.fyro.dailycommit.components.DAYS_IN_WEEK
 import dev.fyro.dailycommit.domain.DailySummary
 import dev.fyro.dailycommit.domain.DailyTotals
+import dev.fyro.dailycommit.domain.DayStatus
 import dev.fyro.dailycommit.domain.HabitDayState
 import dev.fyro.dailycommit.domain.HabitStreak
 import dev.fyro.dailycommit.domain.StreakUnit
@@ -11,6 +12,7 @@ import dev.fyro.dailycommit.domain.isCountGoalMet
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitColor
+import dev.fyro.dailycommit.model.HabitFrequency
 import dev.fyro.dailycommit.model.HabitType
 import kotlinx.datetime.LocalDate
 
@@ -46,6 +48,15 @@ data class TodayHabitItem(
 ) {
     /** False when the action clears a check-in, opens the day or asks for an amount first. */
     val quickActionSavesEntry: Boolean get() = habit.type != HabitType.MEASURABLE && !isActionDone
+
+    /** The Monday to Sunday row in Week, independent of the running streak. */
+    val isWeekComplete: Boolean
+        get() =
+            when (val frequency = habit.frequency) {
+                HabitFrequency.Daily -> weekDays.count { it.status == DayStatus.COMPLETE } == DAYS_IN_WEEK
+                is HabitFrequency.Weekly -> completedThisWeek >= frequency.times
+                HabitFrequency.None -> false
+            }
 
     /** Today completes 7, 14, 21 and so on days in a row of a daily habit. */
     val isFullStreakWeek: Boolean
