@@ -2,43 +2,49 @@ package dev.fyro.dailycommit.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.fyro.dailycommit.DailyCommitTheme
+import dev.fyro.dailycommit.entry.EntryAmountField
+import dev.fyro.dailycommit.entry.EntryCard
+import dev.fyro.dailycommit.entry.EntryNoteField
+import dev.fyro.dailycommit.form.staysAboveKeyboard
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitType
 import dev.fyro.dailycommit.resources.Res
 import dev.fyro.dailycommit.resources.action_cancel
-import dev.fyro.dailycommit.resources.commit_action
 import dev.fyro.dailycommit.resources.commit_amount
 import dev.fyro.dailycommit.resources.commit_amount_error
-import dev.fyro.dailycommit.resources.commit_amount_example
 import dev.fyro.dailycommit.resources.commit_amount_with_unit
-import dev.fyro.dailycommit.resources.commit_date
+import dev.fyro.dailycommit.resources.commit_decrease
+import dev.fyro.dailycommit.resources.commit_increase
 import dev.fyro.dailycommit.resources.commit_logged
 import dev.fyro.dailycommit.resources.commit_logged_amount
-import dev.fyro.dailycommit.resources.commit_note
-import dev.fyro.dailycommit.resources.commit_note_example
-import dev.fyro.dailycommit.resources.commit_title
 import dev.fyro.dailycommit.resources.commit_undo
+import dev.fyro.dailycommit.resources.quick_action_log
 import dev.fyro.dailycommit.text.UiText
 import dev.fyro.dailycommit.text.asString
+import dev.fyro.dailycommit.text.formatFullDate
 import dev.fyro.dailycommit.text.uiText
 import dev.fyro.dailycommit.today.TodayError
 import dev.fyro.dailycommit.today.message
@@ -58,137 +64,131 @@ fun CommitEntryDialog(
     error: TodayError? = null,
 ) {
     val haptics = LocalHapticFeedback.current
-    val defaultAmount =
-        when (habit.type) {
-            HabitType.BOOLEAN, HabitType.COUNT -> "1"
-            HabitType.MEASURABLE -> ""
-        }
-    var amountText by remember(habit.id, date) { mutableStateOf(defaultAmount) }
-    var noteText by remember(habit.id, date) { mutableStateOf("") }
-    var showErrors by remember(habit.id, date) { mutableStateOf(false) }
+    val accent = habit.color.toAccentColor(DailyCommitTheme.isDark)
+    key(habit.id, date) {
+        val amount = rememberTextFieldState(if (habit.type == HabitType.MEASURABLE) "" else "1")
+        val note = rememberTextFieldState()
+        val focus = remember { FocusRequester() }
+        var showErrors by rememberSaveable { mutableStateOf(false) }
+        val value = Fixed.parseOrNull(amount.text.toString())?.takeIf { it > Fixed.ZERO }
+        val amountError = if (showErrors && value == null) stringResource(Res.string.commit_amount_error) else null
 
-    val parsedAmount = Fixed.parseOrNull(amountText)
-    val isAmountValid =
-        habit.type == HabitType.BOOLEAN ||
-            (parsedAmount != null && parsedAmount > Fixed.ZERO)
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.commit_title, habit.name)) },
-        text = {
-            CommitEntryDialogContent(
-                habit = habit,
-                date = date,
-                currentTotal = currentTotal,
-                amountText = amountText,
-                onAmountChange = { amountText = it },
-                showAmountError = showErrors && !isAmountValid,
-                noteText = noteText,
-                onNoteChange = { noteText = it },
-                onUndoLatest = onUndoLatest,
-                error = error,
-            )
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    if (!isAmountValid) {
+        AppDialog(onDismiss = onDismiss) {
+            CommitHeader(habit, date, currentTotal, accent)
+            if (habit.type != HabitType.BOOLEAN) {
+                EntryCard(
+                    label = stringResource(Res.string.commit_amount),
+                    modifier = Modifier.staysAboveKeyboard(errorText = amountError),
+                ) {
+                    EntryAmountField(
+                        label =
+                            habit.unit?.let { stringResource(Res.string.commit_amount_with_unit, it) }
+                                ?: stringResource(Res.string.commit_amount),
+                        amount = amount,
+                        unit = habit.unit,
+                        errorText = amountError,
+                        focus = focus,
+                        decreaseLabel = stringResource(Res.string.commit_decrease),
+                        increaseLabel = stringResource(Res.string.commit_increase),
+                    )
+                }
+            }
+            EntryNoteField(note)
+            if (error != null) {
+                Text(
+                    text = stringResource(error.message),
+                    style = DailyCommitTheme.typography.label,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            CommitActions(
+                accent = accent,
+                onDismiss = onDismiss,
+                onUndo = onUndoLatest.takeIf { currentTotal > Fixed.ZERO },
+                onConfirm = {
+                    if (value == null) {
                         showErrors = true
-                        return@TextButton
+                        focus.requestFocus()
+                    } else {
+                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                        onConfirm(
+                            value,
+                            note.text
+                                .toString()
+                                .trim()
+                                .ifBlank { null },
+                        )
                     }
-                    val finalValue = if (habit.type == HabitType.BOOLEAN) Fixed.ONE else parsedAmount!!
-                    val normalizedNote = noteText.trim().ifBlank { null }
-                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                    onConfirm(finalValue, normalizedNote)
                 },
-            ) {
-                Text(stringResource(Res.string.commit_action))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(Res.string.action_cancel))
-            }
-        },
-    )
+            )
+        }
+    }
 }
 
 @Composable
-private fun CommitEntryDialogContent(
+private fun CommitHeader(
     habit: Habit,
     date: LocalDate,
     currentTotal: Fixed,
-    amountText: String,
-    onAmountChange: (String) -> Unit,
-    showAmountError: Boolean,
-    noteText: String,
-    onNoteChange: (String) -> Unit,
-    onUndoLatest: (() -> Unit)?,
-    error: TodayError?,
+    accent: Color,
 ) {
-    val amountLabel =
-        habit.unit?.let { stringResource(Res.string.commit_amount_with_unit, it) }
-            ?: stringResource(Res.string.commit_amount)
-    val progressSummary = remember(habit, currentTotal) { formatLoggedProgress(habit, currentTotal) }
-
-    Column(
+    Row(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = stringResource(Res.string.commit_date, date),
-            style = DailyCommitTheme.typography.date,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        if (progressSummary != null) {
+        HabitIconBadge(icon = habit.icon, accentColor = accent)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = progressSummary.asString(),
-                style = DailyCommitTheme.typography.progress,
+                text = habit.name,
+                style = DailyCommitTheme.typography.dialogTitle,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                text = formatFullDate(date).asString(),
+                style = DailyCommitTheme.typography.date,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-
-        if (habit.type != HabitType.BOOLEAN) {
-            OutlinedTextField(
-                value = amountText,
-                onValueChange = onAmountChange,
-                label = { Text(amountLabel) },
-                placeholder = { Text(stringResource(Res.string.commit_amount_example)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                isError = showAmountError,
-                supportingText =
-                    if (showAmountError) {
-                        { Text(stringResource(Res.string.commit_amount_error)) }
-                    } else {
-                        null
-                    },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-
-        OutlinedTextField(
-            value = noteText,
-            onValueChange = onNoteChange,
-            label = { Text(stringResource(Res.string.commit_note)) },
-            placeholder = { Text(stringResource(Res.string.commit_note_example)) },
-            maxLines = 3,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        if (error != null) {
-            Text(
-                text = stringResource(error.message),
-                style = DailyCommitTheme.typography.label,
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
-
-        if (onUndoLatest != null && currentTotal > Fixed.ZERO) {
-            TextButton(onClick = onUndoLatest) {
-                Text(stringResource(Res.string.commit_undo))
+            val progress = formatLoggedProgress(habit, currentTotal)
+            if (progress != null) {
+                Text(
+                    text = progress.asString(),
+                    style = DailyCommitTheme.typography.progress,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun CommitActions(
+    accent: Color,
+    onDismiss: () -> Unit,
+    onUndo: (() -> Unit)?,
+    onConfirm: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        DialogButton(
+            label = stringResource(Res.string.quick_action_log),
+            containerColor = accent,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            onClick = onConfirm,
+        )
+        DialogButton(
+            label = stringResource(Res.string.action_cancel),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            onClick = onDismiss,
+        )
+        if (onUndo != null) {
+            DialogButton(
+                label = stringResource(Res.string.commit_undo),
+                containerColor = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                onClick = onUndo,
+            )
         }
     }
 }
