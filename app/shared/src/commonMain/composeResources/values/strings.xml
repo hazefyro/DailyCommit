@@ -220,15 +220,11 @@
     </plurals>
 
     <!-- Dialog for a new entry -->
-    <string name="commit_title">Commit: %1$s</string>
-    <string name="commit_date">Date: %1$s</string>
-    <string name="commit_action">Commit</string>
     <string name="commit_amount">Amount</string>
+    <string name="commit_decrease">Decrease amount</string>
+    <string name="commit_increase">Increase amount</string>
     <string name="commit_amount_with_unit">Amount (%1$s)</string>
-    <string name="commit_amount_example">e.g. 25</string>
     <string name="commit_amount_error">Enter a number greater than 0 (max 2 decimals)</string>
-    <string name="commit_note">Note (optional)</string>
-    <string name="commit_note_example">Short commit message...</string>
     <string name="commit_logged">Logged for this day</string>
     <string name="commit_logged_amount">Logged: %1$s</string>
     <string name="commit_undo">Undo latest entry</string>

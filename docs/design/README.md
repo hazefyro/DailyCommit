@@ -139,6 +139,8 @@ Press and hold a habit on Today to lift it, then drag it to a new place. This wo
 
 The day entry shows the total of the day, **Clear**, **Set to goal** and the note. A yes/no habit has a done switch instead. Several notes of one day are joined with line breaks. **Save changes** replaces all entries of the day with one, and a total of zero clears the day together with its note. **Cancel** discards the draft. The quick action on Today adds an entry without opening the day. Once a count reaches its daily target, the action changes from **1** to **Done** and opens the day instead, so going over the target is always a choice.
 
+For measured habits, **Log** opens a dialog with the habit badge, name, date and any amount already logged. It shares the amount stepper and optional note with the day entry. The main button uses the habit accent and adds the new amount to the day. **Undo latest entry** appears only when there is an entry to undo.
+
 Habit details stay up to 640 wide on every window. Their stats and calendar follow the habit's frequency:
 
 | Frequency | Stats | Days without an entry |
