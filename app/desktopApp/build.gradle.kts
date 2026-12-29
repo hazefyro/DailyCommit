@@ -8,12 +8,15 @@ plugins {
 
 dependencies {
     implementation(project(":app:shared"))
+    implementation(project(":data"))
 
     implementation(libs.compose.ui)
     implementation(libs.compose.components.resources)
     implementation(libs.kotlinx.coroutinesSwing)
 
     implementation(libs.compose.uiToolingPreview)
+
+    testImplementation(libs.kotlin.test)
 }
 
 compose.resources {
@@ -23,6 +26,8 @@ compose.resources {
 compose.desktop {
     application {
         mainClass = "dev.fyro.dailycommit.MainKt"
+        // The database loads its native SQLite library. Later Java versions block this without the flag.
+        jvmArgs("--enable-native-access=ALL-UNNAMED")
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)

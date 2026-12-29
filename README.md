@@ -20,7 +20,7 @@ The app uses the network for nothing else.
 
 > [!NOTE]
 > Uninstalling the app deletes your data. Export it in Settings first. The iOS, desktop and web apps
-> have no release yet and lose their data when they close. There is no sync yet.
+> have no release yet, and the iOS and web apps lose their data when they close. There is no sync yet.
 
 ![DailyCommit design preview showing the Desktop app in White and the Android app in True Black](./docs/design/desktop-android.png)
 
@@ -58,7 +58,7 @@ This Kotlin Multiplatform project shares code across the four apps and a server.
 | --- | --- |
 | [`core`](./core/src/commonMain/kotlin) | Platform-independent domain: habits, completions, progress, streaks, calendar. |
 | [`core-testing`](./core-testing/src/commonMain/kotlin) | Tests that every habit repository must pass. |
-| [`data`](./data/src/commonMain/kotlin) | Local database, used by the Android app. |
+| [`data`](./data/src/commonMain/kotlin) | Local database, used by the Android and desktop apps. |
 | [`app/shared`](./app/shared/src/commonMain/kotlin) | Compose Multiplatform UI shared by all apps (habit card, contribution grid, dialogs). |
 | [`app/androidApp`](./app/androidApp), [`app/desktopApp`](./app/desktopApp), [`app/webApp`](./app/webApp) | Entry points for each platform. |
 | [`app/benchmark`](./app/benchmark) | Speed measurements and the Baseline Profile of the Android app. |
@@ -70,7 +70,7 @@ This Kotlin Multiplatform project shares code across the four apps and a server.
 The [`justfile`](./justfile) has shortcuts for the common tasks. Run `just` to list them, for example:
 
 - `just desktop`, `just web`, `just server`, `just ios`: run an app
-- `just test`: fast JVM tests for `core`, `data` and `app/shared`
+- `just test`: fast JVM tests for `core`, `data`, `app/shared` and `app/desktopApp`
 - `just lint` / `just format`: ktlint and detekt
 
 For interface changes, follow the [UI guide](./docs/design/README.md).
@@ -97,7 +97,7 @@ Use the run configurations provided by the run widget in your IDE's toolbar. You
 
 Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
 
-- Core, data and shared JVM tests: `./gradlew :core:jvmTest :data:jvmTest :app:shared:jvmTest`
+- Core, data, shared and desktop JVM tests: `./gradlew :core:jvmTest :data:jvmTest :app:shared:jvmTest :app:desktopApp:test`
 - Android host tests: `./gradlew :core:testAndroidHostTest :app:shared:testAndroidHostTest`
 - Server tests: `./gradlew :server:test`
 - Web tests:
