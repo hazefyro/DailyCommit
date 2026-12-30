@@ -92,12 +92,6 @@ jobs:
           distribution: temurin
           java-version: "25"
 
-      - name: Accept Android SDK licenses
-        run: |
-          if [ -n "${ANDROID_HOME:-}" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          fi
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
