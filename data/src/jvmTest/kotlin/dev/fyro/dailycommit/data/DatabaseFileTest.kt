@@ -111,17 +111,20 @@ class DatabaseFileTest {
     @Test
     fun savesAChangeWhoseScreenWasClosed() {
         val habits = List(20) { Habit(name = "Habit $it", sortOrder = it, createdAt = t1) }
-        val first = HabitDatabase(directory)
-        runBlocking {
-            for (habit in habits) {
-                val screen = launch(start = CoroutineStart.UNDISPATCHED) { first.repository.saveHabit(habit) }
-                screen.cancel()
+        HabitDatabase(directory).use { first ->
+            runBlocking {
+                for (habit in habits) {
+                    val screen = launch(start = CoroutineStart.UNDISPATCHED) { first.repository.saveHabit(habit) }
+                    screen.cancel()
+                }
+                first.finishWrites()
             }
-            first.finishWrites()
-        }
 
-        val second = HabitDatabase(directory)
-        assertEquals(habits, runBlocking { second.repository.getHabits() })
+            // The first one is still open, because the app ends without closing it
+            HabitDatabase(directory).use { second ->
+                assertEquals(habits, runBlocking { second.repository.getHabits() })
+            }
+        }
     }
 
     @Test
