@@ -9,14 +9,18 @@ plugins {
 dependencies {
     implementation(project(":app:shared"))
     implementation(project(":data"))
+    implementation(project(":sync"))
 
     implementation(libs.compose.ui)
     implementation(libs.compose.components.resources)
     implementation(libs.kotlinx.coroutinesSwing)
+    implementation(libs.ktor.networkTlsCertificates)
+    implementation(libs.ktor.serverNetty)
 
     implementation(libs.compose.uiToolingPreview)
 
     testImplementation(libs.kotlin.test)
+    testImplementation(libs.ktor.clientCio)
 }
 
 compose.resources {

@@ -1,6 +1,7 @@
 package dev.fyro.dailycommit.settings
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -19,6 +20,8 @@ import dev.fyro.dailycommit.text.uiText
 import dev.fyro.dailycommit.updates.UpdateMessage
 import dev.fyro.dailycommit.updates.UpdateUiState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -33,6 +36,22 @@ class SettingsScreenTest {
     private var openUri: (String) -> Unit = { opened += it }
     private val updateCalls = mutableListOf<String>()
     private var updateState by mutableStateOf(UpdateUiState())
+    private val syncState = MutableStateFlow(SyncState())
+    private val syncCalls = mutableListOf<String>()
+    private val syncControl =
+        object : SyncControl {
+            override val state = syncState
+
+            override fun setOn(isOn: Boolean) {
+                syncCalls += "sync $isOn"
+            }
+
+            override fun setStartsWithComputer(isOn: Boolean) {
+                syncCalls += "start $isOn"
+            }
+
+            override fun dismissMessage() = syncState.update { it.copy(couldNotChangeStart = false) }
+        }
     private var time = 0L
     private val scene =
         ImageComposeScene(400, 1200, Density(1f), Dispatchers.Unconfined) {
@@ -61,6 +80,8 @@ class SettingsScreenTest {
                                 },
                             ),
                         updateState = updateState,
+                        syncControl = syncControl,
+                        syncState = syncState.collectAsState().value,
                     )
                 }
             }
@@ -125,6 +146,34 @@ class SettingsScreenTest {
         draw()
 
         assertTrue(uiText(UpdateMessage.UP_TO_DATE.text).read() in texts())
+    }
+
+    @Test
+    fun syncShowsItsStatusOnlyWhileItIsOn() {
+        draw()
+        assertTrue("Status" !in texts() && "Start with the computer" !in texts())
+        tap("Sync with your phone", clickLabel = null)
+        assertEquals(listOf("sync true"), syncCalls)
+
+        syncState.value = SyncState(isOn = true, status = SyncStatus.READY, startsWithComputer = false)
+        draw()
+        assertTrue("Ready" in texts())
+        assertTrue(texts().any { "keeps running" in it })
+        tap("Start with the computer", clickLabel = null)
+        assertEquals("start true", syncCalls.last())
+
+        syncState.value = SyncState(isOn = true, status = SyncStatus.FAILED)
+        draw()
+        assertTrue("Could not start" in texts() && texts().any { "off and on again" in it })
+        assertTrue("Start with the computer" !in texts() && texts().none { "keeps running" in it })
+    }
+
+    @Test
+    fun aRefusedStartWithTheComputerShowsAMessage() {
+        syncState.value = SyncState(isOn = true, startsWithComputer = false, couldNotChangeStart = true)
+        draw()
+
+        assertTrue(texts().any { "did not save this change" in it })
     }
 
     private fun tap(

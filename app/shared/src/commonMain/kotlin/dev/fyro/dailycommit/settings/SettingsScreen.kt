@@ -96,6 +96,9 @@ fun SettingsScreen(
     /** Null hides the section, for platforms that get updates another way. */
     updateActions: UpdateActions? = null,
     updateState: UpdateUiState = UpdateUiState(),
+    /** Null hides the section, for platforms that other devices cannot sync with. */
+    syncControl: SyncControl? = null,
+    syncState: SyncState = SyncState(),
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -121,6 +124,7 @@ fun SettingsScreen(
                     SettingsPage.Main -> {
                         PageTitle(shown.title.asString())
                         MainSettings(uiState, appVersion, onSelectTheme, onOpenPage, openLink, dataActions) {
+                            if (syncControl != null) SyncSection(syncState, syncControl)
                             if (updateActions != null) UpdatesSection(updateState, updateActions, openLink)
                         }
                     }
@@ -157,6 +161,9 @@ fun SettingsScreen(
     }
     if (updateActions != null) {
         UpdateFeedback(updateState, updateActions, snackbarHostState)
+    }
+    if (syncControl != null) {
+        SyncFeedback(syncState, syncControl, snackbarHostState)
     }
 }
 
@@ -237,7 +244,7 @@ private fun MainSettings(
     onOpenPage: (SettingsPage) -> Unit,
     onOpenLink: (String) -> Unit,
     dataActions: DataActions?,
-    updatesSection: @Composable () -> Unit,
+    appSections: @Composable () -> Unit,
 ) {
     SettingsSection(title = stringResource(Res.string.settings_theme)) {
         SegmentedChoice(
@@ -275,7 +282,7 @@ private fun MainSettings(
             }
         }
     }
-    updatesSection()
+    appSections()
     SettingsSection(title = stringResource(Res.string.settings_about)) {
         SettingsGroup {
             if (appVersion != null) {

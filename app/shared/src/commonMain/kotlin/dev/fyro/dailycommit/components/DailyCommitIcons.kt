@@ -230,6 +230,22 @@ object DailyCommitIcons {
         )
     }
 
+    val Smartphone: ImageVector by lazy {
+        lucideIcon(
+            "smartphone",
+            "M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z",
+            "M12 18h.01",
+        )
+    }
+
+    val Power: ImageVector by lazy {
+        lucideIcon(
+            "power",
+            "M12 2v10",
+            "M18.4 6.6a9 9 0 1 1-12.77.04",
+        )
+    }
+
     val ArrowUpRight: ImageVector by lazy {
         lucideIcon(
             "arrow-up-right",
