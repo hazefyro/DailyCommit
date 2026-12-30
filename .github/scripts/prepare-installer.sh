@@ -16,5 +16,5 @@ fi
 name="DailyCommit-$tag.${installers[0]##*.}"
 mkdir -p "$dist_dir"
 cp "${installers[0]}" "$dist_dir/$name"
-checksum="$(shasum -a 256 "$dist_dir/$name" | cut -d' ' -f1)"
+checksum="$(sha256sum "$dist_dir/$name" | cut -d' ' -f1)"
 printf '| Installer | SHA-256 |\n| --- | --- |\n| `%s` | `%s` |\n' "$name" "$checksum" >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
