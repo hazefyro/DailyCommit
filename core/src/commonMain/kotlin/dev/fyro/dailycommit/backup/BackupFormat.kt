@@ -58,8 +58,12 @@ fun readBackup(text: String): BackupContent =
         BackupContent.Damaged
     }
 
-/** Rejects data that the app could never create and could not show. */
-private fun HabitData.requireConsistent() {
+/**
+ * Rejects data from outside that the app could never create and could not show.
+ *
+ * @throws IllegalArgumentException when there is such data.
+ */
+fun HabitData.requireConsistent() {
     require(habits.distinctBy(Habit::id).size == habits.size) { "Habits must have unique IDs." }
     require(completions.distinctBy(HabitCompletion::id).size == completions.size) { "Entries must have unique IDs." }
     require(completions.all { it.date.year in SUPPORTED_YEARS }) { "Entries must have a date from the calendar." }

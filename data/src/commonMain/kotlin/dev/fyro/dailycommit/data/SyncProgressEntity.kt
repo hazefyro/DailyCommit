@@ -11,10 +11,16 @@ internal data class SyncProgressEntity(
     @PrimaryKey val deviceId: Uuid,
     val sentRevision: Long,
     val receivedRevision: Long,
+    val checkpoint: Uuid?,
 )
 
 internal fun SyncProgress.toEntity(deviceId: Uuid): SyncProgressEntity =
-    SyncProgressEntity(deviceId = deviceId, sentRevision = sentRevision, receivedRevision = receivedRevision)
+    SyncProgressEntity(
+        deviceId = deviceId,
+        sentRevision = sentRevision,
+        receivedRevision = receivedRevision,
+        checkpoint = checkpoint,
+    )
 
 internal fun SyncProgressEntity.toSyncProgress(): SyncProgress =
-    SyncProgress(sentRevision = sentRevision, receivedRevision = receivedRevision)
+    SyncProgress(sentRevision = sentRevision, receivedRevision = receivedRevision, checkpoint = checkpoint)

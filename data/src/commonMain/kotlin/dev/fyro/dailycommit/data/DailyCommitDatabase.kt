@@ -14,19 +14,23 @@ import kotlinx.coroutines.IO
 internal const val DATABASE_NAME = "dailycommit.db"
 
 @Database(
-    entities = [HabitEntity::class, CompletionEntity::class, SyncProgressEntity::class],
-    version = 4,
+    entities = [HabitEntity::class, CompletionEntity::class, SyncProgressEntity::class, PairedDeviceEntity::class],
+    version = 5,
     autoMigrations = [
         // Adds habits.reminderTime.
         AutoMigration(from = 1, to = 2),
         // Adds deletedAt and valueRaw to the index of completions.
         AutoMigration(from = 2, to = 3),
+        // Adds paired_devices and sync_progress.checkpoint.
+        AutoMigration(from = 4, to = 5),
     ],
 )
 @ColumnTypeConverters(CompactConverters::class)
 @ConstructedBy(DailyCommitDatabaseConstructor::class)
 internal abstract class DailyCommitDatabase : RoomDatabase() {
     abstract fun habitDao(): HabitDao
+
+    abstract fun pairedDeviceDao(): PairedDeviceDao
 }
 
 // Room generates the actual objects for each target.
