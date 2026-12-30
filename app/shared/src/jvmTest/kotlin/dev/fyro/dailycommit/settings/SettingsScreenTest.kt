@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import dev.fyro.dailycommit.DailyCommitTheme
+import dev.fyro.dailycommit.EventThreadRunner
 import dev.fyro.dailycommit.text.read
 import dev.fyro.dailycommit.text.uiText
 import dev.fyro.dailycommit.updates.UpdateMessage
@@ -22,6 +23,7 @@ import dev.fyro.dailycommit.updates.UpdateUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import org.junit.runner.RunWith
 import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -31,6 +33,7 @@ import kotlin.test.assertTrue
 
 private const val FRAME_NANOS = 16_000_000L
 
+@RunWith(EventThreadRunner::class)
 class SettingsScreenTest {
     private val opened = mutableListOf<String>()
     private var openUri: (String) -> Unit = { opened += it }
