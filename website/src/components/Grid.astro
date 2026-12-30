@@ -1,0 +1,24 @@
+---
+import { gridSquares, gridViewBox } from "../lib/grid";
+import { currentDay, type History } from "../lib/history";
+
+interface Props {
+    history: History;
+    weeks: number;
+    label: string;
+    hasMonths?: boolean;
+}
+
+const { history, weeks, label, hasMonths = false } = Astro.props;
+---
+
+<svg
+    class="grid"
+    viewBox={gridViewBox(weeks, hasMonths)}
+    preserveAspectRatio="xMaxYMid slice"
+    role="img"
+    aria-label={label}
+    data-weeks={weeks}
+    data-months={hasMonths ? "" : undefined}
+    set:html={gridSquares(history, currentDay(), weeks, hasMonths)}
+/>

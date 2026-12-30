@@ -1,0 +1,63 @@
+---
+import { Check, Flame, GitCommitHorizontal, Plus, Trophy } from "@lucide/astro";
+import tokens from "../../../docs/design/tokens.json";
+import { bestStreak, currentDay, currentStreak, sampleHistory } from "../lib/history";
+import { release, SOURCE_URL } from "../lib/release";
+import { HERO_SAMPLE } from "../lib/hero";
+import DownloadButton from "./DownloadButton.astro";
+import Grid from "./Grid.astro";
+
+const today = currentDay();
+const history = sampleHistory(today, HERO_SAMPLE);
+const facts = [release.version && `Version ${release.version}`, release.size, "Android 8.0 or newer"];
+---
+
+<section class="hero">
+    <div class="wrap intro">
+        <h1>Track your habits like GitHub commits</h1>
+        <div>
+            <p class="lead">
+                DailyCommit is a free, open source habit tracker for Android. Each habit has its own grid, and every day
+                you do it fills in one square.
+            </p>
+            <div>
+                <div class="actions">
+                    <DownloadButton />
+                    <a class="button" href={SOURCE_URL}>Source on GitHub</a>
+                </div>
+                <p class="small">{facts.filter(Boolean).join(", ")}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="demo" id="demo">
+        <header class="wrap">
+            <span class="badge"><GitCommitHorizontal size={26} stroke-width={1.85} /></span>
+            <div>
+                <h2>Daily commit</h2>
+                <p class="stats">
+                    <span><Flame size={16} /><b data-streak>{currentStreak(history, today)}d</b> streak</span>
+                    <span><Trophy size={16} /><b data-best>{bestStreak(history)}d</b> best</span>
+                </p>
+            </div>
+            <button type="button" class="commit" data-commit>
+                <Plus size={20} class="plus" /><Check size={20} class="check" /><span>Commit</span>
+            </button>
+        </header>
+        <div class="bleed">
+            <Grid {history} weeks={76} label="Daily commit, one square for each day" hasMonths />
+        </div>
+        <fieldset class="wrap swatches">
+            <legend>Press Commit to fill in today. These are the 24 colors a habit can have.</legend>
+            <div>
+                {
+                    Object.entries(tokens.habits).map(([key, { designName }]) => (
+                        <label style={`--swatch: var(--habit-${key})`} title={designName}>
+                            <input type="radio" name="color" value={key} checked={key === "EMERALD"} aria-label={designName} />
+                        </label>
+                    ))
+                }
+            </div>
+        </fieldset>
+    </div>
+</section>

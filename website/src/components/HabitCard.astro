@@ -1,0 +1,112 @@
+---
+import { Check, Flame, Plus, Trophy } from "@lucide/astro";
+import { bestStreak, currentDay, currentStreak, sampleHistory, type SampleOptions } from "../lib/history";
+import Grid from "./Grid.astro";
+
+interface Props {
+    name: string;
+    /** A key of the habit colors in tokens.json. */
+    color: string;
+    icon: typeof Check;
+    action: string;
+    sample: SampleOptions;
+    start?: number;
+    step?: number;
+    goal?: number;
+    unit?: string;
+    /** Draws the card as a home screen widget, four or two columns wide. */
+    widget?: "wide" | "square";
+}
+
+const { name, color, icon: Icon, action, sample, start = 0, step = 1, goal = 1, unit = "", widget } = Astro.props;
+const options = { ...sample, today: start / goal };
+const today = currentDay();
+const history = sampleHistory(today, options);
+const weeks = widget === "square" ? 8 : widget ? 18 : 20;
+---
+
+<article
+    class:list={["card", widget && "widget", widget]}
+    style={`--accent: var(--habit-${color})`}
+    data-name={name}
+    data-habit={JSON.stringify({ sample: options, start, step, goal, unit, action })}
+>
+    <header>
+        <span class="badge"><Icon size={22} stroke-width={1.85} /></span>
+        <div>
+            <h3>{name}</h3>
+            {goal > 1 && <p class="mono" data-progress aria-live="polite">{`${start} / ${goal} ${unit}`.trim()}</p>}
+            {widget && goal === 1 && <p class="mono" data-streak>{currentStreak(history, today)}d</p>}
+        </div>
+        <button type="button" class="commit">
+            <Plus size={18} class="plus" /><Check size={18} class="check" /><span>{action}</span>
+        </button>
+    </header>
+    <Grid {history} {weeks} label={`${name}, last ${weeks} weeks`} />
+    {
+        !widget && (
+            <p class="stats">
+                <span><Flame size={16} /><b data-streak>{currentStreak(history, today)}d</b> streak</span>
+                <span><Trophy size={16} /><b data-best>{bestStreak(history)}d</b> best</span>
+            </p>
+        )
+    }
+</article>
+
+<script>
+    import { gridSquares } from "../lib/grid";
+    import { bestStreak, currentDay, currentStreak, sampleHistory } from "../lib/history";
+    import { grow, ripple, roll, shrink } from "../lib/motion";
+
+    // A habit can be on several cards, which then show the same day
+    const habits = Map.groupBy(document.querySelectorAll<HTMLElement>("[data-habit]"), (card) => card.dataset.name!);
+
+    for (const [name, cards] of habits) {
+        const { sample, start, step, goal, unit, action } = JSON.parse(cards[0]!.dataset.habit!);
+        const today = currentDay();
+        const history = sampleHistory(today, sample);
+        const reminder = document.querySelector(`[data-reminder="${name}"]`);
+        let value: number = start;
+
+        async function show(card: HTMLElement, isReset: boolean, wasEmpty: boolean) {
+            const grid = card.querySelector(".grid")!;
+            const button = card.querySelector("button")!;
+            const isDone = value >= goal;
+            const streak = currentStreak(history, today);
+            button.classList.toggle("done", isDone);
+            button.querySelector("span")!.textContent = isDone ? "Done" : action;
+            // Widgets show only one of these
+            roll(card.querySelector("[data-progress]"), `${value} / ${goal} ${unit}`.trim());
+            roll(card.querySelector("[data-streak]"), `${streak}d`);
+            roll(card.querySelector("[data-best]"), `${bestStreak(history)}d`);
+
+            if (isReset && !value) await shrink(grid, today);
+            draw(card);
+            if (!isReset) grow(grid, today, wasEmpty);
+            if (isDone && streak % 7 === 0) ripple(grid, today);
+        }
+
+        function draw(card: HTMLElement) {
+            const grid = card.querySelector(".grid")!;
+            grid.innerHTML = gridSquares(history, today, Number(grid.getAttribute("data-weeks")), false);
+        }
+
+        function log() {
+            const isReset = value >= goal;
+            const wasEmpty = value === 0;
+            value = isReset ? start : Math.min(goal, Math.round((value + step) * 10) / 10);
+            if (value) history.set(today, value / goal);
+            else history.delete(today);
+
+            for (const card of cards) show(card, isReset, wasEmpty);
+            // The reminder is not shown once the goal is met
+            reminder?.classList.toggle("quiet", value >= goal);
+            roll(reminder?.querySelector("[data-progress]") ?? null, `${value} / ${goal} ${unit}`);
+        }
+
+        for (const card of cards) {
+            card.querySelector("button")!.addEventListener("click", log);
+            draw(card);
+        }
+    }
+</script>

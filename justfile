@@ -1,9 +1,12 @@
+# PowerShell has no sh on its PATH. Bypass applies to this process only and lets npm.ps1 run
+set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command"]
+
 # List available recipes by default
 default:
     @just --list
 
 # Benchmarks refuse to run on an emulator without this
-allow_emulator := "-Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR"
+allow_emulator := "'-Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR'"
 
 # --- Run targets ---
 
@@ -34,6 +37,12 @@ benchmark device="phone":
 # Install the Android debug APK on a connected device or emulator
 android-install:
     ./gradlew :app:androidApp:installDebug
+
+# Run the website with live reload
+[working-directory: 'website']
+site:
+    npm install
+    npm run dev
 
 # Open the iOS project in Xcode
 ios:
@@ -90,6 +99,13 @@ web-dist:
 # Update Yarn lockfiles for Web (Wasm and JS) after dependency changes
 web-lock:
     ./gradlew kotlinWasmUpgradeYarnLock kotlinUpgradeYarnLock
+
+# Check and build the website
+[working-directory: 'website']
+site-dist:
+    npm ci
+    npm run check
+    npm run build
 
 # Clean all Gradle build outputs
 clean:
