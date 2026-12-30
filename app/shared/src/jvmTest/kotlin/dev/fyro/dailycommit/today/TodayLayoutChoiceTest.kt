@@ -12,11 +12,13 @@ import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import dev.fyro.dailycommit.DailyCommitTheme
+import dev.fyro.dailycommit.EventThreadRunner
 import dev.fyro.dailycommit.domain.dailySummary
 import dev.fyro.dailycommit.model.Habit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import org.junit.runner.RunWith
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,6 +28,7 @@ import kotlin.test.assertTrue
 private const val FRAME_NANOS = 16_000_000L
 private const val WIDTH = 1000
 
+@RunWith(EventThreadRunner::class)
 class TodayLayoutChoiceTest {
     private val today = LocalDate(2026, 12, 24)
     private var isWide by mutableStateOf(true)
