@@ -12,7 +12,7 @@ on:
     paths: *paths
   # The page shows the version of the newest release and links to its APK
   workflow_run:
-    workflows: ["Release Android APK"]
+    workflows: ["Release"]
     types: [completed]
   workflow_dispatch:
 

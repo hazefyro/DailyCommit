@@ -120,7 +120,7 @@ Both need a connected device or emulator and take several minutes. Measuring wor
 
 ## Releasing
 
-See [docs/releasing.md](./docs/releasing.md) for signing setup, version bumping, and cutting Android releases from Git tags.
+See [docs/releasing.md](./docs/releasing.md) for signing setup, version bumping, and cutting releases from Git tags.
 
 ## Reporting Bugs and Requesting Features
 

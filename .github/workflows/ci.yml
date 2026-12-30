@@ -14,6 +14,8 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# The names of the jobs are required checks, so a pull request that leaves the app alone skips their steps instead of the
+# jobs. A separate job that decides this would delay all the others.
 jobs:
   lint:
     name: Lint (ktlint & detekt)
@@ -21,17 +23,26 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Check whether the app changed
+        id: changes
+        run: echo "app=$(.github/scripts/app-changed.sh)" >> "$GITHUB_OUTPUT"
 
       - name: Set up JDK 25
+        if: steps.changes.outputs.app != 'false'
         uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "25"
 
       - name: Set up Gradle
+        if: steps.changes.outputs.app != 'false'
         uses: gradle/actions/setup-gradle@v6
 
       - name: Run ktlint and detekt
+        if: steps.changes.outputs.app != 'false'
         run: ./gradlew ktlintCheck detekt --stacktrace
 
   jvm-and-server:
@@ -40,20 +51,30 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Check whether the app changed
+        id: changes
+        run: echo "app=$(.github/scripts/app-changed.sh)" >> "$GITHUB_OUTPUT"
 
       - name: Set up JDK 25
+        if: steps.changes.outputs.app != 'false'
         uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "25"
 
       - name: Set up Gradle
+        if: steps.changes.outputs.app != 'false'
         uses: gradle/actions/setup-gradle@v6
 
       - name: Run JVM, desktop, and server tests, and Kover coverage
+        if: steps.changes.outputs.app != 'false'
         run: ./gradlew :core:koverVerifyJvm :data:jvmTest :sync:jvmTest :app:shared:jvmTest :server:test :app:desktopApp:test :koverXmlReportJvmOnly :koverLogJvmOnly --stacktrace
 
       - name: Publish coverage summary
+        if: steps.changes.outputs.app != 'false'
         run: |
           python3 - <<'PY'
           import os
@@ -85,24 +106,43 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Check whether the app changed
+        id: changes
+        run: echo "app=$(.github/scripts/app-changed.sh)" >> "$GITHUB_OUTPUT"
 
       - name: Set up JDK 25
+        if: steps.changes.outputs.app != 'false'
         uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "25"
 
-      - name: Accept Android SDK licenses
-        run: |
-          if [ -n "${ANDROID_HOME:-}" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          fi
-
       - name: Set up Gradle
+        if: steps.changes.outputs.app != 'false'
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Run Android host tests and build debug and release APKs
-        run: ./gradlew :core:testAndroidHostTest :app:shared:testAndroidHostTest :sync:assemble :app:androidApp:assembleDebug :app:androidApp:assembleRelease --stacktrace
+      # R8 takes over a minute. A pull request needs it when it changes the dependencies, the build or the Android app, which
+      # is what breaks it. main always builds the release APK
+      - name: Check whether to build the release APK
+        id: release
+        if: steps.changes.outputs.app != 'false'
+        run: |
+          task=:app:androidApp:assembleRelease
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
+            files="$(git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD)" && [ -n "$files" ] &&
+            ! grep -qE '^(gradle|app/androidApp|\.github)/|^gradle\.properties$|\.gradle\.kts$|\.pro$' <<< "$files"; then
+            task=:app:androidApp:lintVitalRelease
+          fi
+          echo "task=$task" >> "$GITHUB_OUTPUT"
+
+      - name: Run Android host tests and build the debug and release APKs
+        if: steps.changes.outputs.app != 'false'
+        env:
+          RELEASE_TASK: ${{ steps.release.outputs.task }}
+        run: ./gradlew :core:testAndroidHostTest :app:shared:testAndroidHostTest :sync:assembleAndroidMain :app:androidApp:assembleDebug "$RELEASE_TASK" --stacktrace
 
   web:
     name: Web (Wasm) Build & Tests
@@ -110,17 +150,28 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Check whether the app changed
+        id: changes
+        run: echo "app=$(.github/scripts/app-changed.sh)" >> "$GITHUB_OUTPUT"
 
       - name: Set up JDK 25
+        if: steps.changes.outputs.app != 'false'
         uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "25"
 
       - name: Set up Gradle
+        if: steps.changes.outputs.app != 'false'
         uses: gradle/actions/setup-gradle@v6
 
       - name: Run Wasm tests and build production distribution
+        if: steps.changes.outputs.app != 'false'
         env:
           CHROME_BIN: /usr/bin/google-chrome
-        run: ./gradlew :core:wasmJsTest :app:shared:wasmJsTest :app:webApp:wasmJsBrowserDistribution --stacktrace
+          # Optimizing takes over a minute. main still builds the web app the way it is published
+          QUICK_WASM_OPT: ${{ github.event_name == 'pull_request' }}
+        run: ./gradlew :core:wasmJsTest :app:shared:wasmJsTest :app:webApp:wasmJsBrowserDistribution "-Papp.quickWasmOpt=$QUICK_WASM_OPT" --stacktrace

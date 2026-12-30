@@ -1,0 +1,83 @@
+name: Desktop Installers
+
+on:
+  # The release workflow publishes what this one builds
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  # Also runs on main, so that later runs can use its Gradle cache
+  push:
+    branches: [main]
+    paths: &paths
+      - "app/desktopApp/**"
+      - "data/**"
+      - "gradle/**"
+      - "gradle.properties"
+      - "**.gradle.kts"
+      - ".github/scripts/*-installer.sh"
+      - ".github/workflows/desktop.yml"
+  pull_request:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  installer:
+    name: ${{ matrix.system }} Installer
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: macOS
+            runner: macos-latest
+          - system: Windows
+            runner: windows-latest
+          # Not the newest one: the package needs the versions of the libraries that it was built with, or newer
+          - system: Linux
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Run tests and build the installer
+        run: ./gradlew :data:jvmTest :app:desktopApp:test :app:desktopApp:packageDistributionForCurrentOS --stacktrace
+
+      - name: Name the installer and list its SHA-256 checksum
+        env:
+          TAG: ${{ inputs.tag || 'test' }}
+        run: .github/scripts/prepare-installer.sh "$TAG" release-assets
+
+      - name: Install the app and start it
+        run: .github/scripts/check-installer.sh release-assets/*
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-installer-${{ matrix.system }}
+          path: release-assets
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
