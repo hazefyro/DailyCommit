@@ -2,6 +2,7 @@ package dev.fyro.dailycommit
 
 import java.net.InetAddress
 import java.net.Socket
+import java.net.SocketException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.LinkedBlockingQueue
@@ -60,7 +61,11 @@ class SingleInstanceTest {
             val port = directory.resolve("app.port").readText().toInt()
             Socket(InetAddress.getLoopbackAddress(), port).use {
                 it.getOutputStream().write("GET / HTTP/1.1 and more".toByteArray())
-                it.getInputStream().read()
+                try {
+                    it.getInputStream().read()
+                } catch (_: SocketException) {
+                    // The app hangs up without reading everything, which can also arrive as a reset.
+                }
             }
             assertNull(shown.poll(200, TimeUnit.MILLISECONDS))
 
