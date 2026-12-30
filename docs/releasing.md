@@ -1,12 +1,13 @@
-# Releasing DailyCommit for Android
+# Releasing DailyCommit
 
 Pushing a version tag matching `v*` (such as `v0.1.0`) triggers [`.github/workflows/release.yml`](../.github/workflows/release.yml). The workflow:
 
 1. Verifies that the tag matches `app.versionName` in [`gradle.properties`](../gradle.properties) (for example, `v0.1.0` matches `0.1.0`) and that `app.versionCode` is a positive integer.
-2. Runs the JVM and Android host tests (`:core`, `:data`, and `:app:shared`). Steps 3 and 4 run at the same time in another job.
+2. Runs the JVM and Android host tests (`:core`, `:data`, `:sync`, and `:app:shared`). Steps 3 to 5 run at the same time in other jobs.
 3. Builds and signs the Android release APKs using credentials from GitHub Actions secrets: one for `arm64-v8a`, the processor type of almost every phone, and one that runs on all types (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`).
 4. Runs [`prepare-release-apks.sh`](../.github/scripts/prepare-release-apks.sh), which verifies every signature with `apksigner`, checks that each APK has native code for exactly the right processor types, and lists the SHA-256 checksums in the summary of the workflow.
-5. When the tests passed and the APKs are ready, publishes a GitHub Release with `DailyCommit-<tag>.apk` for almost every phone and the bigger `DailyCommit-<tag>-universal.apk` for everything else. GitHub shows the SHA-256 checksum next to each file. The note at the top of the release comes from [`release-notes.md`](../.github/release-notes.md).
+5. Runs [`desktop.yml`](../.github/workflows/desktop.yml), which tests the desktop app and builds its installer on macOS, Windows and Linux. [`check-installer.sh`](../.github/scripts/check-installer.sh) then installs the app there, starts it and waits until its window is open.
+6. When all of this passed, publishes a GitHub Release with `DailyCommit-<tag>.apk` for almost every phone, the bigger `DailyCommit-<tag>-universal.apk` for everything else, and the desktop installers `DailyCommit-<tag>.dmg`, `.msi` and `.deb`. If one of them fails, nothing is published. GitHub shows the SHA-256 checksum next to each file. The note at the top of the release comes from [`release-notes.md`](../.github/release-notes.md).
 
 ## One-time signing setup (repository owner)
 
@@ -108,8 +109,8 @@ If you copied the Base64 string to your clipboard on macOS, clear your clipboard
    Tags containing a hyphen (such as `v0.1.0-rc.1`) are automatically marked as pre-releases on GitHub.
 
 3. **Check the workflow and release:**
-   - Watch the **Release Android APK** workflow in the repository's **Actions** tab.
-   - Once it succeeds, open **Releases** and confirm that `DailyCommit-v0.1.0.apk` and `DailyCommit-v0.1.0-universal.apk` are attached.
+   - Watch the **Release** workflow in the repository's **Actions** tab.
+   - Once it succeeds, open **Releases** and confirm that `DailyCommit-v0.1.0.apk` and `DailyCommit-v0.1.0-universal.apk` are attached, next to the `.dmg`, `.msi` and `.deb`.
    - Optionally compare the checksum of a downloaded APK with the one that GitHub shows next to the file:
 
      ```bash
@@ -120,7 +121,15 @@ If you copied the Base64 string to your clipboard on macOS, clear your clipboard
      sha256sum DailyCommit-v0.1.0.apk
      ```
 
-## Local release builds
+## Desktop installers
+
+- Their version is `app.versionName` without a suffix, so `0.2.0-rc.1` becomes `0.2.0`: installers accept only numbers.
+- They have no paid certificate. The README explains how to open the app in spite of the warnings of macOS and Windows.
+- Never change `upgradeUuid` in [`app/desktopApp/build.gradle.kts`](../app/desktopApp/build.gradle.kts). With another one, a new Windows version is installed next to the old one instead of replacing it.
+- Pull requests that touch the desktop app or the build make them too. To try one, download it from the summary of the **Desktop Installers** workflow.
+- Locally, `./gradlew :app:desktopApp:packageDistributionForCurrentOS` builds the one for your system in `app/desktopApp/build/compose/binaries/main`. On macOS the name of that file always says `1.0.0`, but the app inside has the right version.
+
+## Local Android release builds
 
 R8 removes unused code and shortens names in every release build, so check changes that depend on reflection or new libraries there and not only in a debug build. The rules are in [`proguard-rules.pro`](../app/androidApp/proguard-rules.pro).
 

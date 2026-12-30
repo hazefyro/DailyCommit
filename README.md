@@ -9,6 +9,8 @@ so every day you show up adds another green square.
 
 ## Download
 
+### Android
+
 Get the Android app from the [latest release](https://github.com/hazefyro/DailyCommit/releases/latest):
 download `DailyCommit-<version>.apk` and open it on a phone with Android 8.0 or newer. It runs on almost
 every phone. If it does not install, take the file with `universal` in its name, which is bigger but runs on
@@ -18,9 +20,25 @@ Once a day, when it opens, the Android app asks GitHub whether there is a newer 
 Settings. The request says nothing about you, your phone or your habits, and you can turn it off there.
 The app uses the network for nothing else.
 
+Uninstalling the Android app deletes your data. Export it in Settings first.
+
+### Desktop
+
+Every [release](https://github.com/hazefyro/DailyCommit/releases/latest) after 0.1.1 also has the desktop app.
+The project does not pay for developer certificates, so macOS and Windows warn you the first time:
+
+- **macOS** (Apple silicon): open the `.dmg` and drag DailyCommit to Applications. Open it once and close the
+  warning. Then go to System Settings > Privacy & Security, scroll down and click **Open Anyway**.
+- **Windows:** open the `.msi`. If a blue window stops it, click **More info** and then **Run anyway**. It installs
+  the app for your account only and needs no administrator.
+- **Linux** (Debian 13, Ubuntu 24.04 or newer, x64): run `sudo apt install ./DailyCommit-<version>.deb` in the
+  folder with the file.
+
+To update, install a newer version over it. Your data stays, also after you uninstall the app. The desktop app does
+not tell you about new versions yet.
+
 > [!NOTE]
-> Uninstalling the app deletes your data. Export it in Settings first. The iOS, desktop and web apps
-> have no release yet, and the iOS and web apps lose their data when they close. There is no sync yet.
+> The iOS and web apps have no release yet, and they lose their data when they close. There is no sync yet.
 
 ![DailyCommit design preview showing the Desktop app in White and the Android app in True Black](./docs/design/desktop-android.png)
 
