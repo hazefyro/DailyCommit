@@ -48,20 +48,14 @@ jobs:
             :core:testAndroidHostTest :app:shared:testAndroidHostTest \
             --stacktrace
 
-  release:
-    name: Build, Sign & Publish APKs
-    needs: test
+  # Runs next to the tests. Nothing is published before both are done
+  build:
+    name: Build & Sign APKs
+    needs: verify
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-
-      - name: Verify tag matches app.versionName
-        env:
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: bash .github/scripts/verify-release-tag.sh "$RELEASE_TAG"
 
       - name: Validate signing secrets and decode keystore
         env:
@@ -114,6 +108,31 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: bash .github/scripts/prepare-release-apks.sh "$RELEASE_TAG" "${RUNNER_TEMP}/release-assets"
+
+      - name: Hand the APKs to the publish job
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-apks
+          path: ${{ runner.temp }}/release-assets
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  publish:
+    name: Publish GitHub Release
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Download the signed APKs
+        uses: actions/download-artifact@v8
+        with:
+          name: release-apks
+          path: ${{ runner.temp }}/release-assets
 
       - name: Publish GitHub Release
         env:
