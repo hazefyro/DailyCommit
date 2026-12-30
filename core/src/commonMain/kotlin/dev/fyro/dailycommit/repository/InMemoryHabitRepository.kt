@@ -33,7 +33,11 @@ class InMemoryHabitRepository(
     initialHabits: List<Habit> = emptyList(),
     initialCompletions: List<HabitCompletion> = emptyList(),
 ) : HabitRepository {
-    private val state: MutableStateFlow<HabitData>
+    private val state: MutableStateFlow<StoredData>
+    private val syncProgress = MutableStateFlow(emptyMap<Uuid, SyncProgress>())
+
+    private val data: HabitData
+        get() = state.value.data
 
     init {
         val habitsCopy = initialHabits.toList()
@@ -43,41 +47,43 @@ class InMemoryHabitRepository(
         }
         state =
             MutableStateFlow(
-                HabitData(
-                    habits = habitsCopy,
-                    completions = completionsCopy,
+                StoredData().replacingData(
+                    HabitData(
+                        habits = habitsCopy,
+                        completions = completionsCopy,
+                    ),
                 ),
             )
     }
 
     override fun observeHabits(): Flow<List<Habit>> =
-        state.map { snapshot -> snapshot.habits.filterNot(Habit::isDeleted) }.distinctUntilChanged()
+        state.map { snapshot -> snapshot.data.habits.filterNot(Habit::isDeleted) }.distinctUntilChanged()
 
     override fun observeDailyTotals(): Flow<Map<Uuid, DailyTotals>> =
         state
-            .map { snapshot -> snapshot.completions }
+            .map { snapshot -> snapshot.data.completions }
             .distinctUntilChanged()
             .map { completions -> completions.dailyTotalsByHabit() }
             .distinctUntilChanged()
 
-    override suspend fun getHabits(): List<Habit> = state.value.habits.filterNot(Habit::isDeleted)
+    override suspend fun getHabits(): List<Habit> = data.habits.filterNot(Habit::isDeleted)
 
-    override suspend fun getDailyTotals(): Map<Uuid, DailyTotals> = state.value.completions.dailyTotalsByHabit()
+    override suspend fun getDailyTotals(): Map<Uuid, DailyTotals> = data.completions.dailyTotalsByHabit()
 
     override suspend fun getCompletions(
         habitId: Uuid,
         date: LocalDate,
     ): List<HabitCompletion> =
-        state.value.completions
+        data.completions
             .filter { completion ->
                 completion.habitId == habitId && completion.date == date && completion.deletedAt == null
             }.sortedWith(compareBy(HabitCompletion::createdAt, HabitCompletion::id))
 
     override suspend fun getHabit(id: Uuid): Habit? =
-        state.value.habits.firstOrNull { habit -> habit.id == id && !habit.isDeleted }
+        data.habits.firstOrNull { habit -> habit.id == id && !habit.isDeleted }
 
     override suspend fun saveHabit(habit: Habit) {
-        state.update { current ->
+        state.updateData { current ->
             val existingIndex = current.habits.indexOfFirst { it.id == habit.id }
             val updatedHabits =
                 if (existingIndex >= 0) {
@@ -114,7 +120,7 @@ class InMemoryHabitRepository(
         orderedIds: List<Uuid>,
         at: Instant,
     ) {
-        state.update { current ->
+        state.updateData { current ->
             current.copy(habits = current.habits.reorderHabits(orderedIds = orderedIds, at = at))
         }
     }
@@ -201,7 +207,7 @@ class InMemoryHabitRepository(
         note: String?,
         at: Instant,
     ) {
-        state.update { current ->
+        state.updateData { current ->
             val habit = current.requireHabit(habitId)
             current.copy(
                 completions =
@@ -210,20 +216,68 @@ class InMemoryHabitRepository(
         }
     }
 
-    override suspend fun exportData(): HabitData = state.value
+    override suspend fun exportData(): HabitData = data
 
     override suspend fun importData(data: HabitData) {
-        state.update { current -> current.applying(current.changesFrom(data)) }
+        state.updateData { current -> current.applying(current.changesFrom(data)) }
     }
+
+    override suspend fun getChanges(revision: Long): HabitChanges = state.value.changesAfter(revision)
+
+    override suspend fun getSyncProgress(deviceId: Uuid): SyncProgress = syncProgress.value[deviceId] ?: SyncProgress()
+
+    override suspend fun saveSyncProgress(
+        deviceId: Uuid,
+        progress: SyncProgress,
+    ) = syncProgress.update { it + (deviceId to progress) }
 }
 
-private fun MutableStateFlow<HabitData>.updateHabitById(
+/** The [data] with the revision of every record in it. */
+private data class StoredData(
+    val data: HabitData = HabitData(),
+    val habitRevisions: Map<Uuid, Long> = emptyMap(),
+    val completionRevisions: Map<Uuid, Long> = emptyMap(),
+    val lastRevision: Long = 0,
+) {
+    /** Gives a new revision to each record that is new or different in [next]. */
+    fun replacingData(next: HabitData): StoredData {
+        var revision = lastRevision
+        val changedHabits = (next.habits - data.habits.toSet()).associate { it.id to ++revision }
+        val changedCompletions = (next.completions - data.completions.toSet()).associate { it.id to ++revision }
+        return StoredData(
+            data = next,
+            habitRevisions = habitRevisions + changedHabits,
+            completionRevisions = completionRevisions + changedCompletions,
+            lastRevision = revision,
+        )
+    }
+
+    fun changesAfter(revision: Long): HabitChanges =
+        HabitChanges(
+            data =
+                HabitData(
+                    habits = data.habits.changedAfter(revision) { habitRevisions.getValue(it.id) },
+                    completions = data.completions.changedAfter(revision) { completionRevisions.getValue(it.id) },
+                ),
+            lastRevision = lastRevision,
+        )
+}
+
+private fun <T> List<T>.changedAfter(
+    revision: Long,
+    revisionOf: (T) -> Long,
+): List<T> = filter { revisionOf(it) > revision }.sortedBy(revisionOf)
+
+private fun MutableStateFlow<StoredData>.updateData(transform: (HabitData) -> HabitData) =
+    update { current -> current.replacingData(transform(current.data)) }
+
+private fun MutableStateFlow<StoredData>.updateHabitById(
     id: Uuid,
     transform: (Habit) -> Habit,
 ) {
-    update { current ->
+    updateData { current ->
         val index = current.habits.indexOfFirst { it.id == id }
-        if (index < 0) return@update current
+        if (index < 0) return@updateData current
         val updated =
             current.habits.toMutableList().apply {
                 set(index, transform(get(index)))
@@ -236,11 +290,11 @@ private fun HabitData.requireHabit(id: Uuid): Habit =
     habits.firstOrNull { habit -> habit.id == id && !habit.isDeleted }
         ?: throw NoSuchElementException("Habit not found: $id")
 
-private inline fun <T> MutableStateFlow<HabitData>.updateAndReturn(transform: (HabitData) -> Pair<HabitData, T>): T {
+private inline fun <T> MutableStateFlow<StoredData>.updateAndReturn(transform: (HabitData) -> Pair<HabitData, T>): T {
     while (true) {
         val current = value
-        val (next, result) = transform(current)
-        if (compareAndSet(current, next)) {
+        val (next, result) = transform(current.data)
+        if (compareAndSet(current, current.replacingData(next))) {
             return result
         }
     }

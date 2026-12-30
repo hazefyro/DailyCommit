@@ -22,7 +22,7 @@ private const val FREQUENCY_NONE = "none"
  */
 @Entity(tableName = "habits")
 internal data class HabitEntity(
-    @PrimaryKey val id: String,
+    @PrimaryKey val id: Uuid,
     val name: String,
     val type: String,
     val targetRaw: Long,
@@ -39,11 +39,13 @@ internal data class HabitEntity(
     val updatedAt: Long,
     val archivedAt: Long?,
     val deletedAt: Long?,
+    /** See [HabitDao.findLastRevision]. */
+    val revision: Long,
 )
 
-internal fun Habit.toEntity(): HabitEntity =
+internal fun Habit.toEntity(revision: Long): HabitEntity =
     HabitEntity(
-        id = id.toString(),
+        id = id,
         name = name,
         type = type.name,
         targetRaw = targetValue.raw,
@@ -64,11 +66,12 @@ internal fun Habit.toEntity(): HabitEntity =
         updatedAt = updatedAt.toEpochNanoseconds(),
         archivedAt = archivedAt?.toEpochNanoseconds(),
         deletedAt = deletedAt?.toEpochNanoseconds(),
+        revision = revision,
     )
 
 internal fun HabitEntity.toHabit(): Habit =
     Habit(
-        id = Uuid.parse(id),
+        id = id,
         name = name,
         type = HabitType.valueOf(type),
         targetValue = Fixed(targetRaw),

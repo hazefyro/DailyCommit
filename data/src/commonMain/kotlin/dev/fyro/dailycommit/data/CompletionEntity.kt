@@ -15,45 +15,48 @@ import kotlin.uuid.Uuid
  */
 @Entity(
     tableName = "completions",
-    // Holds everything that HabitDao.observeDailyTotals needs, so that it never reads the rows themselves.
-    indices = [Index("habitId", "date", "deletedAt", "valueRaw")],
+    // The first one holds everything that HabitDao.observeDailyTotals needs, so it never reads the rows themselves.
+    indices = [Index("habitId", "date", "deletedAt", "valueRaw"), Index("revision")],
 )
 internal data class CompletionEntity(
-    @PrimaryKey val id: String,
-    val habitId: String,
+    @PrimaryKey val id: Uuid,
+    val habitId: Uuid,
     val valueRaw: Long,
-    val date: String,
+    val date: LocalDate,
     val note: String?,
     val createdAt: Long,
     val updatedAt: Long,
     val deletedAt: Long?,
+    /** See [HabitDao.findLastRevision]. */
+    val revision: Long,
 )
 
 /** The sum of all entries of one habit on one day. */
 internal data class DailyTotalRow(
-    val habitId: String,
-    val date: String,
+    val habitId: Uuid,
+    val date: LocalDate,
     val totalRaw: Long,
 )
 
-internal fun HabitCompletion.toEntity(): CompletionEntity =
+internal fun HabitCompletion.toEntity(revision: Long): CompletionEntity =
     CompletionEntity(
-        id = id.toString(),
-        habitId = habitId.toString(),
+        id = id,
+        habitId = habitId,
         valueRaw = value.raw,
-        date = date.toString(),
+        date = date,
         note = note,
         createdAt = createdAt.toEpochNanoseconds(),
         updatedAt = updatedAt.toEpochNanoseconds(),
         deletedAt = deletedAt?.toEpochNanoseconds(),
+        revision = revision,
     )
 
 internal fun CompletionEntity.toCompletion(): HabitCompletion =
     HabitCompletion(
-        id = Uuid.parse(id),
-        habitId = Uuid.parse(habitId),
+        id = id,
+        habitId = habitId,
         value = Fixed(valueRaw),
-        date = LocalDate.parse(date),
+        date = date,
         note = note,
         createdAt = instantOfEpochNanoseconds(createdAt),
         updatedAt = instantOfEpochNanoseconds(updatedAt),

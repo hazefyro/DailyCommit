@@ -4,7 +4,9 @@ import androidx.room3.Room
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
+import dev.fyro.dailycommit.backup.BackupContent
 import dev.fyro.dailycommit.backup.HabitData
+import dev.fyro.dailycommit.backup.readBackup
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitColor
@@ -13,6 +15,7 @@ import dev.fyro.dailycommit.model.HabitFrequency
 import dev.fyro.dailycommit.model.HabitIcon
 import dev.fyro.dailycommit.model.HabitType
 import dev.fyro.dailycommit.repository.HabitRepository
+import dev.fyro.dailycommit.repository.InMemoryHabitRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
@@ -26,10 +29,15 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.deleteRecursively
+import kotlin.io.path.fileSize
 import kotlin.io.path.readText
+import kotlin.io.path.writeBytes
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -105,6 +113,82 @@ class DatabaseMigrationTest {
 
         withMigratedDatabase { repository -> assertStored(habit.copy(reminderTime = LocalTime(20, 0)), repository) }
     }
+
+    /** Each file was made by the released app, together with an export of everything in it. */
+    @Test
+    fun keepsEverythingFromReleasedVersions() {
+        for (version in listOf("v0.1.0", "v0.1.1")) {
+            Path.of(file).writeBytes(resource("$version.db"))
+            val expected = assertIs<BackupContent.Valid>(readBackup(resource("$version.json").decodeToString())).data
+            assertTrue(expected.habits.isNotEmpty() && expected.completions.isNotEmpty())
+
+            withMigratedDatabase { repository ->
+                assertEquals(expected, repository.exportData(), version)
+                assertEquals(
+                    InMemoryHabitRepository(expected.habits, expected.completions).getDailyTotals(),
+                    repository.getDailyTotals(),
+                )
+            }
+            // The migrated file opens again
+            withMigratedDatabase { repository -> assertEquals(expected, repository.exportData(), version) }
+        }
+    }
+
+    @Test
+    fun givesEveryMigratedRecordItsOwnRevision() {
+        Path.of(file).writeBytes(resource("v0.1.1.db"))
+
+        withMigratedDatabase { repository ->
+            val all = repository.getChanges(0)
+            val count = all.data.habits.size + all.data.completions.size
+            assertEquals(repository.exportData(), all.data)
+            assertEquals(count.toLong(), all.lastRevision)
+            for (revision in 0L..all.lastRevision) {
+                val changes = repository.getChanges(revision).data
+                assertEquals(count - revision.toInt(), changes.habits.size + changes.completions.size)
+            }
+
+            repository.saveHabit(habit)
+            assertEquals(HabitData(habits = listOf(habit)), repository.getChanges(all.lastRevision).data)
+        }
+    }
+
+    @Test
+    fun halvesTheSizeOfALargeFile() {
+        createDatabase(version = 3) {
+            execSQL(
+                "WITH RECURSIVE day(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM day WHERE n < 9999) " +
+                    "INSERT INTO completions SELECT printf('0193d0e5-1111-7222-8333-%012x', n * 7919 % 10000), " +
+                    "'${habit.id}', 100, date('2000-01-01', n || ' days'), NULL, n, n, NULL FROM day",
+            )
+        }
+        val before = Path.of(file).fileSize()
+
+        withMigratedDatabase { repository -> assertEquals(10_000, repository.exportData().completions.size) }
+
+        val after = Path.of(file).fileSize()
+        assertTrue(after < before * 0.6, "$before bytes became $after")
+    }
+
+    @Test
+    fun leavesTheFileUnchangedWhenAValueCannotBeConverted() {
+        createDatabase(version = 3) {
+            execSQL(insertEntry)
+            execSQL(insertEntry.replace("${entry.id}", "broken"))
+        }
+
+        assertFails { withMigratedDatabase { it.exportData() } }
+
+        BundledSQLiteDriver().open(file).use { connection ->
+            connection.prepare("SELECT COUNT(*) FROM completions WHERE date = '2026-12-20'").use { statement ->
+                statement.step()
+                assertEquals(2, statement.getLong(0))
+            }
+        }
+    }
+
+    private fun resource(name: String): ByteArray =
+        checkNotNull(javaClass.getResourceAsStream("/released/$name")) { "Missing $name" }.use { it.readBytes() }
 
     private suspend fun assertStored(
         expected: Habit,

@@ -14,7 +14,9 @@ import dev.fyro.dailycommit.domain.undoLatestCompletion
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
+import dev.fyro.dailycommit.repository.HabitChanges
 import dev.fyro.dailycommit.repository.HabitRepository
+import dev.fyro.dailycommit.repository.SyncProgress
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -72,17 +74,17 @@ internal class RoomHabitRepository(
         date: LocalDate,
     ): List<HabitCompletion> =
         dao
-            .findCompletions(habitId.toString(), date.toString())
+            .findCompletions(habitId, date)
             .filter { it.deletedAt == null }
             .map(CompletionEntity::toCompletion)
 
-    override suspend fun getHabit(id: Uuid): Habit? =
-        dao.findHabit(id.toString())?.toHabit()?.takeUnless(Habit::isDeleted)
+    override suspend fun getHabit(id: Uuid): Habit? = dao.findHabit(id)?.toHabit()?.takeUnless(Habit::isDeleted)
 
     override suspend fun saveHabit(habit: Habit) =
         write {
-            val stored = dao.findHabit(habit.id.toString())?.toHabit()
-            dao.upsertHabit(habit.replacing(stored).toEntity())
+            val stored = dao.findHabit(habit.id)?.toHabit()
+            val replacement = habit.replacing(stored)
+            if (replacement != stored) save(habits = listOf(replacement))
         }
 
     override suspend fun archiveHabit(
@@ -107,9 +109,7 @@ internal class RoomHabitRepository(
         write {
             val before = dao.findAllHabits().map(HabitEntity::toHabit)
             val changed = before.reorderHabits(orderedIds = orderedIds, at = at) - before.toSet()
-            if (changed.isNotEmpty()) {
-                dao.upsertHabits(changed.map(Habit::toEntity))
-            }
+            save(habits = changed)
         }
     }
 
@@ -168,9 +168,28 @@ internal class RoomHabitRepository(
     override suspend fun importData(data: HabitData) =
         write {
             val changes = dao.findAll().changesFrom(data)
-            dao.upsertHabits(changes.habits.map(Habit::toEntity))
-            dao.upsertCompletions(changes.completions.map(HabitCompletion::toEntity))
+            save(changes.habits, changes.completions)
         }
+
+    override suspend fun getChanges(revision: Long): HabitChanges =
+        database.withReadTransaction {
+            HabitChanges(
+                data =
+                    HabitData(
+                        habits = dao.findHabitsAfter(revision).map(HabitEntity::toHabit),
+                        completions = dao.findCompletionsAfter(revision).map(CompletionEntity::toCompletion),
+                    ),
+                lastRevision = dao.findLastRevision(),
+            )
+        }
+
+    override suspend fun getSyncProgress(deviceId: Uuid): SyncProgress =
+        dao.findSyncProgress(deviceId)?.toSyncProgress() ?: SyncProgress()
+
+    override suspend fun saveSyncProgress(
+        deviceId: Uuid,
+        progress: SyncProgress,
+    ) = write { dao.upsertSyncProgress(progress.toEntity(deviceId)) }
 
     /** Waits until every change that has started is saved. */
     suspend fun finishWrites() =
@@ -181,12 +200,27 @@ internal class RoomHabitRepository(
     private suspend fun <T> write(change: suspend () -> T): T =
         writes.async { database.withWriteTransaction { change() } }.await()
 
+    /**
+     * Saves changed records under new revisions. Call it inside [write]. A record saved in any other way would never
+     * reach other devices.
+     */
+    private suspend fun save(
+        habits: List<Habit> = emptyList(),
+        completions: List<HabitCompletion> = emptyList(),
+    ) {
+        if (habits.isEmpty() && completions.isEmpty()) return
+        var revision = dao.findLastRevision()
+        dao.upsertHabits(habits.map { it.toEntity(++revision) })
+        dao.upsertCompletions(completions.map { it.toEntity(++revision) })
+    }
+
     private suspend fun updateHabit(
         id: Uuid,
         transform: (Habit) -> Habit,
     ) = write {
-        val habit = dao.findHabit(id.toString())?.toHabit()
-        if (habit != null) dao.upsertHabit(transform(habit).toEntity())
+        val habit = dao.findHabit(id)?.toHabit()
+        val changed = habit?.let(transform)
+        if (changed != null && changed != habit) save(habits = listOf(changed))
     }
 
     /** Applies [transform] to all entries of one day and returns the entries it added or changed. */
@@ -197,25 +231,17 @@ internal class RoomHabitRepository(
     ): List<HabitCompletion> =
         write {
             val habit =
-                dao.findHabit(habitId.toString())?.toHabit()?.takeUnless(Habit::isDeleted)
+                dao.findHabit(habitId)?.toHabit()?.takeUnless(Habit::isDeleted)
                     ?: throw NoSuchElementException("Habit not found: $habitId")
-            val before = dao.findCompletions(habitId.toString(), date.toString()).map(CompletionEntity::toCompletion)
+            val before = dao.findCompletions(habitId, date).map(CompletionEntity::toCompletion)
             val changed = before.transform(habit) - before.toSet()
-            dao.upsertCompletions(changed.map(HabitCompletion::toEntity))
+            save(completions = changed)
             changed
         }
 }
 
-/** Habits share most of their days, so each date is parsed only once. */
-private fun List<DailyTotalRow>.toDailyTotals(): Map<Uuid, DailyTotals> {
-    val dates = HashMap<String, LocalDate>()
-    return groupBy { it.habitId }
-        .entries
-        .associate { [habitId, rows] ->
-            Uuid.parse(habitId) to
-                rows.associate { row -> dates.getOrPut(row.date) { LocalDate.parse(row.date) } to Fixed(row.totalRaw) }
-        }
-}
+private fun List<DailyTotalRow>.toDailyTotals(): Map<Uuid, DailyTotals> =
+    groupBy(DailyTotalRow::habitId).mapValues { [_, rows] -> rows.associate { it.date to Fixed(it.totalRaw) } }
 
 private suspend fun HabitDao.findAll(): HabitData =
     HabitData(

@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlin.random.Random
@@ -558,6 +559,160 @@ abstract class HabitRepositoryContract {
                 }
             }
         }
+
+    @Test
+    fun changesAfterARevisionHoldOnlyWhatWasSavedLater() =
+        runTest {
+            val repository = repositoryWith(meditate, water)
+            val entry = repository.recordCompletion(water.id, today, at = t1)
+            val all = repository.getChanges(0)
+            assertEquals(HabitData(listOf(meditate, water), listOf(entry)), all.data)
+
+            repository.deleteHabit(meditate.id, at = t2)
+            repository.undoLatestCompletion(water.id, today, at = t2)
+            val later = repository.getChanges(all.lastRevision)
+
+            assertEquals(
+                HabitData(listOf(meditate.delete(t2)), listOf(entry.copy(updatedAt = t2, deletedAt = t2))),
+                later.data,
+            )
+            assertTrue(later.lastRevision > all.lastRevision)
+            assertEquals(HabitChanges(HabitData(), later.lastRevision), repository.getChanges(later.lastRevision))
+        }
+
+    @Test
+    fun everyEntryThatACorrectionReplacesCountsAsChanged() =
+        runTest {
+            val repository = repositoryWith(water)
+            repository.recordCompletion(water.id, yesterday, at = t1)
+            repeat(2) { repository.recordCompletion(water.id, today, at = t1) }
+            val before = repository.getChanges(0).lastRevision
+
+            repository.replaceDay(water.id, today, total = Fixed.of(5), at = t2)
+
+            val changed = repository.getChanges(before).data.completions
+            assertEquals(3, changed.size)
+            assertEquals(Fixed.of(5), changed.single { it.deletedAt == null }.value)
+        }
+
+    @Test
+    fun savingWithoutAChangeGivesNoNewRevision() =
+        runTest {
+            val old = Habit(name = "Old", sortOrder = 2, createdAt = t1)
+            val repository = repositoryWith(meditate, water.copy(sortOrder = 1), old)
+            repository.archiveHabit(water.id, at = t2)
+            repository.deleteHabit(old.id, at = t2)
+            repository.toggleBooleanCompletion(meditate.id, today, at = t2)
+            val before = repository.getChanges(0)
+
+            repository.saveHabit(meditate)
+            repository.saveHabit(old.edit(name = "Older", at = t3))
+            repository.archiveHabit(water.id, at = t3)
+            repository.unarchiveHabit(meditate.id, at = t3)
+            repository.deleteHabit(old.id, at = t3)
+            repository.deleteHabit(Uuid.random(), at = t3)
+            repository.reorderHabits(listOf(meditate.id), at = t3)
+            repository.undoLatestCompletion(meditate.id, yesterday, at = t3)
+            repository.replaceDay(meditate.id, yesterday, total = Fixed.ZERO, at = t3)
+            repository.importData(before.data)
+            repository
+                .importData(HabitData(habits = listOf(meditate.copy(name = "Earlier", updatedAt = t1 - 1.minutes))))
+
+            assertEquals(before, repository.getChanges(0))
+        }
+
+    @Test
+    fun changesSavedDuringASyncAreNotMissed() =
+        runTest {
+            val repository = repositoryWith(meditate, water)
+            val received = createEmptyRepository()
+
+            withContext(Dispatchers.Default) {
+                val writers =
+                    List(8) { writer ->
+                        launch {
+                            repeat(10) { step ->
+                                repository.recordCompletion(water.id, today, at = t1 + (writer * step).minutes)
+                                repository.toggleBooleanCompletion(meditate.id, today, at = t2)
+                                yield()
+                            }
+                        }
+                    }
+                var revision = 0L
+                do {
+                    val isLast = writers.none { it.isActive }
+                    val changes = repository.getChanges(revision)
+                    received.importData(changes.data)
+                    revision = changes.lastRevision
+                    // Lets the writers continue on the web, where everything shares one thread
+                    yield()
+                } while (!isLast)
+            }
+
+            assertSameRecords(repository.exportData(), received.exportData())
+        }
+
+    @Test
+    fun keepsTheSyncProgressOfEachDevice() =
+        runTest {
+            val repository = repositoryWith(meditate)
+            val phone = Uuid.random()
+            val tablet = Uuid.random()
+            assertEquals(SyncProgress(), repository.getSyncProgress(phone))
+            val before = repository.getChanges(0)
+
+            repository.saveSyncProgress(phone, SyncProgress(sentRevision = 1, receivedRevision = 7))
+            repository.saveSyncProgress(tablet, SyncProgress(sentRevision = 2))
+            repository.saveSyncProgress(phone, SyncProgress(sentRevision = 3, receivedRevision = 9))
+
+            assertEquals(SyncProgress(sentRevision = 3, receivedRevision = 9), repository.getSyncProgress(phone))
+            assertEquals(SyncProgress(sentRevision = 2), repository.getSyncProgress(tablet))
+            assertEquals(before, repository.getChanges(0))
+        }
+
+    @Test
+    fun devicesAgreeWhenTheyExchangeOnlyChanges() =
+        runTest {
+            repeat(20) { seed ->
+                val random = Random(seed)
+                val computer = repositoryWith(meditate, water)
+                val devices = List(2) { Uuid.random() to createEmptyRepository() }
+
+                suspend fun syncAll() = devices.forEach { [id, device] -> device.exchangeChanges(id, computer) }
+                syncAll()
+
+                repeat(4) {
+                    for (repository in devices.map { it.second } + computer) {
+                        repeat(6) { repository.changeAnything(random) }
+                    }
+                    // The changes of the last device reach the first one in the second round.
+                    repeat(2) { syncAll() }
+                    val merged = computer.exportData()
+                    for ([_, device] in devices) assertSameRecords(merged, device.exportData())
+
+                    // What a device sent comes back to it once, changes nothing there and is not sent again.
+                    syncAll()
+                    for ([id, device] in devices) {
+                        val progress = device.getSyncProgress(id)
+                        assertEquals(HabitData(), device.getChanges(progress.sentRevision).data)
+                        assertEquals(HabitData(), computer.getChanges(progress.receivedRevision).data)
+                    }
+                }
+            }
+        }
+
+    /** Sends the changes of this device to [computer] and gets the ones from there, like a sync does. */
+    private suspend fun HabitRepository.exchangeChanges(
+        id: Uuid,
+        computer: HabitRepository,
+    ) {
+        val progress = getSyncProgress(id)
+        val sent = getChanges(progress.sentRevision)
+        computer.importData(sent.data)
+        val received = computer.getChanges(progress.receivedRevision)
+        importData(received.data)
+        saveSyncProgress(id, SyncProgress(sent.lastRevision, received.lastRevision))
+    }
 
     private suspend fun HabitRepository.changeAnything(random: Random) {
         val at = t1 + random.nextInt(5).minutes
