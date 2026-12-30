@@ -27,33 +27,37 @@ class HabitDatabaseTest {
     fun opensANewAndAnExistingFile() =
         runBlocking {
             val habit = Habit(name = "Water", createdAt = Instant.parse("2026-12-21T08:00:00Z"))
-            val first = HabitDatabase(directory)
-            assertTrue(first.canOpen())
-            first.repository.saveHabit(habit)
+            HabitDatabase(directory).use { first ->
+                assertTrue(first.canOpen())
+                first.repository.saveHabit(habit)
 
-            val second = HabitDatabase(directory)
-            assertTrue(second.canOpen())
-            assertEquals(listOf(habit), second.repository.getHabits())
+                HabitDatabase(directory).use { second ->
+                    assertTrue(second.canOpen())
+                    assertEquals(listOf(habit), second.repository.getHabits())
+                }
+            }
         }
 
     @Test
     fun keepsAFileThatIsNotADatabase() =
         runBlocking {
-            val database = HabitDatabase(directory)
-            val content = "not a database ".repeat(1000)
-            database.file.writeText(content)
+            HabitDatabase(directory).use { database ->
+                val content = "not a database ".repeat(1000)
+                database.file.writeText(content)
 
-            assertFalse(database.canOpen())
-            assertEquals(content, database.file.readText())
+                assertFalse(database.canOpen())
+                assertEquals(content, database.file.readText())
+            }
         }
 
     @Test
     fun doesNotOpenAFileFromANewerVersion() =
         runBlocking {
-            assertTrue(HabitDatabase(directory).canOpen())
-            val database = HabitDatabase(directory)
-            BundledSQLiteDriver().open(database.file.toString()).use { it.execSQL("PRAGMA user_version = 999") }
+            HabitDatabase(directory).use { assertTrue(it.canOpen()) }
+            HabitDatabase(directory).use { database ->
+                BundledSQLiteDriver().open(database.file.toString()).use { it.execSQL("PRAGMA user_version = 999") }
 
-            assertFalse(database.canOpen())
+                assertFalse(database.canOpen())
+            }
         }
 }

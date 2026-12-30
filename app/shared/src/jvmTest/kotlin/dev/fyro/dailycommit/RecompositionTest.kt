@@ -15,6 +15,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import org.junit.runner.RunWith
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,6 +26,7 @@ private const val MAX_FRAMES = 600
 
 /** Counts how often the cards of Today are composed again, because it is easy to break without seeing it. */
 @OptIn(ExperimentalCoroutinesApi::class, InternalComposeTracingApi::class)
+@RunWith(EventThreadRunner::class)
 class RecompositionTest {
     private val habits = List(4) { Habit(name = "Habit $it", sortOrder = it) }
     private val repository = InMemoryHabitRepository(initialHabits = habits)
