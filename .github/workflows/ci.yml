@@ -120,13 +120,6 @@ jobs:
           distribution: temurin
           java-version: "25"
 
-      - name: Accept Android SDK licenses
-        if: steps.changes.outputs.app != 'false'
-        run: |
-          if [ -n "${ANDROID_HOME:-}" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          fi
-
       - name: Set up Gradle
         if: steps.changes.outputs.app != 'false'
         uses: gradle/actions/setup-gradle@v6
