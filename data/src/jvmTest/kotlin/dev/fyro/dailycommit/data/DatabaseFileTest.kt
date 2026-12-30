@@ -80,10 +80,10 @@ class DatabaseFileTest {
 
             // Soft-deleted rows stay in the file for sync
             assertNull(repository.getHabit(deleted.id))
-            assertEquals(deleted.delete(t2), assertNotNull(dao.findHabit(deleted.id.toString())).toHabit())
+            assertEquals(deleted.delete(t2), assertNotNull(dao.findHabit(deleted.id)).toHabit())
             assertEquals(
                 listOf(null, t2),
-                dao.findCompletions(water.id.toString(), today.toString()).map { it.toCompletion().deletedAt },
+                dao.findCompletions(water.id, today).map { it.toCompletion().deletedAt },
             )
         }
     }

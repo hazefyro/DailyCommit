@@ -137,4 +137,19 @@ interface HabitRepository {
      * changes nothing.
      */
     suspend fun importData(data: HabitData)
+
+    /**
+     * Returns every record saved after [revision], including archived and soft-deleted ones. Zero returns everything.
+     * Saving a record without changing it does not count.
+     */
+    suspend fun getChanges(revision: Long): HabitChanges
+
+    /** Returns how far the changes were exchanged with [deviceId]. A device that is not known starts at zero. */
+    suspend fun getSyncProgress(deviceId: Uuid): SyncProgress
+
+    /** Save it only after the records it describes are stored on the device that received them. */
+    suspend fun saveSyncProgress(
+        deviceId: Uuid,
+        progress: SyncProgress,
+    )
 }

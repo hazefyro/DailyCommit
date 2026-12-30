@@ -1,6 +1,7 @@
 package dev.fyro.dailycommit.data
 
 import androidx.room3.AutoMigration
+import androidx.room3.ColumnTypeConverters
 import androidx.room3.ConstructedBy
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
@@ -13,8 +14,8 @@ import kotlinx.coroutines.IO
 internal const val DATABASE_NAME = "dailycommit.db"
 
 @Database(
-    entities = [HabitEntity::class, CompletionEntity::class],
-    version = 3,
+    entities = [HabitEntity::class, CompletionEntity::class, SyncProgressEntity::class],
+    version = 4,
     autoMigrations = [
         // Adds habits.reminderTime.
         AutoMigration(from = 1, to = 2),
@@ -22,6 +23,7 @@ internal const val DATABASE_NAME = "dailycommit.db"
         AutoMigration(from = 2, to = 3),
     ],
 )
+@ColumnTypeConverters(CompactConverters::class)
 @ConstructedBy(DailyCommitDatabaseConstructor::class)
 internal abstract class DailyCommitDatabase : RoomDatabase() {
     abstract fun habitDao(): HabitDao
@@ -38,5 +40,6 @@ internal fun RoomDatabase.Builder<DailyCommitDatabase>.buildDailyCommitDatabase(
     driver: SQLiteDriver = BundledSQLiteDriver(),
 ): DailyCommitDatabase =
     setDriver(driver)
+        .addMigrations(MigrationFrom3To4)
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()

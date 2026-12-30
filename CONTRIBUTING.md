@@ -82,6 +82,10 @@ Only one app can use a folder at a time. A second one brings the window of the f
 
 Room writes the schema of each database version to `data/schemas`. Commit these files and never edit them by hand. After a version has been released, any change to an entity needs a higher `version` in `DailyCommitDatabase` and a migration, so that people keep their data.
 
+`DatabaseMigrationTest` opens real files made by released versions, from `data/src/jvmTest/resources/released`, and compares them with an export made by the same version. When a release changes the database, add its file and export there.
+
+Every saved habit and entry gets a `revision`, which tells other devices what is new. Save records only through `RoomHabitRepository.save`, never with a query of their own, or their changes are not synced.
+
 ## Changing the export file
 
 The export in settings writes the models from `:core` as JSON (`BackupFormat.kt`). A new field, icon or color changes that file, so raise `FORMAT_VERSION` and keep reading files of all older versions. `BackupFormatTest` holds an example of each version.
