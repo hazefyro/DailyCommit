@@ -97,6 +97,7 @@ The export in settings writes the models from `:core` as JSON (`BackupFormat.kt`
 
 - Colors and the sizes of the grid come from `docs/design/tokens.json`. Change them there.
 - The version, size and link of the download come from the newest GitHub release while the site is built. The workflow in `.github/workflows/website.yml` publishes the site on Cloudflare (<https://dailycommit.fyro.dev>) after a change on `main` and after every release.
+- The screenshots in `website/src/assets/screens` come from a released version, which the page names. Replace them, in both themes, when the app looks clearly different.
 - Say so on the page when it shows something that is not in the newest release yet.
 
 ## Speed on Android

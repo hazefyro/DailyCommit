@@ -1,0 +1,45 @@
+---
+import cardsBlack from "../assets/screens/cards-black.webp";
+import cardsWhite from "../assets/screens/cards-white.webp";
+import iconBlack from "../assets/screens/icon-black.webp";
+import iconWhite from "../assets/screens/icon-white.webp";
+import weekBlack from "../assets/screens/week-black.webp";
+import weekWhite from "../assets/screens/week-white.webp";
+
+// Served as they are: the lossless files are smaller than resized lossy ones
+const screens = [
+    {
+        white: cardsWhite,
+        black: cardsBlack,
+        alt: "The Today screen with a card for each habit: a grid of squares, the streak and a button to log today.",
+        caption: "The main screen. Every card shows the last 26 weeks.",
+    },
+    {
+        white: weekWhite,
+        black: weekBlack,
+        alt: "The Today screen in the Week layout, where each habit has seven squares from Monday to Sunday.",
+        caption: "If you only care about this week, switch the layout. There is also a compact one without any squares.",
+    },
+    {
+        white: iconWhite,
+        black: iconBlack,
+        alt: "Choosing an icon and a color for a new habit called Play guitar. A music note is selected.",
+        caption: "You can pick from 100 icons and 24 colors. The app suggests an icon when you type the name.",
+    },
+];
+---
+
+{/* The row scrolls sideways on phones, so the keyboard has to reach it */}
+<div class="screens" role="region" aria-label="Screenshots" tabindex="0">
+    {
+        screens.map(({ white, black, alt, caption }) => (
+            <figure>
+                <picture>
+                    <source media="(prefers-color-scheme: dark)" srcset={black.src} />
+                    <img src={white.src} width={white.width} height={white.height} alt={alt} loading="lazy" />
+                </picture>
+                <figcaption>{caption}</figcaption>
+            </figure>
+        ))
+    }
+</div>
