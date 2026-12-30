@@ -1,4 +1,4 @@
-name: Release Android APK
+name: Release
 
 on:
   push:
@@ -44,11 +44,11 @@ jobs:
 
       - name: Run JVM and Android host tests
         run: |
-          ./gradlew :core:jvmTest :data:jvmTest :app:shared:jvmTest \
+          ./gradlew :core:jvmTest :data:jvmTest :sync:jvmTest :app:shared:jvmTest \
             :core:testAndroidHostTest :app:shared:testAndroidHostTest \
             --stacktrace
 
-  # Runs next to the tests. Nothing is published before both are done
+  # Runs next to the tests and the desktop installers. Nothing is published before all of them are done
   build:
     name: Build & Sign APKs
     needs: verify
@@ -118,9 +118,16 @@ jobs:
           retention-days: 1
           compression-level: 0
 
+  desktop:
+    name: Desktop
+    needs: verify
+    uses: ./.github/workflows/desktop.yml
+    with:
+      tag: ${{ github.ref_name }}
+
   publish:
     name: Publish GitHub Release
-    needs: [test, build]
+    needs: [test, build, desktop]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -128,10 +135,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Download the signed APKs
+      - name: Download the signed APKs and the desktop installers
         uses: actions/download-artifact@v8
         with:
-          name: release-apks
+          pattern: release-*
+          merge-multiple: true
           path: ${{ runner.temp }}/release-assets
 
       - name: Publish GitHub Release
