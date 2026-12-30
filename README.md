@@ -64,12 +64,14 @@ This Kotlin Multiplatform project shares code across the four apps and a server.
 | [`app/benchmark`](./app/benchmark) | Speed measurements and the Baseline Profile of the Android app. |
 | [`app/iosApp`](./app/iosApp) | Xcode project for iOS. |
 | [`server`](./server/src/main/kotlin) | Ktor backend. |
+| [`website`](./website) | Website with the download, built with Astro. |
 
 ## Development
 
 The [`justfile`](./justfile) has shortcuts for the common tasks. Run `just` to list them, for example:
 
 - `just desktop`, `just web`, `just server`, `just ios`: run an app
+- `just site`: run the website (needs Node.js 22.23.4 or newer)
 - `just test`: fast JVM tests for `core`, `data`, `app/shared` and `app/desktopApp`
 - `just lint` / `just format`: ktlint and detekt
 

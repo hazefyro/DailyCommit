@@ -1,0 +1,99 @@
+---
+import { ChevronLeft, ChevronRight } from "@lucide/astro";
+import { calendarDays, monthStart, monthTitle } from "../lib/calendar";
+import { HERO_SAMPLE } from "../lib/hero";
+import { currentDay, sampleHistory } from "../lib/history";
+
+const today = currentDay();
+const month = monthStart(today, 0);
+---
+
+<div class="calendar" id="calendar">
+    <header>
+        <h3 aria-live="polite">{monthTitle(month)}</h3>
+        <button type="button" data-month="-1" aria-label="Previous month"><ChevronLeft size={18} /></button>
+        <button type="button" data-month="1" aria-label="Next month" disabled><ChevronRight size={18} /></button>
+    </header>
+    <div class="weekdays" aria-hidden="true">
+        {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((name) => <span>{name}</span>)}
+    </div>
+    <div class="days" set:html={calendarDays(sampleHistory(today, HERO_SAMPLE), today, month)} />
+</div>
+
+<script>
+    import { calendarDays, monthStart, monthTitle } from "../lib/calendar";
+    import { gridSquares } from "../lib/grid";
+    import { HERO_SAMPLE } from "../lib/hero";
+    import { bestStreak, currentDay, currentStreak, type Day, sampleHistory } from "../lib/history";
+    import { grow, ripple, roll, shrink } from "../lib/motion";
+
+    // The large grid and the calendar show the same habit, so a change in one appears in the other.
+    const today = currentDay();
+    const history = sampleHistory(today, HERO_SAMPLE);
+    const demo = document.querySelector("#demo")!;
+    const grid = demo.querySelector(".grid")!;
+    const commit = demo.querySelector("[data-commit]")!;
+    const calendar = document.querySelector("#calendar")!;
+    const days = calendar.querySelector(".days")!;
+    const previous = calendar.querySelector<HTMLButtonElement>("[data-month='-1']")!;
+    const next = calendar.querySelector<HTMLButtonElement>("[data-month='1']")!;
+    let monthOffset = 0;
+
+    function drawCalendar() {
+        const month = monthStart(today, monthOffset);
+        const focused = document.activeElement?.closest<HTMLElement>(".days [data-day]")?.dataset.day;
+        days.innerHTML = calendarDays(history, today, month);
+        if (focused) days.querySelector<HTMLElement>(`[data-day="${focused}"]`)?.focus();
+        roll(calendar.querySelector("h3")!, monthTitle(month));
+        previous.disabled = monthOffset <= -11;
+        next.disabled = monthOffset === 0;
+    }
+
+    function drawGrid() {
+        grid.innerHTML = gridSquares(history, today, Number(grid.getAttribute("data-weeks")), true);
+    }
+
+    async function toggle(day: Day) {
+        const isDone = !history.has(day);
+        if (isDone) history.set(day, 1);
+        else history.delete(day);
+
+        const streak = currentStreak(history, today);
+        const isTodayDone = history.has(today);
+        commit.classList.toggle("done", isTodayDone);
+        commit.querySelector("span")!.textContent = isTodayDone ? "Done" : "Commit";
+        roll(demo.querySelector("[data-streak]")!, `${streak}d`);
+        roll(demo.querySelector("[data-best]")!, `${bestStreak(history)}d`);
+        drawCalendar();
+
+        if (!isDone) await shrink(grid, day);
+        drawGrid();
+        if (isDone) grow(grid, day, true);
+        if (isDone && day === today && streak % 7 === 0) ripple(grid, today);
+    }
+
+    const toggleTarget = (event: Event) => {
+        const day = (event.target as Element).closest<HTMLElement | SVGElement>("[data-day]")?.dataset.day;
+        if (day) toggle(Number(day));
+    };
+
+    commit.addEventListener("click", () => toggle(today));
+    grid.addEventListener("click", toggleTarget);
+    days.addEventListener("click", toggleTarget);
+    for (const button of [previous, next]) {
+        button.addEventListener("click", () => {
+            monthOffset += Number(button.dataset.month);
+            drawCalendar();
+        });
+    }
+
+    for (const input of demo.querySelectorAll<HTMLInputElement>("[name='color']")) {
+        const apply = () => document.documentElement.style.setProperty("--accent", `var(--habit-${input.value})`);
+        input.addEventListener("change", apply);
+        // Browsers can keep the choice after a reload
+        if (input.checked) apply();
+    }
+
+    drawGrid();
+    drawCalendar();
+</script>

@@ -1,0 +1,52 @@
+---
+import { BookOpen, Droplet, Dumbbell } from "@lucide/astro";
+import HabitCard from "./HabitCard.astro";
+---
+
+<div class="home-screen">
+    <svg class="wallpaper" viewBox="0 0 600 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+            <linearGradient id="wallpaper-far" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#b9ccff" />
+                <stop offset="1" stop-color="#5c7df0" />
+            </linearGradient>
+            <linearGradient id="wallpaper-near" x1="0" y1="0" x2="1" y2="0.6">
+                <stop offset="0" stop-color="#4a5fd6" />
+                <stop offset="1" stop-color="#7f8df5" />
+            </linearGradient>
+        </defs>
+        <rect width="600" height="520" fill="#2f3f9e"></rect>
+        <path d="M0 0H470C450 150 270 170 160 250C90 300 40 330 0 330Z" fill="url(#wallpaper-far)"></path>
+        <path d="M600 190C470 210 430 330 300 390C200 436 90 420 0 470V520H600Z" fill="url(#wallpaper-near)"></path>
+    </svg>
+    <HabitCard
+        widget="square"
+        name="Workout"
+        color="CORAL"
+        icon={Dumbbell}
+        action="Commit"
+        sample={{ seed: 88, streak: 8, best: 15 }}
+    />
+    <HabitCard
+        widget="square"
+        name="Read"
+        color="EMERALD"
+        icon={BookOpen}
+        action="Log pages"
+        sample={{ seed: 1984, streak: 3, best: 11, partial: true }}
+        start={10}
+        step={20}
+        goal={30}
+    />
+    <HabitCard
+        widget="wide"
+        name="Drink water"
+        color="BLUE"
+        icon={Droplet}
+        action="1"
+        sample={{ seed: 404, streak: 6, best: 12, partial: true }}
+        start={5}
+        goal={8}
+        unit="glasses"
+    />
+</div>

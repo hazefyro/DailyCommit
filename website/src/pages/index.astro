@@ -1,0 +1,160 @@
+---
+import { Activity, Brain, Droplet } from "@lucide/astro";
+import { renderSVG } from "uqr";
+import Calendar from "../components/Calendar.astro";
+import DownloadButton from "../components/DownloadButton.astro";
+import HabitCard from "../components/HabitCard.astro";
+import Hero from "../components/Hero.astro";
+import HomeScreen from "../components/HomeScreen.astro";
+import Page from "../layouts/Page.astro";
+import { isNewerThan, release, RELEASES_URL, SOURCE_URL } from "../lib/release";
+
+const downloadPage = new URL("#download", Astro.site).href;
+const qrCode = renderSVG(downloadPage, { border: 2, blackColor: "#141417", whiteColor: "#ffffff" });
+// Version 0.1.1 has no widget and cannot use the internet at all
+const isAfterFirstVersions = isNewerThan("0.1.1");
+---
+
+<Page
+    title="DailyCommit: a habit tracker with a contribution graph"
+    description="Track your habits like GitHub commits. A free, open source habit tracker for Android that keeps your data on your phone."
+>
+    <nav class="wrap" aria-label="Main">
+        <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28" />DailyCommit</a>
+        <a href={SOURCE_URL}>GitHub</a>
+        <a href="#download">Download</a>
+    </nav>
+
+    <main>
+        <Hero />
+
+        <section class="wrap">
+            <div class="heading">
+                <h2>Three kinds of habits</h2>
+                <p>
+                    Meditating is either done or not, water you count in glasses, and a run has a distance. The color of a
+                    day gets stronger as you get closer to the goal.
+                </p>
+            </div>
+            <div class="cards">
+                <HabitCard
+                    name="Meditate"
+                    color="LAVENDER"
+                    icon={Brain}
+                    action="Commit"
+                    sample={{ seed: 71, streak: 4, best: 16 }}
+                />
+                <HabitCard
+                    name="Drink water"
+                    color="BLUE"
+                    icon={Droplet}
+                    action="1"
+                    sample={{ seed: 404, streak: 6, best: 12, partial: true }}
+                    start={5}
+                    goal={8}
+                    unit="glasses"
+                />
+                <HabitCard
+                    name="Morning run"
+                    color="TANGERINE"
+                    icon={Activity}
+                    action="Log km"
+                    sample={{ seed: 5150, streak: 2, best: 9, partial: true }}
+                    start={3.2}
+                    step={1.8}
+                    goal={5}
+                    unit="km"
+                />
+            </div>
+            <p class="frequency-intro">You also choose how often you want to do it.</p>
+            <dl class="frequencies">
+                <div><dt>Every day</dt><dd>The streak counts days.</dd></div>
+                <div><dt>A few days a week</dt><dd>You choose how many, and the streak counts weeks.</dd></div>
+                <div><dt>No goal</dt><dd>You log it when it happens. There is no streak.</dd></div>
+            </dl>
+        </section>
+
+        <section class="wrap split">
+            <div>
+                <h2>You can edit past days</h2>
+                <p>
+                    If you forgot to log something yesterday, open that day and add it. The streak is counted again. The
+                    calendar here shows the same habit as the grid at the top of the page, and you can change its days too.
+                </p>
+            </div>
+            <Calendar />
+        </section>
+
+        <section class="wrap split wide-first">
+            <HomeScreen />
+            <div>
+                <h2>Widget and reminders</h2>
+                <p>
+                    The widget puts the grid of one habit on your home screen, with a button to log today.
+                    {!isAfterFirstVersions && " It comes with the next release."}
+                </p>
+                <p>
+                    You can also set a reminder for each habit. You won't get it on days when you already met the goal.
+                </p>
+                <div class="notification" data-reminder="Drink water">
+                    <span class="badge solid"><Droplet size={20} /></span>
+                    <p><b>Drink water</b><br /><span data-progress>5 / 8 glasses</span> today</p>
+                    <time>20:00</time>
+                </div>
+            </div>
+        </section>
+
+        <section class="band">
+            <div class="wrap">
+                <h2>What happens to your data</h2>
+                <ul>
+                    <li>It is saved on your phone. The app has no accounts, so there is nothing to sign up for.</li>
+                    <li>
+                        {
+                            isAfterFirstVersions
+                                ? "Once a day the app asks GitHub if there is a newer version. It uses the internet for nothing else, and you can turn this off."
+                                : "The app can't send your data anywhere, because it doesn't have the permission to use the internet."
+                        }
+                    </li>
+                    <li>You can export all your habits to a file and import it on another phone.</li>
+                    <li>The code is on <a href={SOURCE_URL}>GitHub</a> under the Apache 2.0 license, if you want to check any of this.</li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="wrap split" id="download">
+            <div>
+                <h2>Download</h2>
+                <ol>
+                    <li>Download the APK on your phone.</li>
+                    <li>Open the file. Android asks once if your browser may install apps.</li>
+                    <li>To update, install the newer version over it. Your data stays.</li>
+                </ol>
+                <div class="actions">
+                    <DownloadButton />
+                    <a class="button" href={RELEASES_URL}>All versions</a>
+                </div>
+                <p class="small">Export your data in Settings before you uninstall the app, because Android deletes it.</p>
+            </div>
+            <div>
+                <figure class="qr">
+                    <Fragment set:html={qrCode} />
+                    <figcaption>Scan to open this page on your phone</figcaption>
+                </figure>
+                <dl class="platforms">
+                    <div><dt>Android</dt><dd>{release.version ? `Version ${release.version}` : "Available now"}</dd></div>
+                    <div><dt>Windows, macOS and Linux</dt><dd><a href={`${SOURCE_URL}/issues/53`}>Next, with phone sync</a></dd></div>
+                    <div><dt>Web</dt><dd><a href={`${SOURCE_URL}/issues/26`}>Planned</a></dd></div>
+                    <div><dt>iPhone</dt><dd><a href={`${SOURCE_URL}/issues/27`}>Planned</a></dd></div>
+                </dl>
+            </div>
+        </section>
+    </main>
+
+    <footer class="wrap">
+        <p>Made by <a href="https://haze.fyro.dev">hazefyro</a></p>
+        <a href={`${SOURCE_URL}/issues`}>Report a problem</a>
+        <a href={`${SOURCE_URL}/blob/main/CONTRIBUTING.md`}>Contribute</a>
+        <a href={`${SOURCE_URL}/blob/main/LICENSE`}>License</a>
+    </footer>
+</Page>

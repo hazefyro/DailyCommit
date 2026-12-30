@@ -21,6 +21,7 @@ Thank you for your interest in contributing to DailyCommit. Please review our [C
 - `:app:webApp`: Web (Wasm and JS) application entry point
 - `app/iosApp`: iOS Xcode project wrapper
 - `:server`: Ktor backend server
+- `website`: the website, built with Astro
 
 ## UI design
 
@@ -89,6 +90,14 @@ Every saved habit and entry gets a `revision`, which tells other devices what is
 ## Changing the export file
 
 The export in settings writes the models from `:core` as JSON (`BackupFormat.kt`). A new field, icon or color changes that file, so raise `FORMAT_VERSION` and keep reading files of all older versions. `BackupFormatTest` holds an example of each version.
+
+## Website
+
+`website` is a static page made with [Astro](https://astro.build). It is separate from Gradle and needs Node.js 22.23.4 or newer. Run it with `just site`, and check and build it with `just site-dist`.
+
+- Colors and the sizes of the grid come from `docs/design/tokens.json`. Change them there.
+- The version, size and link of the download come from the newest GitHub release while the site is built. The workflow in `.github/workflows/website.yml` publishes the site on Cloudflare (<https://dailycommit.fyro.dev>) after a change on `main` and after every release.
+- Say so on the page when it shows something that is not in the newest release yet.
 
 ## Speed on Android
 
