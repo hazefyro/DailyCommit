@@ -631,6 +631,27 @@ main > .hero {
         0 0 0 4px var(--accent);
 }
 
+.screens {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.screens img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--line);
+    border-radius: 28px;
+}
+
+.screens figcaption {
+    max-width: 34ch;
+    margin-top: 16px;
+    color: var(--muted);
+    text-wrap: pretty;
+}
+
 /* Widgets, with the sizes from HabitWidgetDrawing.kt */
 .home-screen {
     position: relative;
@@ -880,6 +901,20 @@ main > .band {
     .heading,
     .split {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* Three tall pictures below each other would make the page very long */
+    .screens {
+        grid-template-columns: repeat(3, 280px);
+        overflow-x: auto;
+        margin-inline: calc(-1 * var(--gutter));
+        padding-inline: var(--gutter);
+        scroll-padding-inline: var(--gutter);
+        scroll-snap-type: x proximity;
+    }
+
+    .screens figure {
+        scroll-snap-align: start;
     }
 
     .cards .card {
