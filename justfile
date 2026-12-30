@@ -68,9 +68,9 @@ icons:
 
 # --- Tests & builds ---
 
-# Run fast JVM tests for :core, :data, :app:shared and :app:desktopApp
+# Run fast JVM tests for :core, :data, :sync, :app:shared and :app:desktopApp
 test:
-    ./gradlew :core:jvmTest :data:jvmTest :app:shared:jvmTest :app:desktopApp:test
+    ./gradlew :core:jvmTest :data:jvmTest :sync:jvmTest :app:shared:jvmTest :app:desktopApp:test
 
 # Run Android host unit tests
 test-android:

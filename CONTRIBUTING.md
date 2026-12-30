@@ -14,6 +14,7 @@ Thank you for your interest in contributing to DailyCommit. Please review our [C
 - `:core`: shared domain models, logic, and serialization across all targets
 - `:core-testing`: shared tests that every `HabitRepository` implementation must pass
 - `:data`: local database (Room), used by the Android and desktop apps
+- `:sync`: exchanges changes between devices, with the client for all of them and the server routes for the JVM
 - `:app:shared`: shared Compose Multiplatform UI and presentation code
 - `:app:androidApp`: Android application entry point
 - `:app:benchmark`: measures the Android app and records its Baseline Profile
@@ -37,7 +38,7 @@ Planned work and the roadmap are tracked in [GitHub Issues](https://github.com/h
    - With `just`: `just format && just lint`
    - With Gradle: `./gradlew ktlintFormat && ./gradlew ktlintCheck detekt`
 4. Run relevant tests:
-   - JVM tests (`:core`, `:data`, `:app:shared` and `:app:desktopApp`): `just test` (or `./gradlew :core:jvmTest :data:jvmTest :app:shared:jvmTest :app:desktopApp:test`)
+   - JVM tests (`:core`, `:data`, `:sync`, `:app:shared` and `:app:desktopApp`): `just test` (or `./gradlew :core:jvmTest :data:jvmTest :sync:jvmTest :app:shared:jvmTest :app:desktopApp:test`)
    - Server tests: `just test-server` (or `./gradlew :server:test`)
    - Android host tests: `just test-android` (or `./gradlew :core:testAndroidHostTest :app:shared:testAndroidHostTest`)
    - Web (Wasm) tests: `just test-web` (or `./gradlew :app:shared:wasmJsTest`)
@@ -98,6 +99,10 @@ The export in settings writes the models from `:core` as JSON (`BackupFormat.kt`
 - Colors and the sizes of the grid come from `docs/design/tokens.json`. Change them there.
 - The version, size and link of the download come from the newest GitHub release while the site is built. The workflow in `.github/workflows/website.yml` publishes the site on Cloudflare (<https://dailycommit.fyro.dev>) after a change on `main` and after every release.
 - Say so on the page when it shows something that is not in the newest release yet.
+
+## Changing the sync
+
+Devices send each other the models from `:core` as JSON, and check first that both have the same `SYNC_PROTOCOL_VERSION`. A new field, icon or color changes these messages, just like the export file, so raise the version. `SyncProtocolTest` holds an example of each message. Devices with different versions do not sync until both apps are updated.
 
 ## Speed on Android
 

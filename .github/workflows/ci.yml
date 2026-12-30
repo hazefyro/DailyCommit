@@ -51,7 +51,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Run JVM, desktop, and server tests, and Kover coverage
-        run: ./gradlew :core:koverVerifyJvm :data:jvmTest :app:shared:jvmTest :server:test :app:desktopApp:test :koverXmlReportJvmOnly :koverLogJvmOnly --stacktrace
+        run: ./gradlew :core:koverVerifyJvm :data:jvmTest :sync:jvmTest :app:shared:jvmTest :server:test :app:desktopApp:test :koverXmlReportJvmOnly :koverLogJvmOnly --stacktrace
 
       - name: Publish coverage summary
         run: |
@@ -102,7 +102,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Run Android host tests and build debug and release APKs
-        run: ./gradlew :core:testAndroidHostTest :app:shared:testAndroidHostTest :app:androidApp:assembleDebug :app:androidApp:assembleRelease --stacktrace
+        run: ./gradlew :core:testAndroidHostTest :app:shared:testAndroidHostTest :sync:assemble :app:androidApp:assembleDebug :app:androidApp:assembleRelease --stacktrace
 
   web:
     name: Web (Wasm) Build & Tests
