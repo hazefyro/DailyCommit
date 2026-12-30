@@ -119,7 +119,7 @@ jobs:
       - name: Run Android host tests and build the debug and release APKs
         env:
           RELEASE_TASK: ${{ steps.release.outputs.task }}
-        run: ./gradlew :core:testAndroidHostTest :app:shared:testAndroidHostTest :sync:assemble :app:androidApp:assembleDebug "$RELEASE_TASK" --stacktrace
+        run: ./gradlew :core:testAndroidHostTest :app:shared:testAndroidHostTest :sync:assembleAndroidMain :app:androidApp:assembleDebug "$RELEASE_TASK" --stacktrace
 
   web:
     name: Web (Wasm) Build & Tests
