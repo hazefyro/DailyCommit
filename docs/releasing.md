@@ -3,10 +3,10 @@
 Pushing a version tag matching `v*` (such as `v0.1.0`) triggers [`.github/workflows/release.yml`](../.github/workflows/release.yml). The workflow:
 
 1. Verifies that the tag matches `app.versionName` in [`gradle.properties`](../gradle.properties) (for example, `v0.1.0` matches `0.1.0`) and that `app.versionCode` is a positive integer.
-2. Runs the JVM and Android host tests (`:core`, `:data`, and `:app:shared`).
+2. Runs the JVM and Android host tests (`:core`, `:data`, and `:app:shared`). Steps 3 and 4 run at the same time in another job.
 3. Builds and signs the Android release APKs using credentials from GitHub Actions secrets: one for `arm64-v8a`, the processor type of almost every phone, and one that runs on all types (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`).
 4. Runs [`prepare-release-apks.sh`](../.github/scripts/prepare-release-apks.sh), which verifies every signature with `apksigner`, checks that each APK has native code for exactly the right processor types, and lists the SHA-256 checksums in the summary of the workflow.
-5. Publishes a GitHub Release with `DailyCommit-<tag>.apk` for almost every phone and the bigger `DailyCommit-<tag>-universal.apk` for everything else. GitHub shows the SHA-256 checksum next to each file. The note at the top of the release comes from [`release-notes.md`](../.github/release-notes.md).
+5. When the tests passed and the APKs are ready, publishes a GitHub Release with `DailyCommit-<tag>.apk` for almost every phone and the bigger `DailyCommit-<tag>-universal.apk` for everything else. GitHub shows the SHA-256 checksum next to each file. The note at the top of the release comes from [`release-notes.md`](../.github/release-notes.md).
 
 ## One-time signing setup (repository owner)
 
