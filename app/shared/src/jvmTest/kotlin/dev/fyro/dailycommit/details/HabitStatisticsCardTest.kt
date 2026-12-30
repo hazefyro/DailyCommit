@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.fyro.dailycommit.DailyCommitTheme
+import dev.fyro.dailycommit.EventThreadRunner
 import dev.fyro.dailycommit.domain.DailyTotals
 import dev.fyro.dailycommit.domain.StatisticsPeriod
 import dev.fyro.dailycommit.domain.statistics
@@ -35,6 +36,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Image
+import org.junit.runner.RunWith
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -47,6 +49,7 @@ private const val HEIGHT = 700
 private val ACCENT = Color(0xFF00FF00)
 
 @OptIn(InternalComposeTracingApi::class)
+@RunWith(EventThreadRunner::class)
 class HabitStatisticsCardTest {
     private val habit = Habit(name = "Read")
     private val today = LocalDate(2026, 12, 24)

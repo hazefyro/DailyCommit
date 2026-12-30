@@ -8,17 +8,20 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Density
 import dev.fyro.dailycommit.DailyCommitTheme
+import dev.fyro.dailycommit.EventThreadRunner
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.datetime.LocalDate
+import org.junit.runner.RunWith
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@RunWith(EventThreadRunner::class)
 class CommitEntryDialogTest {
     private var logged: Pair<Fixed, String?>? = null
     private var dismissed = false
