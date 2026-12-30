@@ -15,7 +15,7 @@ import java.nio.file.Path
  */
 class HabitDatabase(
     directory: Path,
-) {
+) : AutoCloseable {
     val file: Path = directory.resolve(DATABASE_NAME)
 
     private val database =
@@ -47,4 +47,7 @@ class HabitDatabase(
 
     /** Waits until every change that has started is saved. Call it before the process ends. */
     suspend fun finishWrites() = roomRepository.finishWrites()
+
+    /** Releases the file, which Windows does not delete while it is open. The end of the process does the same. */
+    override fun close() = database.close()
 }

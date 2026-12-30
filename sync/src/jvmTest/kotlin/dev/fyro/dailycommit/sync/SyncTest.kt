@@ -63,6 +63,7 @@ class SyncTest {
     private val water = Habit(name = "Water", type = HabitType.COUNT, targetValue = Fixed.of(8), createdAt = t2)
 
     private val servers = mutableListOf<EmbeddedServer<*, *>>()
+    private val databases = mutableListOf<HabitDatabase>()
 
     private var requests = 0
     private var largestRequest = 0
@@ -85,6 +86,7 @@ class SyncTest {
     fun stop() {
         http.close()
         servers.forEach { it.stop(gracePeriodMillis = 0, timeoutMillis = 0) }
+        databases.forEach(HabitDatabase::close)
         directory.deleteRecursively()
     }
 
@@ -461,7 +463,7 @@ class SyncTest {
     private abstract inner class Device(
         val directory: Path,
     ) {
-        protected val database = HabitDatabase(directory)
+        protected val database = HabitDatabase(directory).also { databases += it }
         val repository: HabitRepository = database.repository
 
         suspend fun lastRevision(): Long = repository.getChanges(0).lastRevision
