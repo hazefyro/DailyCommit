@@ -1,6 +1,7 @@
 package dev.fyro.dailycommit
 
 import org.w3c.dom.Element
+import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -33,7 +34,9 @@ class LoginItemTest {
 
     @Test
     fun macOsStartsTheAppFromALaunchAgent() {
-        val launcher = "/Applications/Me & You <3/DailyCommit.app/Contents/MacOS/DailyCommit"
+        // Windows, where this test also runs, does not allow < in a path.
+        val folder = if (File.separatorChar == '/') "Me & You <3" else "Me & You"
+        val launcher = systemPath("/Applications/$folder/DailyCommit.app/Contents/MacOS/DailyCommit")
         val item = assertNotNull(item("Mac OS X", launcher))
         val file = home.resolve("Library/LaunchAgents/dev.fyro.dailycommit.plist")
 
@@ -55,7 +58,8 @@ class LoginItemTest {
         val file = home.resolve(".config/autostart/dailycommit.desktop")
 
         item.checkTurningOnAndOff {
-            assertTrue("Exec=\"/opt/daily commit/100%%/DailyCommit\" --background" in file.readText().lines())
+            val launcher = systemPath("/opt/daily commit/100%%/DailyCommit")
+            assertTrue("Exec=\"$launcher\" --background" in file.readText().lines())
         }
     }
 
@@ -116,6 +120,9 @@ class LoginItemTest {
         turnOff()
         assertFalse(isOn())
     }
+
+    /** The way the system that runs the test writes the [path]. */
+    private fun systemPath(path: String) = path.replace('/', File.separatorChar)
 
     private fun item(
         osName: String,
