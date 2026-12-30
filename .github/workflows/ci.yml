@@ -123,4 +123,6 @@ jobs:
       - name: Run Wasm tests and build production distribution
         env:
           CHROME_BIN: /usr/bin/google-chrome
-        run: ./gradlew :core:wasmJsTest :app:shared:wasmJsTest :app:webApp:wasmJsBrowserDistribution --stacktrace
+          # Optimizing takes over a minute. main still builds the web app the way it is published
+          QUICK_WASM_OPT: ${{ github.event_name == 'pull_request' }}
+        run: ./gradlew :core:wasmJsTest :app:shared:wasmJsTest :app:webApp:wasmJsBrowserDistribution "-Papp.quickWasmOpt=$QUICK_WASM_OPT" --stacktrace
