@@ -124,9 +124,25 @@ jobs:
         if: steps.changes.outputs.app != 'false'
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Run Android host tests and build debug and release APKs
+      # R8 takes over a minute. A pull request needs it when it changes the dependencies, the build or the Android app, which
+      # is what breaks it. main always builds the release APK
+      - name: Check whether to build the release APK
+        id: release
         if: steps.changes.outputs.app != 'false'
-        run: ./gradlew :core:testAndroidHostTest :app:shared:testAndroidHostTest :sync:assemble :app:androidApp:assembleDebug :app:androidApp:assembleRelease --stacktrace
+        run: |
+          task=:app:androidApp:assembleRelease
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
+            files="$(git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD)" && [ -n "$files" ] &&
+            ! grep -qE '^(gradle|app/androidApp|\.github)/|^gradle\.properties$|\.gradle\.kts$|\.pro$' <<< "$files"; then
+            task=:app:androidApp:lintVitalRelease
+          fi
+          echo "task=$task" >> "$GITHUB_OUTPUT"
+
+      - name: Run Android host tests and build the debug and release APKs
+        if: steps.changes.outputs.app != 'false'
+        env:
+          RELEASE_TASK: ${{ steps.release.outputs.task }}
+        run: ./gradlew :core:testAndroidHostTest :app:shared:testAndroidHostTest :sync:assembleAndroidMain :app:androidApp:assembleDebug "$RELEASE_TASK" --stacktrace
 
   web:
     name: Web (Wasm) Build & Tests
