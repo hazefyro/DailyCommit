@@ -6,6 +6,7 @@ import DownloadButton from "../components/DownloadButton.astro";
 import HabitCard from "../components/HabitCard.astro";
 import Hero from "../components/Hero.astro";
 import HomeScreen from "../components/HomeScreen.astro";
+import Screenshots from "../components/Screenshots.astro";
 import Page from "../layouts/Page.astro";
 import { isNewerThan, release, RELEASES_URL, SOURCE_URL } from "../lib/release";
 
@@ -83,6 +84,14 @@ const isAfterFirstVersions = isNewerThan("0.1.1");
                 </p>
             </div>
             <Calendar />
+        </section>
+
+        <section class="wrap">
+            <div class="heading">
+                <h2>What the app looks like</h2>
+                <p>These are screenshots from version 0.1.1 with made-up habits. The app has a light and a black theme.</p>
+            </div>
+            <Screenshots />
         </section>
 
         <section class="wrap split wide-first">
