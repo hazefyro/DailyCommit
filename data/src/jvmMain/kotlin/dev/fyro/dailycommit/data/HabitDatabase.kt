@@ -3,6 +3,7 @@ package dev.fyro.dailycommit.data
 import androidx.room3.Room
 import androidx.sqlite.SQLiteException
 import dev.fyro.dailycommit.repository.HabitRepository
+import dev.fyro.dailycommit.repository.PairedDeviceRepository
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import java.nio.file.Path
@@ -17,13 +18,15 @@ class HabitDatabase(
 ) {
     val file: Path = directory.resolve(DATABASE_NAME)
 
-    private val roomRepository =
-        RoomHabitRepository(
-            Room
-                .databaseBuilder<DailyCommitDatabase>(name = file.toString())
-                .buildDailyCommitDatabase(),
-        )
+    private val database =
+        Room
+            .databaseBuilder<DailyCommitDatabase>(name = file.toString())
+            .buildDailyCommitDatabase()
+    private val roomRepository = RoomHabitRepository(database)
     val repository: HabitRepository = roomRepository
+
+    /** The devices that may sync with these habits. */
+    val pairedDevices: PairedDeviceRepository = RoomPairedDeviceRepository(database)
 
     /**
      * Opens the file, and returns false if it is damaged or comes from a newer version of the app.

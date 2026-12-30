@@ -34,7 +34,7 @@ import kotlin.uuid.Uuid
 /**
  * Behavior every [HabitRepository] must share. Extend it in the tests of each implementation.
  */
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions", "LargeClass")
 abstract class HabitRepositoryContract {
     private val today = LocalDate(2026, 12, 21)
     private val yesterday = LocalDate(2026, 12, 20)
@@ -581,6 +581,27 @@ abstract class HabitRepositoryContract {
         }
 
     @Test
+    fun changesComeInPagesWithoutGaps() =
+        runTest {
+            val repository = repositoryWith(meditate)
+            repeat(3) { repository.toggleBooleanCompletion(meditate.id, LocalDate(2026, 12, 1 + it), at = t1) }
+            repository.saveHabit(water)
+            repeat(2) { repository.recordCompletion(water.id, today, at = t1) }
+            val all = repository.getChanges(0)
+            assertFalse(all.hasMore)
+
+            for (limit in 1..8) {
+                val pages = mutableListOf(repository.getChanges(0, limit))
+                while (pages.last().hasMore) pages += repository.getChanges(pages.last().lastRevision, limit)
+
+                assertEquals(all.data.habits, pages.flatMap { it.data.habits }, "limit $limit")
+                assertEquals(all.data.completions, pages.flatMap { it.data.completions }, "limit $limit")
+                assertEquals(all.lastRevision, pages.last().lastRevision)
+                assertTrue(pages.dropLast(1).all { it.data.habits.size + it.data.completions.size == limit })
+            }
+        }
+
+    @Test
     fun everyEntryThatACorrectionReplacesCountsAsChanged() =
         runTest {
             val repository = repositoryWith(water)
@@ -663,9 +684,13 @@ abstract class HabitRepositoryContract {
 
             repository.saveSyncProgress(phone, SyncProgress(sentRevision = 1, receivedRevision = 7))
             repository.saveSyncProgress(tablet, SyncProgress(sentRevision = 2))
-            repository.saveSyncProgress(phone, SyncProgress(sentRevision = 3, receivedRevision = 9))
+            repository
+                .saveSyncProgress(phone, SyncProgress(sentRevision = 3, receivedRevision = 9, checkpoint = tablet))
 
-            assertEquals(SyncProgress(sentRevision = 3, receivedRevision = 9), repository.getSyncProgress(phone))
+            assertEquals(
+                SyncProgress(sentRevision = 3, receivedRevision = 9, checkpoint = tablet),
+                repository.getSyncProgress(phone),
+            )
             assertEquals(SyncProgress(sentRevision = 2), repository.getSyncProgress(tablet))
             assertEquals(before, repository.getChanges(0))
         }

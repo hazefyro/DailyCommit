@@ -59,6 +59,7 @@ This Kotlin Multiplatform project shares code across the four apps and a server.
 | [`core`](./core/src/commonMain/kotlin) | Platform-independent domain: habits, completions, progress, streaks, calendar. |
 | [`core-testing`](./core-testing/src/commonMain/kotlin) | Tests that every habit repository must pass. |
 | [`data`](./data/src/commonMain/kotlin) | Local database, used by the Android and desktop apps. |
+| [`sync`](./sync/src/commonMain/kotlin) | Exchange of changes between devices, not used by the apps yet. |
 | [`app/shared`](./app/shared/src/commonMain/kotlin) | Compose Multiplatform UI shared by all apps (habit card, contribution grid, dialogs). |
 | [`app/androidApp`](./app/androidApp), [`app/desktopApp`](./app/desktopApp), [`app/webApp`](./app/webApp) | Entry points for each platform. |
 | [`app/benchmark`](./app/benchmark) | Speed measurements and the Baseline Profile of the Android app. |
@@ -72,7 +73,7 @@ The [`justfile`](./justfile) has shortcuts for the common tasks. Run `just` to l
 
 - `just desktop`, `just web`, `just server`, `just ios`: run an app
 - `just site`: run the website (needs Node.js 22.23.4 or newer)
-- `just test`: fast JVM tests for `core`, `data`, `app/shared` and `app/desktopApp`
+- `just test`: fast JVM tests for `core`, `data`, `sync`, `app/shared` and `app/desktopApp`
 - `just lint` / `just format`: ktlint and detekt
 
 For interface changes, follow the [UI guide](./docs/design/README.md).
@@ -99,7 +100,7 @@ Use the run configurations provided by the run widget in your IDE's toolbar. You
 
 Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
 
-- Core, data, shared and desktop JVM tests: `./gradlew :core:jvmTest :data:jvmTest :app:shared:jvmTest :app:desktopApp:test`
+- Core, data, sync, shared and desktop JVM tests: `./gradlew :core:jvmTest :data:jvmTest :sync:jvmTest :app:shared:jvmTest :app:desktopApp:test`
 - Android host tests: `./gradlew :core:testAndroidHostTest :app:shared:testAndroidHostTest`
 - Server tests: `./gradlew :server:test`
 - Web tests:

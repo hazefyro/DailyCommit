@@ -60,12 +60,18 @@ internal interface HabitDao {
     suspend fun findLastRevision(): Long
 
     /** Also returns soft-deleted habits. */
-    @Query("SELECT * FROM habits WHERE revision > :revision ORDER BY revision")
-    suspend fun findHabitsAfter(revision: Long): List<HabitEntity>
+    @Query("SELECT * FROM habits WHERE revision > :revision ORDER BY revision LIMIT :limit")
+    suspend fun findHabitsAfter(
+        revision: Long,
+        limit: Int,
+    ): List<HabitEntity>
 
     /** Also returns soft-deleted entries. */
-    @Query("SELECT * FROM completions WHERE revision > :revision ORDER BY revision")
-    suspend fun findCompletionsAfter(revision: Long): List<CompletionEntity>
+    @Query("SELECT * FROM completions WHERE revision > :revision ORDER BY revision LIMIT :limit")
+    suspend fun findCompletionsAfter(
+        revision: Long,
+        limit: Int,
+    ): List<CompletionEntity>
 
     @Query("SELECT * FROM sync_progress WHERE deviceId = :deviceId")
     suspend fun findSyncProgress(deviceId: Uuid): SyncProgressEntity?

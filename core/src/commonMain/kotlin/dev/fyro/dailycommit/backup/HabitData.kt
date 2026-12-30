@@ -3,10 +3,12 @@ package dev.fyro.dailycommit.backup
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitCompletion
 import dev.fyro.dailycommit.model.sumOfFixed
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.uuid.Uuid
 
 /** Habits and entries together, including archived and soft-deleted ones. */
+@Serializable
 data class HabitData(
     val habits: List<Habit> = emptyList(),
     val completions: List<HabitCompletion> = emptyList(),

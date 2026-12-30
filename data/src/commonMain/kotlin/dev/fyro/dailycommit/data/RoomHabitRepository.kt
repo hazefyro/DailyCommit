@@ -165,21 +165,33 @@ internal class RoomHabitRepository(
 
     override suspend fun exportData(): HabitData = database.withReadTransaction { dao.findAll() }
 
-    override suspend fun importData(data: HabitData) =
+    override suspend fun importData(data: HabitData) {
+        // Most syncs bring nothing new, and reading everything takes a while.
+        if (data == HabitData()) return
         write {
             val changes = dao.findAll().changesFrom(data)
             save(changes.habits, changes.completions)
         }
+    }
 
-    override suspend fun getChanges(revision: Long): HabitChanges =
+    override suspend fun getChanges(
+        revision: Long,
+        limit: Int,
+    ): HabitChanges =
         database.withReadTransaction {
+            val habits = dao.findHabitsAfter(revision, limit)
+            val completions = dao.findCompletionsAfter(revision, limit)
+            val lastRevision = dao.findLastRevision()
+            val revisions = habits.map(HabitEntity::revision) + completions.map(CompletionEntity::revision)
+            val end = revisions.sorted().take(limit).lastOrNull() ?: lastRevision
             HabitChanges(
                 data =
                     HabitData(
-                        habits = dao.findHabitsAfter(revision).map(HabitEntity::toHabit),
-                        completions = dao.findCompletionsAfter(revision).map(CompletionEntity::toCompletion),
+                        habits = habits.filter { it.revision <= end }.map(HabitEntity::toHabit),
+                        completions = completions.filter { it.revision <= end }.map(CompletionEntity::toCompletion),
                     ),
-                lastRevision = dao.findLastRevision(),
+                lastRevision = end,
+                hasMore = end < lastRevision,
             )
         }
 

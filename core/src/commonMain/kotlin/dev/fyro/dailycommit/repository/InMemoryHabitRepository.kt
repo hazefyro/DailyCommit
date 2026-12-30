@@ -222,7 +222,10 @@ class InMemoryHabitRepository(
         state.updateData { current -> current.applying(current.changesFrom(data)) }
     }
 
-    override suspend fun getChanges(revision: Long): HabitChanges = state.value.changesAfter(revision)
+    override suspend fun getChanges(
+        revision: Long,
+        limit: Int,
+    ): HabitChanges = state.value.changesAfter(revision, limit)
 
     override suspend fun getSyncProgress(deviceId: Uuid): SyncProgress = syncProgress.value[deviceId] ?: SyncProgress()
 
@@ -252,21 +255,29 @@ private data class StoredData(
         )
     }
 
-    fun changesAfter(revision: Long): HabitChanges =
-        HabitChanges(
+    fun changesAfter(
+        revision: Long,
+        limit: Int,
+    ): HabitChanges {
+        val changed = (habitRevisions.values + completionRevisions.values).filter { it > revision }.sorted()
+        val end = changed.take(limit).lastOrNull() ?: lastRevision
+        val range = revision + 1..end
+        return HabitChanges(
             data =
                 HabitData(
-                    habits = data.habits.changedAfter(revision) { habitRevisions.getValue(it.id) },
-                    completions = data.completions.changedAfter(revision) { completionRevisions.getValue(it.id) },
+                    habits = data.habits.changedIn(range) { habitRevisions.getValue(it.id) },
+                    completions = data.completions.changedIn(range) { completionRevisions.getValue(it.id) },
                 ),
-            lastRevision = lastRevision,
+            lastRevision = end,
+            hasMore = end < lastRevision,
         )
+    }
 }
 
-private fun <T> List<T>.changedAfter(
-    revision: Long,
+private fun <T> List<T>.changedIn(
+    revisions: LongRange,
     revisionOf: (T) -> Long,
-): List<T> = filter { revisionOf(it) > revision }.sortedBy(revisionOf)
+): List<T> = filter { revisionOf(it) in revisions }.sortedBy(revisionOf)
 
 private fun MutableStateFlow<StoredData>.updateData(transform: (HabitData) -> HabitData) =
     update { current -> current.replacingData(transform(current.data)) }
