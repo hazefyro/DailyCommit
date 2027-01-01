@@ -77,13 +77,13 @@ internal class DesktopSync(
 
     override fun setStartsWithComputer(isOn: Boolean) {
         if (loginItem == null) return
-        _state.update { it.copy(startsWithComputer = isOn, couldNotChangeStart = false) }
+        _state.update { it.withStart(isOn).copy(couldNotChangeStart = false) }
         scope.launch(oneAtATime) {
             try {
                 if (isOn) loginItem.turnOn() else loginItem.turnOff()
-                _state.update { it.copy(startsWithComputer = isOn) }
+                _state.update { it.withStart(isOn) }
             } catch (_: IOException) {
-                _state.update { it.copy(startsWithComputer = !isOn, couldNotChangeStart = true) }
+                _state.update { it.withStart(!isOn).copy(couldNotChangeStart = true) }
             }
         }
     }
@@ -91,16 +91,21 @@ internal class DesktopSync(
     override fun dismissMessage() = _state.update { it.copy(couldNotChangeStart = false) }
 
     private fun readLoginItem(item: LoginItem) {
-        val isOn = item.isOn()
-        _state.update { it.copy(startsWithComputer = isOn) }
-        if (!isOn) return
+        val hasEntry = item.isOn()
+        // Removing the entry may have failed when sync was turned off.
+        val isOn = hasEntry && state.value.isOn
+        _state.update { it.withStart(isOn) }
+        if (!hasEntry) return
         try {
             // The app may have been moved since then.
-            item.turnOn()
+            if (isOn) item.turnOn() else item.turnOff()
         } catch (_: IOException) {
             // It stays as it was, and the next start tries again.
         }
     }
+
+    /** An app that needs its window would open it at every login, so it does not offer to start with the computer. */
+    private fun SyncState.withStart(isOn: Boolean) = copy(startsWithComputer = isOn.takeIf { keepsRunning })
 
     private fun start() {
         val status =

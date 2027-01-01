@@ -5,7 +5,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
-/** Tells the app that the system started it, so it does not open its window. */
+/** Tells the app that the system started it, so it does not open its window when its icon can stand in for it. */
 internal const val BACKGROUND_ARGUMENT = "--background"
 
 private const val RUN_KEY = """HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run"""
@@ -68,7 +68,12 @@ private class FileLoginItem(
 }
 
 private fun launchAgent(launcher: Path): String {
-    val path = launcher.toString().replace("&", "&amp;").replace("<", "&lt;")
+    val path =
+        launcher
+            .toString()
+            .replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
     return """
         <?xml version="1.0" encoding="UTF-8"?>
         <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -90,13 +95,21 @@ private fun launchAgent(launcher: Path): String {
         """.trimIndent() + "\n"
 }
 
-private fun desktopEntry(launcher: Path): String =
-    """
-    [Desktop Entry]
-    Type=Application
-    Name=DailyCommit
-    Exec="${launcher.toString().replace("%", "%%")}" $BACKGROUND_ARGUMENT
-    """.trimIndent() + "\n"
+private fun desktopEntry(launcher: Path): String {
+    // The format unescapes backslashes twice: in every value, and then inside the quotes of a command.
+    val path =
+        launcher
+            .toString()
+            .replace(Regex("""["`$\\]""")) { """\${it.value}""" }
+            .replace("""\""", """\\""")
+            .replace("%", "%%")
+    return """
+        [Desktop Entry]
+        Type=Application
+        Name=DailyCommit
+        Exec="$path" $BACKGROUND_ARGUMENT
+        """.trimIndent() + "\n"
+}
 
 /** Uses the registry of the user, which needs no administrator. */
 internal class RegistryLoginItem(
@@ -106,7 +119,7 @@ internal class RegistryLoginItem(
 ) : LoginItem {
     override fun isOn(): Boolean =
         try {
-            run(listOf("reg", "query", RUN_KEY, "/v", RUN_VALUE)) == 0
+            hasEntry()
         } catch (_: IOException) {
             false
         }
@@ -124,8 +137,10 @@ internal class RegistryLoginItem(
     }
 
     override fun turnOff() {
-        if (isOn()) runOrThrow(listOf("reg", "delete", RUN_KEY, "/v", RUN_VALUE, "/f"))
+        if (hasEntry()) runOrThrow(listOf("reg", "delete", RUN_KEY, "/v", RUN_VALUE, "/f"))
     }
+
+    private fun hasEntry(): Boolean = run(listOf("reg", "query", RUN_KEY, "/v", RUN_VALUE)) == 0
 
     private fun registryFile(): String {
         val command = """"$launcher" $BACKGROUND_ARGUMENT""".replace("""\""", """\\""").replace("\"", """\"""")

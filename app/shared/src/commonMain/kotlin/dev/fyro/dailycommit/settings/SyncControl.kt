@@ -14,7 +14,7 @@ data class SyncState(
     val isOn: Boolean = false,
     /** Says something only while sync is on. */
     val status: SyncStatus = SyncStatus.STARTING,
-    /** Null when the app cannot start with the computer, for example because it is not installed. */
+    /** Null when the app cannot start with the computer: it is not installed, or it needs its window. */
     val startsWithComputer: Boolean? = null,
     /** True when the app stays open without a window while sync is on. */
     val keepsRunning: Boolean = true,

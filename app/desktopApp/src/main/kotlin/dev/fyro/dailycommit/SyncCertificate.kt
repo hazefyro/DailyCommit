@@ -81,7 +81,7 @@ internal class SyncCertificate private constructor(
             Files.move(newFile, file, ATOMIC_MOVE, REPLACE_EXISTING)
         }
 
-        /** On Windows the file gets the permissions of its folder, which other users cannot read either. */
+        /** On Windows the file gets the permissions of its folder. Other users cannot read the usual one either. */
         private fun createPrivateFile(file: Path) {
             if ("posix" in file.fileSystem.supportedFileAttributeViews()) {
                 val onlyOwner = PosixFilePermissions.fromString("rw-------")

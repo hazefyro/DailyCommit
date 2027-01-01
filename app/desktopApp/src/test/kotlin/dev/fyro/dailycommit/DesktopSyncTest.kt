@@ -188,6 +188,41 @@ class DesktopSyncTest {
     }
 
     @Test
+    fun removesAnEntryThatWasLeftWhenSyncWasTurnedOff() {
+        val item = FakeLoginItem(hasEntry = true)
+
+        val sync = desktopSync(item)
+
+        waitUntil { !item.hasEntry }
+        sync.awaitState { it.startsWithComputer == false }
+    }
+
+    @Test
+    fun keepsTheEntryWhileSyncIsOn() {
+        storage.write("sync", "true")
+        val item = FakeLoginItem(hasEntry = true)
+
+        val sync = desktopSync(item)
+
+        sync.awaitState { it.startsWithComputer == true }
+        waitUntil { item.turnedOn == 1 }
+        assertTrue(item.hasEntry)
+    }
+
+    @Test
+    fun anAppThatNeedsItsWindowDoesNotOfferToStartWithTheComputer() {
+        val item = FakeLoginItem(hasEntry = true)
+        val sync = desktopSync(item, keepsRunning = false)
+        sync.turnOn()
+        assertNull(sync.state.value.startsWithComputer)
+
+        turnOff(sync)
+
+        waitUntil { !item.hasEntry }
+        assertNull(sync.state.value.startsWithComputer)
+    }
+
+    @Test
     fun aRefusedChangeOfTheStartGoesBackWithAMessage() {
         val sync = desktopSync(FakeLoginItem(isRefusing = true))
         sync.awaitState { it.startsWithComputer == false }
@@ -211,7 +246,8 @@ class DesktopSyncTest {
     private fun desktopSync(
         loginItem: LoginItem? = null,
         storage: SettingsStorage = this.storage,
-    ) = DesktopSync(directory, storage, loginItem, keepsRunning = true, scope, freePort) {
+        keepsRunning: Boolean = true,
+    ) = DesktopSync(directory, storage, loginItem, keepsRunning, scope, freePort) {
         syncRoutes(database.repository, database.pairedDevices)
     }.also(started::add)
 
@@ -282,9 +318,14 @@ private class TrustOnly(
 
 private class FakeLoginItem(
     private val isRefusing: Boolean = false,
+    hasEntry: Boolean = false,
 ) : LoginItem {
     @Volatile
-    var hasEntry = false
+    var hasEntry = hasEntry
+        private set
+
+    @Volatile
+    var turnedOn = 0
         private set
 
     override fun isOn() = hasEntry
@@ -292,6 +333,7 @@ private class FakeLoginItem(
     override fun turnOn() {
         if (isRefusing) throw IOException()
         hasEntry = true
+        turnedOn++
     }
 
     override fun turnOff() {

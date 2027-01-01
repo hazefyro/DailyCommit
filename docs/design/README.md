@@ -87,9 +87,9 @@ Settings stay up to 640 wide on every window. The back button names the page tha
 
 **Export data** and **Import data** open the file picker of the system. Before an import, a dialog says how many habits and entries it adds and updates. A message at the bottom tells the result. When a file cannot be used, it says why and that nothing was changed.
 
-**Sync** shows only in the desktop app and is off by default. Turning on **Sync with your phone** adds two rows: the status, and **Start with the computer**, which is also off by default and needs an installed app. A line below the card says that the app keeps running without its window, or what to do when sync could not start. Turning sync off also turns off the start with the computer.
+**Sync** shows only in the desktop app and is off by default. Turning on **Sync with your phone** adds two rows: the status, and **Start with the computer**, which is also off by default and needs an installed app and the icon described below. A line below the card says that the app keeps running without its window, or what to do when sync could not start. Turning sync off also turns off the start with the computer.
 
-While sync is on, the app has an icon in the menu bar or system tray. Its menu opens the window, shows whether sync works and quits the app. The icon on macOS is an outline in the color of the menu bar.
+While sync is on, the app has an icon in the menu bar or system tray. Its menu opens the window, shows whether sync works and quits the app. The icon on macOS is an outline in the color of the menu bar. Some Linux desktops have no place for it. There, closing the window quits the app and stops sync, and **Start with the computer** is not shown.
 
 **Updates** shows only in apps that cannot update themselves. A row for a newer version comes first and opens the release page. **Check once a day** turns the automatic check on or off. **Check now** has no icon at its end, because it opens nothing, and a message at the bottom tells the result. The automatic check never shows a message, and Today never mentions a new version.
 

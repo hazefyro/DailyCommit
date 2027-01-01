@@ -78,7 +78,7 @@ The desktop app keeps the database, the settings and the position of its window 
 
 `just desktop` and the other Gradle runs add `-dev` to the name, so they never touch your own habits. A packaged app, also one started with `runDistributable`, uses the real folder. Set `DAILYCOMMIT_DATA_DIR` to use any other one.
 
-The folder also gets `sync-certificate.p12` when someone turns on sync. Phones trust exactly this certificate, so without the file they have to be connected again.
+The folder also gets `sync-certificate.p12` when someone turns on sync. Phones trust exactly this certificate, so without the file they have to be connected again. The file contains a private key. On Windows it gets the permissions of its folder, so point `DAILYCOMMIT_DATA_DIR` only to a folder that other users cannot read.
 
 Only one app can use a folder at a time. A second one brings the window of the first to the front and quits.
 

@@ -1,5 +1,6 @@
 package dev.fyro.dailycommit
 
+import org.junit.Assume.assumeTrue
 import org.w3c.dom.Element
 import java.io.File
 import java.io.IOException
@@ -34,9 +35,8 @@ class LoginItemTest {
 
     @Test
     fun macOsStartsTheAppFromALaunchAgent() {
-        // Windows, where this test also runs, does not allow < in a path.
-        val folder = if (File.separatorChar == '/') "Me & You <3" else "Me & You"
-        val launcher = systemPath("/Applications/$folder/DailyCommit.app/Contents/MacOS/DailyCommit")
+        assumeNotWindows()
+        val launcher = "/Applications/Me & You <3 ]]>/DailyCommit.app/Contents/MacOS/DailyCommit"
         val item = assertNotNull(item("Mac OS X", launcher))
         val file = home.resolve("Library/LaunchAgents/dev.fyro.dailycommit.plist")
 
@@ -54,12 +54,13 @@ class LoginItemTest {
 
     @Test
     fun linuxStartsTheAppFromTheAutostartFolder() {
-        val item = assertNotNull(item("Linux", "/opt/daily commit/100%/DailyCommit"))
+        assumeNotWindows()
+        val item = assertNotNull(item("Linux", """/opt/daily commit/100%/"$5"\`/DailyCommit"""))
         val file = home.resolve(".config/autostart/dailycommit.desktop")
 
         item.checkTurningOnAndOff {
-            val launcher = systemPath("/opt/daily commit/100%%/DailyCommit")
-            assertTrue("Exec=\"$launcher\" --background" in file.readText().lines())
+            val line = """Exec="/opt/daily commit/100%%/\\"\\$5\\"\\\\\\`/DailyCommit" --background"""
+            assertEquals(line, file.readText().lines().single { it.startsWith("Exec=") })
         }
     }
 
@@ -111,6 +112,14 @@ class LoginItemTest {
         item.turnOff()
     }
 
+    @Test
+    fun aRegistryThatDoesNotAnswerIsNotTakenForAMissingEntry() {
+        val item = RegistryLoginItem(Path.of("DailyCommit.exe")) { throw IOException() }
+
+        assertFalse(item.isOn())
+        assertFailsWith<IOException> { item.turnOff() }
+    }
+
     private fun LoginItem.checkTurningOnAndOff(checkFile: () -> Unit) {
         assertFalse(isOn())
         turnOff()
@@ -121,8 +130,8 @@ class LoginItemTest {
         assertFalse(isOn())
     }
 
-    /** The way the system that runs the test writes the [path]. */
-    private fun systemPath(path: String) = path.replace('/', File.separatorChar)
+    /** Windows does not allow some of the characters in the paths of other systems. */
+    private fun assumeNotWindows() = assumeTrue(File.separatorChar == '/')
 
     private fun item(
         osName: String,
