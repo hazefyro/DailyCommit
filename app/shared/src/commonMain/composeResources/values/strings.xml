@@ -263,6 +263,7 @@
     <string name="form_type_check">Check</string>
     <string name="form_type_count">Count</string>
     <string name="form_type_measure">Measure</string>
+    <string name="form_type_history">Your entries stay, but past days will follow the new goal. This can change your streaks.</string>
     <string name="form_target">Daily target</string>
     <string name="form_target_decrease">Decrease daily target</string>
     <string name="form_target_increase">Increase daily target</string>

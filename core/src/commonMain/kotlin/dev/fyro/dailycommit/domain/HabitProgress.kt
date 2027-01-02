@@ -12,7 +12,9 @@ import kotlin.uuid.Uuid
 /** What was logged for one habit, added up for each day that has an entry. */
 typealias DailyTotals = Map<LocalDate, Fixed>
 
-fun Habit.isGoalMet(total: Fixed): Boolean = total > Fixed.ZERO && (targetValue <= Fixed.ZERO || total >= targetValue)
+/** Any entry completes a yes/no habit, also a smaller amount from when the habit had another type. */
+fun Habit.isGoalMet(total: Fixed): Boolean =
+    total > Fixed.ZERO && (type == HabitType.BOOLEAN || targetValue <= Fixed.ZERO || total >= targetValue)
 
 /** Whether adding one more would go over the daily target. Never true for a count without a target. */
 fun Habit.isCountGoalMet(total: Fixed): Boolean =

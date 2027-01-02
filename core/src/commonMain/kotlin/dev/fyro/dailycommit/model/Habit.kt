@@ -65,9 +65,11 @@ data class Habit(
         return copy(deletedAt = at, updatedAt = at.asUpdateAfter(updatedAt))
     }
 
+    /** Entries keep their amounts when the type or the target changes, so past days follow the new goal. */
     fun edit(
         name: String = this.name,
         description: String? = this.description,
+        type: HabitType = this.type,
         targetValue: Fixed = this.targetValue,
         unit: String? = this.unit,
         frequency: HabitFrequency = this.frequency,
@@ -83,6 +85,7 @@ data class Habit(
         return copy(
             name = name.trim(),
             description = description?.trim()?.ifBlank { null },
+            type = type,
             targetValue = normalizedTarget,
             unit = normalizedUnit,
             frequency = frequency,

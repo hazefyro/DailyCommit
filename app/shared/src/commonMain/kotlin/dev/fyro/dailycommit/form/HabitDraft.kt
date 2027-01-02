@@ -61,8 +61,28 @@ data class HabitDraft(
     private val parsedTarget: Fixed?
         get() = parseAmount(targetText)
 
+    /** Chooses the type of a new habit, with a target to start from. An existing habit keeps its target instead. */
     fun withType(type: HabitType): HabitDraft =
         if (type == this.type) this else copy(type = type, targetText = defaultTargetFor(type))
+
+    /** Whether the new type can change which past days of the [original] habit count as done. */
+    fun changesHistoryOf(original: HabitDraft): Boolean {
+        val target = parsedTarget
+        val originalTarget = original.parsedTarget
+        return when {
+            type == original.type -> false
+
+            // Any entry is enough for a yes/no habit.
+            !hasTarget -> originalTarget != null && originalTarget > Fixed.ZERO
+
+            target == null -> false
+
+            // Every entry of a yes/no habit is worth one.
+            !original.hasTarget -> target > Fixed.ONE
+
+            else -> target != originalTarget
+        }
+    }
 
     fun increaseTarget(): HabitDraft = copy(targetText = increaseAmount(targetText))
 
@@ -84,17 +104,17 @@ data class HabitDraft(
         )
     }
 
-    /** Changes [habit] to match a valid draft. The type of a habit never changes. */
+    /** Changes [habit] to match a valid draft. */
     fun applyTo(
         habit: Habit,
         at: Instant,
     ): Habit {
         require(isValid) { "HabitDraft must be valid." }
-        require(type == habit.type) { "The type of a habit cannot change." }
         return habit.edit(
             name = name,
             description = description,
-            targetValue = if (hasTarget) requireNotNull(parsedTarget) else habit.targetValue,
+            type = type,
+            targetValue = if (hasTarget) requireNotNull(parsedTarget) else Fixed.ONE,
             unit = unit,
             frequency = frequency,
             icon = icon,

@@ -52,6 +52,21 @@ class HabitEditorViewModelTest {
         }
 
     @Test
+    fun changingTheTypeKeepsEntries() =
+        runTest(UnconfinedTestDispatcher()) {
+            val editor = editor(backgroundScope)
+            editor.edit(water.id)
+
+            editor.save(HabitDraft.of(water).copy(type = HabitType.BOOLEAN))
+
+            assertEquals(
+                water.copy(type = HabitType.BOOLEAN, targetValue = Fixed.ONE, unit = null, updatedAt = now),
+                repository.getHabit(water.id),
+            )
+            assertEquals(listOf(entry), repository.getCompletions(water.id, entry.date))
+        }
+
+    @Test
     fun cancelChangesNothing() =
         runTest(UnconfinedTestDispatcher()) {
             val editor = editor(backgroundScope)
