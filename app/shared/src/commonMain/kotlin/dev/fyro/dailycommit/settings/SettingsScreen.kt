@@ -34,8 +34,11 @@ import dev.fyro.dailycommit.components.DailyCommitIcons
 import dev.fyro.dailycommit.form.SegmentedChoice
 import dev.fyro.dailycommit.resources.Res
 import dev.fyro.dailycommit.resources.archive_title
+import dev.fyro.dailycommit.resources.auto_lock_description
+import dev.fyro.dailycommit.resources.auto_lock_title
 import dev.fyro.dailycommit.resources.licenses_title
 import dev.fyro.dailycommit.resources.settings_about
+import dev.fyro.dailycommit.resources.settings_app_lock_unavailable
 import dev.fyro.dailycommit.resources.settings_data
 import dev.fyro.dailycommit.resources.settings_export
 import dev.fyro.dailycommit.resources.settings_habits
@@ -55,6 +58,7 @@ import dev.fyro.dailycommit.text.uiText
 import dev.fyro.dailycommit.updates.UpdateUiState
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import kotlin.uuid.Uuid
 
@@ -74,6 +78,7 @@ private val SettingsPage?.title: UiText
             null -> uiText(Res.string.today_title)
             SettingsPage.Main -> uiText(Res.string.settings_title)
             SettingsPage.Archive -> uiText(Res.string.archive_title)
+            SettingsPage.AutoLock -> uiText(Res.string.auto_lock_title)
             SettingsPage.Licenses -> uiText(Res.string.licenses_title)
             is SettingsPage.LicenseText -> plainText(license.title)
         }
@@ -93,6 +98,8 @@ fun SettingsScreen(
     /** Null hides the section, for platforms without a file picker. */
     dataActions: DataActions? = null,
     backupState: BackupUiState = BackupUiState(),
+    /** Null hides the section, for platforms that cannot lock the app. */
+    privacyActions: PrivacyActions? = null,
     /** Null hides the section, for platforms that get updates another way. */
     updateActions: UpdateActions? = null,
     updateState: UpdateUiState = UpdateUiState(),
@@ -109,6 +116,16 @@ fun SettingsScreen(
         }
     }
 
+    val tellScreenLockIsMissing: () -> Unit = {
+        snackbarHostState.currentSnackbarData?.dismiss()
+        scope.launch {
+            snackbarHostState.showSnackbar(
+                getString(Res.string.settings_app_lock_unavailable),
+                duration = SnackbarDuration.Long,
+            )
+        }
+    }
+
     Box(modifier = modifier.fillMaxSize()) {
         AnimatedScreens(
             screen = page,
@@ -120,9 +137,22 @@ fun SettingsScreen(
                 when (shown) {
                     SettingsPage.Main -> {
                         PageTitle(shown.title.asString())
-                        MainSettings(uiState, appVersion, onSelectTheme, onOpenPage, openLink, dataActions) {
-                            if (updateActions != null) UpdatesSection(updateState, updateActions, openLink)
-                        }
+                        MainSettings(
+                            uiState = uiState,
+                            appVersion = appVersion,
+                            onSelectTheme = onSelectTheme,
+                            onOpenPage = onOpenPage,
+                            onOpenLink = openLink,
+                            dataActions = dataActions,
+                            privacySection = {
+                                if (privacyActions != null) {
+                                    PrivacySection(uiState, privacyActions, tellScreenLockIsMissing, onOpenPage)
+                                }
+                            },
+                            updatesSection = {
+                                if (updateActions != null) UpdatesSection(updateState, updateActions, openLink)
+                            },
+                        )
                     }
 
                     SettingsPage.Archive -> {
@@ -132,6 +162,11 @@ fun SettingsScreen(
                             onRestore = onRestoreHabit,
                             onDelete = onDeleteHabit,
                         )
+                    }
+
+                    SettingsPage.AutoLock -> {
+                        PageTitle(shown.title.asString(), stringResource(Res.string.auto_lock_description))
+                        AutoLockChoice(uiState.autoLockDelay, onSelect = { privacyActions?.onSelectAutoLockDelay(it) })
                     }
 
                     SettingsPage.Licenses -> {
@@ -237,6 +272,7 @@ private fun MainSettings(
     onOpenPage: (SettingsPage) -> Unit,
     onOpenLink: (String) -> Unit,
     dataActions: DataActions?,
+    privacySection: @Composable () -> Unit,
     updatesSection: @Composable () -> Unit,
 ) {
     SettingsSection(title = stringResource(Res.string.settings_theme)) {
@@ -258,6 +294,7 @@ private fun MainSettings(
             )
         }
     }
+    privacySection()
     if (dataActions != null) {
         SettingsSection(title = stringResource(Res.string.settings_data)) {
             SettingsGroup {

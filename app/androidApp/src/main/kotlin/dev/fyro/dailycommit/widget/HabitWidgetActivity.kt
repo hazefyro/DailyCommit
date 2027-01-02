@@ -10,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import dev.fyro.dailycommit.DailyCommitApplication
+import dev.fyro.dailycommit.DeviceOwnerPrompt
 import dev.fyro.dailycommit.MainActivity
 import dev.fyro.dailycommit.applyTheme
 import kotlinx.coroutines.launch
@@ -26,11 +27,14 @@ class HabitWidgetActivity : ComponentActivity() {
         setResult(RESULT_CANCELED, result)
         if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return finish()
 
+        val ownerPrompt = DeviceOwnerPrompt(this, app.appLock)
         applyTheme(app.settingsStore.settings.value.theme)
         setContent {
             WidgetHabitPicker(
                 repository = app.habitRepository,
                 settingsStore = app.settingsStore,
+                appLock = app.appLock,
+                onConfirmOwner = ownerPrompt::ask,
                 selectedHabitId = app.habitWidgets.habitOf(widgetId),
                 onSelect = { habitId ->
                     lifecycleScope.launch {

@@ -3,6 +3,7 @@ package dev.fyro.dailycommit.settings
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.fyro.dailycommit.lock.AutoLockDelay
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.archivedHabits
 import dev.fyro.dailycommit.repository.HabitRepository
@@ -34,6 +35,10 @@ sealed interface SettingsPage {
         override val parent: SettingsPage = Main
     }
 
+    data object AutoLock : SettingsPage {
+        override val parent: SettingsPage = Main
+    }
+
     data object Licenses : SettingsPage {
         override val parent: SettingsPage = Main
     }
@@ -58,6 +63,8 @@ data class SettingsUiState(
     val page: SettingsPage? = null,
     val theme: ThemeChoice = ThemeChoice.SYSTEM,
     val archivedHabits: List<ArchivedHabitItem> = emptyList(),
+    val isAppLockOn: Boolean = false,
+    val autoLockDelay: AutoLockDelay = AutoLockDelay.IMMEDIATELY,
 )
 
 class SettingsViewModel(
@@ -76,6 +83,8 @@ class SettingsViewModel(
                 page = page,
                 theme = settings.theme,
                 archivedHabits = habits.archivedHabits().map(::toArchivedItem),
+                isAppLockOn = settings.isAppLockOn,
+                autoLockDelay = settings.autoLockDelay,
             )
         }.stateIn(
             scope = actionScope,
@@ -107,6 +116,8 @@ class SettingsViewModel(
     }
 
     fun setTheme(theme: ThemeChoice) = store.setTheme(theme)
+
+    fun setAutoLockDelay(delay: AutoLockDelay) = store.setAutoLockDelay(delay)
 
     fun restore(habitId: Uuid) {
         actionScope.launch { repository.unarchiveHabit(habitId, at = clock.now()) }

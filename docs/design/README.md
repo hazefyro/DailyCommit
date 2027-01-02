@@ -87,9 +87,17 @@ Settings stay up to 640 wide on every window. The back button names the page tha
 
 **Export data** and **Import data** open the file picker of the system. Before an import, a dialog says how many habits and entries it adds and updates. A message at the bottom tells the result. When a file cannot be used, it says why and that nothing was changed.
 
+**Privacy** shows only on Android. **Lock the app** hides the app until the system confirms the owner with a fingerprint, a face, or the PIN, pattern or password of the device. Turning it on or off asks for the same. Without a screen lock on the device, a message at the bottom says to set one up first. While the lock is on, a second row opens **Auto-lock**, a page with the time the app stays open after the user left it: **Immediately**, 1, 5, 15 or 30 minutes, or 1 hour. A check marks the current one. See [App lock](#app-lock).
+
 **Updates** shows only in apps that cannot update themselves. A row for a newer version comes first and opens the release page. **Check once a day** turns the automatic check on or off. **Check now** has no icon at its end, because it opens nothing, and a message at the bottom tells the result. The automatic check never shows a message, and Today never mentions a new version.
 
 **About** shows the version, links to the developer, their website and the source code, and the licenses. When no browser can open a link, a message at the bottom shows the address.
+
+### App lock
+
+The app locks when the user comes back after the time chosen in **Auto-lock**, which is **Immediately** at first. It always locks when it starts, also after the system closed it in the background. The lock screen replaces everything, including open sheets and dialogs, and holds a 32-unit lock icon, a title, one sentence and **Unlock**, in the center. The question of the system opens on its own when the user comes back. **Unlock** opens it again after it was closed. After unlocking, the same screen is open as before, with its unsaved input.
+
+The list of recent apps shows an empty picture once the user left the app. Android 12 and older then block screenshots as well. Widgets and reminders stay as they are, because the user chose to show those habits outside the app. Choosing the habit of a widget lists all habits, so that screen locks too.
 
 ### Contribution grid
 

@@ -28,12 +28,19 @@ class MainActivity : ComponentActivity() {
         app.scope.launch { preloadText() }
         val versionName = packageManager.getPackageInfo(packageName, 0).versionName
         val releaseSource = GitHubReleaseSource()
+        val ownerPrompt = DeviceOwnerPrompt(this, app.appLock)
 
         lifecycleScope.launch {
             app.settingsStore.settings
                 .map { it.theme }
                 .distinctUntilChanged()
                 .collect(::applyTheme)
+        }
+        lifecycleScope.launch {
+            app.settingsStore.settings
+                .map { it.isAppLockOn }
+                .distinctUntilChanged()
+                .collect(::hideInRecentApps)
         }
 
         setContent {
@@ -44,6 +51,8 @@ class MainActivity : ComponentActivity() {
                 backupFilePicker = { onCreated, onOpened -> rememberBackupFilePicker(onCreated, onOpened) },
                 reminderAccess = { rememberReminderAccess(app.habitReminders) },
                 releaseSource = releaseSource,
+                appLock = app.appLock,
+                onConfirmOwner = ownerPrompt::ask,
                 habitToOpen = habitToOpen,
                 onHabitOpened = { habitToOpen = null },
             )

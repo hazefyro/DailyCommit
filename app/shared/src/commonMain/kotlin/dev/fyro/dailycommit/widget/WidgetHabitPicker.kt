@@ -35,6 +35,8 @@ import dev.fyro.dailycommit.components.DailyCommitIcons
 import dev.fyro.dailycommit.components.HabitIconBadge
 import dev.fyro.dailycommit.components.toAccentColor
 import dev.fyro.dailycommit.isDark
+import dev.fyro.dailycommit.lock.AppLock
+import dev.fyro.dailycommit.lock.AppLockGate
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.activeHabits
 import dev.fyro.dailycommit.repository.HabitRepository
@@ -58,6 +60,8 @@ private val PICKER_MAX_WIDTH = 640.dp
 fun WidgetHabitPicker(
     repository: HabitRepository,
     settingsStore: SettingsStore,
+    appLock: AppLock,
+    onConfirmOwner: () -> Unit,
     selectedHabitId: Uuid?,
     onSelect: (Uuid) -> Unit,
     onOpenApp: () -> Unit,
@@ -68,31 +72,41 @@ fun WidgetHabitPicker(
         .collectAsState(initial = null)
 
     DailyCommitTheme(darkTheme = settings.theme.isDark()) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-            Box(contentAlignment = Alignment.TopCenter, modifier = Modifier.safeDrawingPadding()) {
-                Column(
-                    modifier =
-                        Modifier
-                            .widthIn(max = PICKER_MAX_WIDTH)
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = DailyCommitTokens.Layout.pageInset, vertical = 28.dp),
-                    verticalArrangement = Arrangement.spacedBy(24.dp),
-                ) {
-                    val shown = habits
-                    if (shown != null) {
-                        PageTitle(
-                            title = stringResource(Res.string.widget_choose_title),
-                            description =
-                                stringResource(
-                                    if (shown.isEmpty()) {
-                                        Res.string.widget_picker_empty
-                                    } else {
-                                        Res.string.widget_picker_message
-                                    },
-                                ),
-                        )
-                        if (shown.isEmpty()) OpenAppButton(onOpenApp) else HabitList(shown, selectedHabitId, onSelect)
+        AppLockGate(appLock, onUnlock = onConfirmOwner) {
+            Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+                Box(contentAlignment = Alignment.TopCenter, modifier = Modifier.safeDrawingPadding()) {
+                    Column(
+                        modifier =
+                            Modifier
+                                .widthIn(max = PICKER_MAX_WIDTH)
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = DailyCommitTokens.Layout.pageInset, vertical = 28.dp),
+                        verticalArrangement = Arrangement.spacedBy(24.dp),
+                    ) {
+                        val shown = habits
+                        if (shown != null) {
+                            PageTitle(
+                                title = stringResource(Res.string.widget_choose_title),
+                                description =
+                                    stringResource(
+                                        if (shown.isEmpty()) {
+                                            Res.string.widget_picker_empty
+                                        } else {
+                                            Res.string.widget_picker_message
+                                        },
+                                    ),
+                            )
+                            if (shown.isEmpty()) {
+                                OpenAppButton(onOpenApp)
+                            } else {
+                                HabitList(
+                                    shown,
+                                    selectedHabitId,
+                                    onSelect,
+                                )
+                            }
+                        }
                     }
                 }
             }
