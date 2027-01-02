@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same as docs/design/app-icon/icon-small.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <path
+        android:fillColor="#FF50DE97"
+        android:pathData="M282,32h460a250,250 0 0 1 250,250v460a250,250 0 0 1 -250,250h-460a250,250 0 0 1 -250,-250v-460a250,250 0 0 1 250,-250z" />
+    <path
+        android:pathData="M288,532L448,692L742,358"
+        android:strokeWidth="136"
+        android:strokeColor="#FF111113"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

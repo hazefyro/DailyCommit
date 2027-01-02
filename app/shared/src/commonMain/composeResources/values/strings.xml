@@ -404,6 +404,18 @@
     <string name="license_open_font">SIL Open Font License 1.1</string>
     <string name="license_isc_and_mit">ISC and MIT licenses</string>
 
+    <!-- Sync, only on the desktop -->
+    <string name="sync_title">Sync</string>
+    <string name="sync_enabled">Sync with your phone</string>
+    <string name="sync_status">Status</string>
+    <string name="sync_starting">Starting…</string>
+    <string name="sync_ready">Ready</string>
+    <string name="sync_failed">Could not start</string>
+    <string name="sync_failed_message">Turn sync off and on again. If that does not help, restart the computer.</string>
+    <string name="sync_start_with_computer">Start with the computer</string>
+    <string name="sync_start_failed">The system did not save this change. Try again.</string>
+    <string name="sync_keeps_running">DailyCommit keeps running after you close its window. To quit it, use its icon in the menu bar or system tray.</string>
+
     <!-- Updates -->
     <string name="updates_title">Updates</string>
     <string name="updates_available">Version %1$s is available</string>

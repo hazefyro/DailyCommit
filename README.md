@@ -77,7 +77,7 @@ This Kotlin Multiplatform project shares code across the four apps and a server.
 | [`core`](./core/src/commonMain/kotlin) | Platform-independent domain: habits, completions, progress, streaks, calendar. |
 | [`core-testing`](./core-testing/src/commonMain/kotlin) | Tests that every habit repository must pass. |
 | [`data`](./data/src/commonMain/kotlin) | Local database, used by the Android and desktop apps. |
-| [`sync`](./sync/src/commonMain/kotlin) | Exchange of changes between devices, not used by the apps yet. |
+| [`sync`](./sync/src/commonMain/kotlin) | Exchange of changes between devices. The desktop app has the server, and phones cannot connect to it yet. |
 | [`app/shared`](./app/shared/src/commonMain/kotlin) | Compose Multiplatform UI shared by all apps (habit card, contribution grid, dialogs). |
 | [`app/androidApp`](./app/androidApp), [`app/desktopApp`](./app/desktopApp), [`app/webApp`](./app/webApp) | Entry points for each platform. |
 | [`app/benchmark`](./app/benchmark) | Speed measurements and the Baseline Profile of the Android app. |

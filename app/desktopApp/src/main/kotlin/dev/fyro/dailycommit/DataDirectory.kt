@@ -7,6 +7,9 @@ private const val OVERRIDE = "DAILYCOMMIT_DATA_DIR"
 /** Set by the launcher of an installed app, so it is missing in a run from Gradle or an IDE. */
 private const val INSTALLED_APP_PROPERTY = "jpackage.app-path"
 
+/** The file that starts the installed app, or null in a run from Gradle or an IDE. */
+internal fun installedLauncher(): Path? = System.getProperty(INSTALLED_APP_PROPERTY)?.let(Path::of)
+
 /**
  * Where the app keeps its data: the usual folder of the system, next to it for a development run, or the one in
  * the DAILYCOMMIT_DATA_DIR environment variable.
@@ -14,7 +17,7 @@ private const val INSTALLED_APP_PROPERTY = "jpackage.app-path"
 internal fun dataDirectory(
     osName: String = System.getProperty("os.name"),
     home: Path = Path.of(System.getProperty("user.home")),
-    isInstalled: Boolean = System.getProperty(INSTALLED_APP_PROPERTY) != null,
+    isInstalled: Boolean = installedLauncher() != null,
     environment: (String) -> String? = System::getenv,
 ): Path {
     fun folder(name: String): Path? = environment(name)?.takeIf(String::isNotBlank)?.let(Path::of)

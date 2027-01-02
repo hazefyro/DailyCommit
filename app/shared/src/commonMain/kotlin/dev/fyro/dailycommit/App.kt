@@ -44,7 +44,9 @@ import dev.fyro.dailycommit.settings.BackupViewModel
 import dev.fyro.dailycommit.settings.SettingsScreen
 import dev.fyro.dailycommit.settings.SettingsStore
 import dev.fyro.dailycommit.settings.SettingsViewModel
+import dev.fyro.dailycommit.settings.SyncControl
 import dev.fyro.dailycommit.settings.ThemeChoice
+import dev.fyro.dailycommit.settings.collectState
 import dev.fyro.dailycommit.settings.dataActionsOf
 import dev.fyro.dailycommit.settings.updateActionsOf
 import dev.fyro.dailycommit.text.PreloadTextEffect
@@ -109,6 +111,7 @@ private fun openScreens(
  * @param backupFilePicker lets settings export and import data, or null to hide that.
  * @param releaseSource lets the app tell about new versions, or null to hide that. Needs [appVersion].
  * @param reminderAccess lets the habit form set a reminder, or null to hide that.
+ * @param syncControl lets settings turn the sync with other devices on, or null to hide that.
  * @param habitToOpen opens this habit, then calls [onHabitOpened] once.
  */
 @Composable
@@ -119,6 +122,7 @@ fun App(
     backupFilePicker: BackupFilePickerFactory? = null,
     reminderAccess: ReminderAccessFactory? = null,
     releaseSource: ReleaseSource? = null,
+    syncControl: SyncControl? = null,
     habitToOpen: HabitLink? = null,
     onHabitOpened: () -> Unit = {},
 ) {
@@ -159,6 +163,7 @@ fun App(
             null
         }
     val updateState = updateViewModel.checkAndCollectState()
+    val syncState = syncControl.collectState()
     // Read only where they are used, so that a change does not compose the whole app again.
     val todayState = todayViewModel.uiState.collectUiState(hasViewModelStore)
     val detailsState = detailsViewModel.uiState.collectUiState(hasViewModelStore)
@@ -293,6 +298,8 @@ fun App(
                                 backupState = backupState.value,
                                 updateActions = updateViewModel?.let(::updateActionsOf),
                                 updateState = updateState.value,
+                                syncControl = syncControl,
+                                syncState = syncState.value,
                             )
                         }
                     }

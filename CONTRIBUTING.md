@@ -47,7 +47,7 @@ Planned work and the roadmap are tracked in [GitHub Issues](https://github.com/h
 
 ## Text and translations
 
-Everything the user reads is in `app/shared/src/commonMain/composeResources/values/strings.xml`, including text for screen readers and notifications. Only the errors that the desktop app shows before its window opens are in `app/desktopApp/src/main/composeResources/values/strings.xml`. The app follows the language of the system.
+Everything the user reads is in `app/shared/src/commonMain/composeResources/values/strings.xml`, including text for screen readers and notifications. Only the errors that the desktop app shows before its window opens, and the menu of its icon in the menu bar or system tray, are in `app/desktopApp/src/main/composeResources/values/strings.xml`. The app follows the language of the system.
 
 To add text:
 
@@ -78,6 +78,8 @@ The desktop app keeps the database, the settings and the position of its window 
 
 `just desktop` and the other Gradle runs add `-dev` to the name, so they never touch your own habits. A packaged app, also one started with `runDistributable`, uses the real folder. Set `DAILYCOMMIT_DATA_DIR` to use any other one.
 
+The folder also gets `sync-certificate.p12` when someone turns on sync. Phones trust exactly this certificate, so without the file they have to be connected again. The file contains a private key. On Windows it gets the permissions of its folder, so point `DAILYCOMMIT_DATA_DIR` only to a folder that other users cannot read.
+
 Only one app can use a folder at a time. A second one brings the window of the first to the front and quits.
 
 ## Changing the database
@@ -104,6 +106,8 @@ The export in settings writes the models from `:core` as JSON (`BackupFormat.kt`
 ## Changing the sync
 
 Devices send each other the models from `:core` as JSON, and check first that both have the same `SYNC_PROTOCOL_VERSION`. A new field, icon or color changes these messages, just like the export file, so raise the version. `SyncProtocolTest` holds an example of each message. Devices with different versions do not sync until both apps are updated.
+
+The desktop app runs the server on port 28373, or on another one when that is taken. It is off until someone turns on sync in settings. The firewall of the system may ask whether the app can accept connections, and a phone cannot reach it without that. "Start with the computer" shows only in a packaged app, such as one started with `runDistributable`.
 
 ## Speed on Android
 
