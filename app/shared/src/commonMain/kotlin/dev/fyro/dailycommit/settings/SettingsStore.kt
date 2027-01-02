@@ -1,6 +1,7 @@
 package dev.fyro.dailycommit.settings
 
 import androidx.compose.runtime.Immutable
+import dev.fyro.dailycommit.lock.AutoLockDelay
 import dev.fyro.dailycommit.today.TodayLayoutMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +25,9 @@ data class AppSettings(
     val lastUpdateCheck: Instant? = null,
     /** The latest release at that time, for example "v0.2.0". */
     val latestVersion: String? = null,
+    /** Hides the app until the owner of the device is confirmed. */
+    val isAppLockOn: Boolean = false,
+    val autoLockDelay: AutoLockDelay = AutoLockDelay.IMMEDIATELY,
 )
 
 /** Small key-value storage. Reads must be fast, because the first frame waits for them. */
@@ -63,6 +67,8 @@ class SettingsStore(
                 lastUpdateCheck =
                     storage.read(LAST_UPDATE_CHECK_KEY)?.toLongOrNull()?.let(Instant::fromEpochMilliseconds),
                 latestVersion = storage.read(LATEST_VERSION_KEY),
+                isAppLockOn = storage.read(APP_LOCK_KEY)?.toBooleanStrictOrNull() ?: false,
+                autoLockDelay = storage.readEnum(AUTO_LOCK_DELAY_KEY) ?: AutoLockDelay.IMMEDIATELY,
             ),
         )
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
@@ -82,6 +88,16 @@ class SettingsStore(
         storage.write(CHECKS_FOR_UPDATES_KEY, isOn.toString())
     }
 
+    fun setAppLock(isOn: Boolean) {
+        _settings.update { it.copy(isAppLockOn = isOn) }
+        storage.write(APP_LOCK_KEY, isOn.toString())
+    }
+
+    fun setAutoLockDelay(delay: AutoLockDelay) {
+        _settings.update { it.copy(autoLockDelay = delay) }
+        storage.write(AUTO_LOCK_DELAY_KEY, delay.name)
+    }
+
     /** Without a [latestVersion] the last known one stays. */
     fun saveUpdateCheck(
         at: Instant,
@@ -98,6 +114,8 @@ class SettingsStore(
         const val CHECKS_FOR_UPDATES_KEY = "checks_for_updates"
         const val LAST_UPDATE_CHECK_KEY = "last_update_check"
         const val LATEST_VERSION_KEY = "latest_version"
+        const val APP_LOCK_KEY = "app_lock"
+        const val AUTO_LOCK_DELAY_KEY = "auto_lock_delay"
     }
 }
 

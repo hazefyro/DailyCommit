@@ -30,6 +30,8 @@ import dev.fyro.dailycommit.domain.dailySummary
 import dev.fyro.dailycommit.domain.dailyTotalsByHabit
 import dev.fyro.dailycommit.entry.DayEntryViewModel
 import dev.fyro.dailycommit.form.HabitEditorViewModel
+import dev.fyro.dailycommit.lock.AppLock
+import dev.fyro.dailycommit.lock.AppLockGate
 import dev.fyro.dailycommit.model.Fixed
 import dev.fyro.dailycommit.model.Habit
 import dev.fyro.dailycommit.model.HabitColor
@@ -46,6 +48,7 @@ import dev.fyro.dailycommit.settings.SettingsStore
 import dev.fyro.dailycommit.settings.SettingsViewModel
 import dev.fyro.dailycommit.settings.ThemeChoice
 import dev.fyro.dailycommit.settings.dataActionsOf
+import dev.fyro.dailycommit.settings.privacyActionsOf
 import dev.fyro.dailycommit.settings.updateActionsOf
 import dev.fyro.dailycommit.text.PreloadTextEffect
 import dev.fyro.dailycommit.today.TodayLayoutMode
@@ -109,6 +112,7 @@ private fun openScreens(
  * @param backupFilePicker lets settings export and import data, or null to hide that.
  * @param releaseSource lets the app tell about new versions, or null to hide that. Needs [appVersion].
  * @param reminderAccess lets the habit form set a reminder, or null to hide that.
+ * @param appLock hides the app until [onConfirmOwner] led to a confirmation, or null to hide the setting for it.
  * @param habitToOpen opens this habit, then calls [onHabitOpened] once.
  */
 @Composable
@@ -119,6 +123,8 @@ fun App(
     backupFilePicker: BackupFilePickerFactory? = null,
     reminderAccess: ReminderAccessFactory? = null,
     releaseSource: ReleaseSource? = null,
+    appLock: AppLock? = null,
+    onConfirmOwner: () -> Unit = {},
     habitToOpen: HabitLink? = null,
     onHabitOpened: () -> Unit = {},
 ) {
@@ -212,95 +218,98 @@ fun App(
             darkTheme = settingsState.theme.isDark(),
             wide = maxWidth >= WIDE_LAYOUT_BREAKPOINT,
         ) {
-            val screens = openScreens(detailsHabitId, isSettingsOpen = settingsState.page != null)
-            val screen = screens.last()
-            AnimatedScreens(
-                screen = screen,
-                previous = screens.getOrNull(screens.lastIndex - 1),
-                depth = AppScreen::depth,
-                onBack = if (screen == AppScreen.Settings) settingsViewModel::back else detailsViewModel::close,
-            ) { shown ->
-                when (shown) {
-                    AppScreen.Today -> {
-                        screenStates.SaveableStateProvider(TODAY_SCREEN_KEY) {
-                            TodayScreen(
-                                uiState = todayState.value,
-                                onOpenSettings = {
-                                    editorViewModel.dismissArchived()
-                                    backupViewModel.dismissMessage()
-                                    updateViewModel?.dismissMessage()
-                                    settingsViewModel.open()
-                                },
-                                onSelectLayoutMode = todayViewModel::selectLayoutMode,
-                                onOpenCreateDialog = todayViewModel::openCreateDialog,
-                                onDismissCreateDialog = todayViewModel::dismissCreateDialog,
-                                onCreateHabit = todayViewModel::createHabit,
-                                onQuickAction = todayViewModel::onQuickAction,
-                                onOpenDetails = { habit ->
-                                    editorViewModel.dismissArchived()
-                                    detailsViewModel.open(habit.id)
-                                },
-                                onOpenDay = { habit, date -> dayEntryViewModel.open(habit.id, date) },
-                                reorderCallbacks =
-                                    TodayReorderCallbacks(
-                                        onDragStart = todayViewModel::startDragging,
-                                        onDragMove = todayViewModel::moveDraggedHabit,
-                                        onDragEnd = todayViewModel::finishDragging,
-                                        onDragCancel = todayViewModel::cancelDragging,
-                                        onMoveHabit = todayViewModel::moveHabit,
-                                    ),
-                                onDismissError = todayViewModel::dismissError,
-                                archivedHabitId = editorState.value.archivedHabitId,
-                                onUndoArchive = editorViewModel::undoArchive,
-                                onDismissArchived = editorViewModel::dismissArchived,
-                                reminderAccess = activeReminderAccess,
-                            )
+            AppLockGate(appLock, onUnlock = onConfirmOwner) {
+                val screens = openScreens(detailsHabitId, isSettingsOpen = settingsState.page != null)
+                val screen = screens.last()
+                AnimatedScreens(
+                    screen = screen,
+                    previous = screens.getOrNull(screens.lastIndex - 1),
+                    depth = AppScreen::depth,
+                    onBack = if (screen == AppScreen.Settings) settingsViewModel::back else detailsViewModel::close,
+                ) { shown ->
+                    when (shown) {
+                        AppScreen.Today -> {
+                            screenStates.SaveableStateProvider(TODAY_SCREEN_KEY) {
+                                TodayScreen(
+                                    uiState = todayState.value,
+                                    onOpenSettings = {
+                                        editorViewModel.dismissArchived()
+                                        backupViewModel.dismissMessage()
+                                        updateViewModel?.dismissMessage()
+                                        settingsViewModel.open()
+                                    },
+                                    onSelectLayoutMode = todayViewModel::selectLayoutMode,
+                                    onOpenCreateDialog = todayViewModel::openCreateDialog,
+                                    onDismissCreateDialog = todayViewModel::dismissCreateDialog,
+                                    onCreateHabit = todayViewModel::createHabit,
+                                    onQuickAction = todayViewModel::onQuickAction,
+                                    onOpenDetails = { habit ->
+                                        editorViewModel.dismissArchived()
+                                        detailsViewModel.open(habit.id)
+                                    },
+                                    onOpenDay = { habit, date -> dayEntryViewModel.open(habit.id, date) },
+                                    reorderCallbacks =
+                                        TodayReorderCallbacks(
+                                            onDragStart = todayViewModel::startDragging,
+                                            onDragMove = todayViewModel::moveDraggedHabit,
+                                            onDragEnd = todayViewModel::finishDragging,
+                                            onDragCancel = todayViewModel::cancelDragging,
+                                            onMoveHabit = todayViewModel::moveHabit,
+                                        ),
+                                    onDismissError = todayViewModel::dismissError,
+                                    archivedHabitId = editorState.value.archivedHabitId,
+                                    onUndoArchive = editorViewModel::undoArchive,
+                                    onDismissArchived = editorViewModel::dismissArchived,
+                                    reminderAccess = activeReminderAccess,
+                                )
+                            }
                         }
-                    }
 
-                    is AppScreen.Details -> {
-                        rememberLast(detailsState.value?.takeIf { it.habit.id == shown.habitId })?.let { details ->
-                            HabitDetailsScreen(
-                                uiState = details,
-                                onBack = detailsViewModel::close,
-                                onShowPreviousMonth = detailsViewModel::showPreviousMonth,
-                                onShowNextMonth = detailsViewModel::showNextMonth,
-                                onOpenDay = { date -> dayEntryViewModel.open(shown.habitId, date) },
-                                onSelectPeriod = detailsViewModel::selectPeriod,
-                                isEditing = editorState.value.editedHabitId == shown.habitId,
-                                onEdit = { editorViewModel.edit(shown.habitId) },
-                                onCancelEdit = editorViewModel::cancel,
-                                onSaveChanges = editorViewModel::save,
-                                onArchive = editorViewModel::archive,
-                                onDelete = editorViewModel::delete,
-                                reminderAccess = activeReminderAccess,
-                            )
+                        is AppScreen.Details -> {
+                            rememberLast(detailsState.value?.takeIf { it.habit.id == shown.habitId })?.let { details ->
+                                HabitDetailsScreen(
+                                    uiState = details,
+                                    onBack = detailsViewModel::close,
+                                    onShowPreviousMonth = detailsViewModel::showPreviousMonth,
+                                    onShowNextMonth = detailsViewModel::showNextMonth,
+                                    onOpenDay = { date -> dayEntryViewModel.open(shown.habitId, date) },
+                                    onSelectPeriod = detailsViewModel::selectPeriod,
+                                    isEditing = editorState.value.editedHabitId == shown.habitId,
+                                    onEdit = { editorViewModel.edit(shown.habitId) },
+                                    onCancelEdit = editorViewModel::cancel,
+                                    onSaveChanges = editorViewModel::save,
+                                    onArchive = editorViewModel::archive,
+                                    onDelete = editorViewModel::delete,
+                                    reminderAccess = activeReminderAccess,
+                                )
+                            }
                         }
-                    }
 
-                    AppScreen.Settings -> {
-                        rememberLast(settingsState.page)?.let { page ->
-                            SettingsScreen(
-                                page = page,
-                                uiState = settingsState,
-                                appVersion = appVersion,
-                                onBack = settingsViewModel::back,
-                                onOpenPage = settingsViewModel::open,
-                                onSelectTheme = settingsViewModel::setTheme,
-                                onRestoreHabit = settingsViewModel::restore,
-                                onDeleteHabit = settingsViewModel::delete,
-                                dataActions = filePicker?.let { dataActionsOf(it, backupViewModel) },
-                                backupState = backupState.value,
-                                updateActions = updateViewModel?.let(::updateActionsOf),
-                                updateState = updateState.value,
-                            )
+                        AppScreen.Settings -> {
+                            rememberLast(settingsState.page)?.let { page ->
+                                SettingsScreen(
+                                    page = page,
+                                    uiState = settingsState,
+                                    appVersion = appVersion,
+                                    onBack = settingsViewModel::back,
+                                    onOpenPage = settingsViewModel::open,
+                                    onSelectTheme = settingsViewModel::setTheme,
+                                    onRestoreHabit = settingsViewModel::restore,
+                                    onDeleteHabit = settingsViewModel::delete,
+                                    dataActions = filePicker?.let { dataActionsOf(it, backupViewModel) },
+                                    backupState = backupState.value,
+                                    privacyActions = privacyActionsOf(appLock, settingsViewModel, onConfirmOwner),
+                                    updateActions = updateViewModel?.let(::updateActionsOf),
+                                    updateState = updateState.value,
+                                )
+                            }
                         }
                     }
                 }
-            }
 
-            OpenDayEntry(dayEntryState, today, dayEntryViewModel)
-            OpenCommitDialog(todayState, todayViewModel)
+                OpenDayEntry(dayEntryState, today, dayEntryViewModel)
+                OpenCommitDialog(todayState, todayViewModel)
+            }
         }
     }
 }

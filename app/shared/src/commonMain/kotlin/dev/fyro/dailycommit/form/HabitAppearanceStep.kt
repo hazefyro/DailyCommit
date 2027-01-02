@@ -26,7 +26,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -34,11 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -93,21 +88,17 @@ private val ICON_GRID_HEIGHT = ICON_CELL_HEIGHT * VISIBLE_ICON_ROWS + ICON_GRID_
 @Composable
 internal fun HabitAppearanceStep(
     draft: HabitDraft,
+    choice: AppearanceChoice,
     /** Null until the names of the icons are loaded, which takes a moment. */
     iconSearch: HabitIconSearch?,
     onCancel: () -> Unit,
-    onDone: (icon: HabitIcon, color: HabitColor, iconChosen: Boolean) -> Unit,
+    onDone: () -> Unit,
 ) {
-    var icon by rememberSaveable { mutableStateOf(draft.icon) }
-    var color by rememberSaveable { mutableStateOf(draft.color) }
-    var iconPicked by rememberSaveable { mutableStateOf(false) }
-    var category by rememberSaveable { mutableStateOf<HabitIconCategory?>(null) }
-    var isSearching by rememberSaveable { mutableStateOf(false) }
-    val query = rememberTextFieldState()
+    val category = choice.category
     val gridState = rememberLazyGridState()
 
     val darkTheme = DailyCommitTheme.isDark
-    val searchQuery = if (isSearching) query.text.toString() else null
+    val searchQuery = if (choice.isSearching) choice.query.text.toString() else null
     val icons =
         remember(searchQuery, category, iconSearch) {
             when {
@@ -126,7 +117,7 @@ internal fun HabitAppearanceStep(
         onClose = onCancel,
     ) {
         AppearanceSummary(
-            draft = draft.copy(icon = icon, color = color),
+            draft = draft.copy(icon = choice.icon, color = choice.color),
             title = draft.name.trim().ifEmpty { stringResource(Res.string.form_new_title) },
         ) {
             if (draft.hasTarget && draft.isTargetValid) {
@@ -139,18 +130,18 @@ internal fun HabitAppearanceStep(
             }
         }
 
-        if (!isSearching) {
+        if (!choice.isSearching) {
             CategoryTabs(
                 selected = category,
-                onSelect = { category = it },
-                onOpenSearch = { isSearching = true },
+                onSelect = { choice.category = it },
+                onOpenSearch = { choice.isSearching = true },
             )
         } else {
             IconSearchField(
-                query = query,
+                query = choice.query,
                 onClose = {
-                    isSearching = false
-                    query.clearText()
+                    choice.isSearching = false
+                    choice.query.clearText()
                 },
             )
         }
@@ -171,23 +162,20 @@ internal fun HabitAppearanceStep(
         } else {
             IconGrid(
                 icons = icons,
-                selected = icon,
-                accentColor = color.toAccentColor(darkTheme),
+                selected = choice.icon,
+                accentColor = choice.color.toAccentColor(darkTheme),
                 gridState = gridState,
-                onSelect = {
-                    icon = it
-                    iconPicked = true
-                },
+                onSelect = choice::pickIcon,
             )
         }
 
         FormSection(label = stringResource(Res.string.appearance_color)) {
-            ColorGrid(selected = color, onSelect = { color = it })
+            ColorGrid(selected = choice.color, onSelect = { choice.color = it })
         }
 
         SheetPrimaryButton(
             label = stringResource(Res.string.appearance_done),
-            onClick = { onDone(icon, color, iconPicked) },
+            onClick = onDone,
         )
     }
 }

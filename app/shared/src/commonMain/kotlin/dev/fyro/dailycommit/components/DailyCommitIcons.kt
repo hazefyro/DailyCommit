@@ -76,6 +76,23 @@ object DailyCommitIcons {
         )
     }
 
+    val Lock: ImageVector by lazy {
+        lucideIcon(
+            "lock",
+            "M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z",
+            "M7 11V7a5 5 0 0 1 10 0v4",
+        )
+    }
+
+    val Timer: ImageVector by lazy {
+        lucideIcon(
+            "timer",
+            "M10 2h4",
+            "M12 14l3-3",
+            "M4 14a8 8 0 1 0 16 0a8 8 0 1 0 -16 0",
+        )
+    }
+
     val Trash: ImageVector by lazy {
         lucideIcon(
             "trash-2",

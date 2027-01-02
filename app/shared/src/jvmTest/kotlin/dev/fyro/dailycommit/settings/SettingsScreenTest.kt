@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import dev.fyro.dailycommit.DailyCommitTheme
 import dev.fyro.dailycommit.EventThreadRunner
+import dev.fyro.dailycommit.lock.AutoLockDelay
 import dev.fyro.dailycommit.text.read
 import dev.fyro.dailycommit.text.uiText
 import dev.fyro.dailycommit.updates.UpdateMessage
@@ -36,6 +37,10 @@ class SettingsScreenTest {
     private var openUri: (String) -> Unit = { opened += it }
     private val updateCalls = mutableListOf<String>()
     private var updateState by mutableStateOf(UpdateUiState())
+    private var hasScreenLock = true
+    private val appLockCalls = mutableListOf<Boolean>()
+    private val delays = mutableListOf<AutoLockDelay>()
+    private var uiState by mutableStateOf(SettingsUiState(page = SettingsPage.Main))
     private var time = 0L
     private val scene =
         ImageComposeScene(400, 1200, Density(1f), Dispatchers.Unconfined) {
@@ -46,14 +51,20 @@ class SettingsScreenTest {
             CompositionLocalProvider(LocalUriHandler provides uriHandler) {
                 DailyCommitTheme {
                     SettingsScreen(
-                        page = SettingsPage.Main,
-                        uiState = SettingsUiState(page = SettingsPage.Main),
+                        page = uiState.page ?: SettingsPage.Main,
+                        uiState = uiState,
                         appVersion = "1.0.0",
                         onBack = {},
-                        onOpenPage = {},
+                        onOpenPage = { uiState = uiState.copy(page = it) },
                         onSelectTheme = {},
                         onRestoreHabit = {},
                         onDeleteHabit = {},
+                        privacyActions =
+                            PrivacyActions(
+                                { hasScreenLock },
+                                onSetAppLock = { appLockCalls += it },
+                                onSelectAutoLockDelay = { delays += it },
+                            ),
                         updateActions =
                             UpdateActions(
                                 onSetAutomatic = { updateCalls += "automatic $it" },
@@ -128,6 +139,36 @@ class SettingsScreenTest {
         draw()
 
         assertTrue(uiText(UpdateMessage.UP_TO_DATE.text).read() in texts())
+    }
+
+    @Test
+    fun theAppLockNeedsAScreenLock() {
+        hasScreenLock = false
+        tap("Lock the app", clickLabel = null)
+        assertEquals(emptyList(), appLockCalls)
+        assertTrue("Set up a screen lock in the settings of your device first." in texts())
+
+        hasScreenLock = true
+        tap("Lock the app", clickLabel = null)
+        assertEquals(listOf(true), appLockCalls)
+    }
+
+    @Test
+    fun theAutoLockDelayIsChosenOnItsOwnPage() {
+        draw()
+        assertTrue("Auto-lock" !in texts())
+
+        uiState = uiState.copy(isAppLockOn = true, autoLockDelay = AutoLockDelay.ONE_MINUTE)
+        draw()
+        assertTrue("1 minute" in texts())
+        tap("Auto-lock", clickLabel = null)
+        repeat(60) { draw() }
+        assertEquals(SettingsPage.AutoLock, uiState.page)
+
+        for (label in listOf("Immediately", "1 minute", "5 minutes", "15 minutes", "30 minutes", "1 hour")) {
+            tap(label, clickLabel = null)
+        }
+        assertEquals(AutoLockDelay.entries.toList(), delays)
     }
 
     private fun tap(

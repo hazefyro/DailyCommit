@@ -55,6 +55,7 @@ not tell you about new versions yet.
   against WCAG contrast rules in light and dark mode.
 - **Reminders (Android):** get a reminder at a time you choose, unless the goal is already met.
 - **Widget (Android):** see the grid of a habit on the home screen and check it off there.
+- **App lock (Android):** open the app only with your fingerprint, face or screen lock.
 - **Archive:** hide habits you no longer track without losing their history.
 
 ## Platforms

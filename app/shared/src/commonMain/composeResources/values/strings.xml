@@ -379,6 +379,9 @@
     <string name="settings_theme_true_black">True Black</string>
     <string name="settings_theme_white">White</string>
     <string name="settings_habits">Habits</string>
+    <string name="settings_privacy">Privacy</string>
+    <string name="settings_app_lock">Lock the app</string>
+    <string name="settings_app_lock_unavailable">Set up a screen lock in the settings of your device first.</string>
     <string name="settings_data">Data</string>
     <string name="settings_export">Export data</string>
     <string name="settings_import">Import data</string>
@@ -389,6 +392,26 @@
     <string name="settings_source_code">Source code</string>
     <string name="settings_open_browser">Open in the browser</string>
     <string name="settings_browser_failed">The browser could not be opened. The address is %1$s</string>
+
+    <!-- Auto-lock -->
+    <string name="auto_lock_title">Auto-lock</string>
+    <string name="auto_lock_description">How long the app stays open after you leave it. It always locks when it was closed.</string>
+    <string name="auto_lock_immediately">Immediately</string>
+    <plurals name="auto_lock_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="auto_lock_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+
+    <!-- App lock -->
+    <string name="lock_title">DailyCommit is locked</string>
+    <string name="lock_message">Unlock it with your fingerprint, your face or the screen lock of this device.</string>
+    <string name="lock_unlock">Unlock</string>
+    <!-- The title of the system dialog that asks for a fingerprint or a PIN -->
+    <string name="lock_prompt">Confirm that it is you</string>
 
     <!-- Archived habits -->
     <string name="archive_title">Archived habits</string>
