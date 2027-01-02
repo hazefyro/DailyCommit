@@ -58,6 +58,19 @@ class HabitProgressTest {
     }
 
     @Test
+    fun anyEntryCompletesAYesNoHabit() {
+        val run = Habit(name = "Run", type = HabitType.MEASURABLE, targetValue = Fixed.of(5), unit = "km")
+        val half = Fixed.parse("0.5")
+        assertEquals(false, run.isGoalMet(half))
+
+        val check = run.edit(type = HabitType.BOOLEAN)
+
+        assertEquals(true, check.isGoalMet(half))
+        assertEquals(1.0, check.progressOf(half))
+        assertEquals(false, check.isGoalMet(Fixed.ZERO))
+    }
+
+    @Test
     fun zeroTargetValueReturnsFullProgressWhenCompleted() {
         val habit =
             Habit(

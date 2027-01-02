@@ -140,11 +140,10 @@ class HabitDraftTest {
     }
 
     @Test
-    fun appliedDraftKeepsIdentityAndType() {
+    fun appliedDraftKeepsIdentity() {
         val habit =
             Habit(
                 name = "Walk",
-                type = filled.type,
                 sortOrder = 3,
                 createdAt = Instant.parse("2026-12-01T12:00:00Z"),
             )
@@ -158,7 +157,37 @@ class HabitDraftTest {
             edited,
         )
         assertFailsWith<IllegalArgumentException> { filled.copy(name = " ").applyTo(habit, at = editedAt) }
-        assertFailsWith<IllegalArgumentException> { filled.withType(HabitType.COUNT).applyTo(habit, at = editedAt) }
+    }
+
+    @Test
+    fun becomingACheckHabitDropsTargetAndUnit() {
+        val habit = filled.toHabit()
+
+        val edited = HabitDraft.of(habit).copy(type = HabitType.BOOLEAN).applyTo(habit, at = habit.updatedAt)
+
+        assertEquals(HabitType.BOOLEAN, edited.type)
+        assertEquals(Fixed.ONE, edited.targetValue)
+        assertNull(edited.unit)
+    }
+
+    @Test
+    fun onlyATypeWithAnotherGoalChangesHistory() {
+        val check = HabitDraft(name = "Run")
+        val count = check.copy(type = HabitType.COUNT, targetText = "8")
+        val measure = count.copy(type = HabitType.MEASURABLE)
+
+        assertFalse(count.copy(targetText = "9").changesHistoryOf(count))
+
+        assertFalse(check.copy(type = HabitType.COUNT).changesHistoryOf(check))
+        assertFalse(count.copy(targetText = "0").changesHistoryOf(check))
+        assertTrue(count.changesHistoryOf(check))
+
+        assertTrue(count.copy(type = HabitType.BOOLEAN).changesHistoryOf(count))
+        assertFalse(check.changesHistoryOf(count.copy(targetText = "0")))
+
+        assertFalse(measure.changesHistoryOf(count))
+        assertTrue(measure.copy(targetText = "9").changesHistoryOf(count))
+        assertFalse(measure.copy(targetText = "").changesHistoryOf(count))
     }
 
     @Test

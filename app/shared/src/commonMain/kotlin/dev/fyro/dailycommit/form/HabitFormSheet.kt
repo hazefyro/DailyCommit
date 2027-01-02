@@ -23,7 +23,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -63,6 +66,7 @@ import dev.fyro.dailycommit.resources.form_target_increase
 import dev.fyro.dailycommit.resources.form_type
 import dev.fyro.dailycommit.resources.form_type_check
 import dev.fyro.dailycommit.resources.form_type_count
+import dev.fyro.dailycommit.resources.form_type_history
 import dev.fyro.dailycommit.resources.form_type_measure
 import dev.fyro.dailycommit.resources.form_unit
 import dev.fyro.dailycommit.resources.form_unit_example
@@ -76,7 +80,7 @@ import org.jetbrains.compose.resources.stringResource
  * Form for a new or an existing habit.
  *
  * @param onSubmit receives the draft only when it is valid.
- * @param existingHabitActions null for a new habit. The type can be chosen only for a new habit.
+ * @param existingHabitActions null for a new habit.
  * @param reminderAccess null hides the reminder, for platforms that cannot show one.
  */
 @Composable
@@ -113,6 +117,7 @@ fun HabitFormSheet(
                 title = title,
                 submitLabel = submitLabel,
                 state = formState,
+                initialDraft = initialDraft,
                 onPickAppearance = { isPickingAppearance = true },
                 onClose = close,
                 onSubmit = { onSubmit(formState.draft) },
@@ -128,6 +133,7 @@ internal fun HabitFormStep(
     title: String,
     submitLabel: String,
     state: HabitFormState,
+    initialDraft: HabitDraft,
     onPickAppearance: () -> Unit,
     onClose: () -> Unit,
     onSubmit: () -> Unit,
@@ -171,13 +177,20 @@ internal fun HabitFormStep(
             )
         }
 
-        if (existingHabitActions == null) {
-            FormSection(label = stringResource(Res.string.form_type)) {
-                SegmentedChoice(
-                    options = HabitType.entries,
-                    selected = draft.type,
-                    label = ::habitTypeLabel,
-                    onSelect = { state.draft = draft.withType(it) },
+        val isExistingHabit = existingHabitActions != null
+        FormSection(label = stringResource(Res.string.form_type)) {
+            SegmentedChoice(
+                options = HabitType.entries,
+                selected = draft.type,
+                label = ::habitTypeLabel,
+                onSelect = { state.draft = if (isExistingHabit) draft.copy(type = it) else draft.withType(it) },
+            )
+            if (isExistingHabit && draft.changesHistoryOf(initialDraft)) {
+                Text(
+                    text = stringResource(Res.string.form_type_history),
+                    style = DailyCommitTheme.typography.label,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
         }
