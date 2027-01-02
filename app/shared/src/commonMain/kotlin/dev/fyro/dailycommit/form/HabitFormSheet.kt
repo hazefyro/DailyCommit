@@ -93,23 +93,26 @@ fun HabitFormSheet(
     existingHabitActions: ExistingHabitActions? = null,
     reminderAccess: ReminderAccess? = null,
 ) {
-    // Kept outside the sheet, so that both survive a rotation.
+    // Kept outside the sheet, so that both survive a rotation and the app lock.
     val formState = rememberHabitFormState(initialDraft, hasChosenIcon = existingHabitActions != null)
-    var isPickingAppearance by rememberSaveable { mutableStateOf(false) }
+    // Null while the step is closed, so that it always opens with the draft.
+    var appearance by rememberSaveable(stateSaver = AppearanceChoice.Saver) { mutableStateOf(null) }
 
-    FormSheet(onDismiss = onDismiss, dismissOnBackPress = !isPickingAppearance) { close ->
-        if (isPickingAppearance) {
+    FormSheet(onDismiss = onDismiss, dismissOnBackPress = appearance == null) { close ->
+        val choice = appearance
+        if (choice != null) {
             NavigationBackHandler(
                 state = rememberNavigationEventState(NavigationEventInfo.None),
-                onBackCompleted = { isPickingAppearance = false },
+                onBackCompleted = { appearance = null },
             )
             HabitAppearanceStep(
                 draft = formState.draft,
+                choice = choice,
                 iconSearch = formState.iconSearch,
-                onCancel = { isPickingAppearance = false },
-                onDone = { icon, color, iconChosen ->
-                    formState.chooseAppearance(icon = icon, color = color, iconChosen = iconChosen)
-                    isPickingAppearance = false
+                onCancel = { appearance = null },
+                onDone = {
+                    formState.chooseAppearance(choice.icon, choice.color, iconChosen = choice.isIconPicked)
+                    appearance = null
                 },
             )
         } else {
@@ -118,7 +121,7 @@ fun HabitFormSheet(
                 submitLabel = submitLabel,
                 state = formState,
                 initialDraft = initialDraft,
-                onPickAppearance = { isPickingAppearance = true },
+                onPickAppearance = { appearance = formState.draft.run { AppearanceChoice(icon, color) } },
                 onClose = close,
                 onSubmit = { onSubmit(formState.draft) },
                 existingHabitActions = existingHabitActions,
